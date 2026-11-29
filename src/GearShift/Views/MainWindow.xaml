@@ -1,0 +1,317 @@
+<Window x:Class="GearShift.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Title="GearShift" Height="900" Width="1440" MinHeight="720" MinWidth="1080"
+        Background="{DynamicResource BgBrush}" Foreground="{DynamicResource TextBrush}"
+        Icon="pack://application:,,,/Assets/app.ico"
+        WindowStyle="None" ResizeMode="CanResize"
+        WindowStartupLocation="CenterScreen" UseLayoutRounding="True" SnapsToDevicePixels="True"
+        Loaded="Window_Loaded" Closed="Window_Closed" Closing="Window_Closing"
+        PreviewKeyDown="Window_PreviewKeyDown">
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="68" ResizeBorderThickness="6"
+                            GlassFrameThickness="0" CornerRadius="0"
+                            UseAeroCaptionButtons="False"/>
+    </shell:WindowChrome.WindowChrome>
+
+    <Grid x:Name="Root" Background="{DynamicResource BgBrush}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="224"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- The rail is ordered by task: overview, optimization, then recovery and preferences. -->
+        <Border Grid.Column="0" Background="{DynamicResource SidebarBrush}"
+                BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,0,1,0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0" Margin="20,20,18,17" Height="44">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="46"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Image Source="pack://application:,,,/Assets/app.png" Width="44" Height="44"
+                           Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"
+                           AutomationProperties.Name="GearShift"/>
+                    <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="GearShift" FontSize="19" FontWeight="Bold" TextWrapping="NoWrap"/>
+                        <TextBlock Text="CONTROL DE RENDIMIENTO" FontSize="8.5" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource AccentTextBrush}" Margin="1,3,0,0"
+                                   TextWrapping="NoWrap"/>
+                    </StackPanel>
+                </Grid>
+
+                <ListBox x:Name="NavList" Grid.Row="1" Margin="10,0,10,10"
+                         SelectionChanged="Nav_SelectionChanged" ItemContainerStyle="{StaticResource NavItem}"
+                         SelectedIndex="1" AutomationProperties.Name="Secciones de la aplicación"
+                         ScrollViewer.VerticalScrollBarVisibility="Auto">
+                    <ListBoxItem Style="{StaticResource NavGroupItem}">
+                        <TextBlock Text="GENERAL" Style="{StaticResource MetricLabel}" FontSize="9.5"/>
+                    </ListBoxItem>
+                    <ListBoxItem Tag="0" AutomationProperties.Name="Inicio">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="M1.5,7 L8,1.5 14.5,7 M3,6.2 V14.5 H13 V6.2 M6,14.5 V9.5 H10 V14.5" Width="17" Height="17" Stretch="Uniform"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" StrokeThickness="1.6"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Margin="2,0,2,0"/>
+                            <TextBlock Text="Inicio" Margin="11,0,0,0" FontSize="13"/>
+                        </StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem Style="{StaticResource NavGroupItem}">
+                        <TextBlock Text="OPTIMIZACIÓN" Style="{StaticResource MetricLabel}" FontSize="9.5"/>
+                    </ListBoxItem>
+                    <ListBoxItem Tag="1" AutomationProperties.Name="Tweaks">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="M2,4 H14 M2,8 H14 M2,12 H14 M5,2 V6 M11,6 V10 M7,10 V14" Width="17" Height="17" Stretch="Uniform"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" StrokeThickness="1.6"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Margin="2,0,2,0"/>
+                            <TextBlock Text="Tweaks" Margin="11,0,0,0" FontSize="13"/>
+                        </StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem Tag="2" AutomationProperties.Name="Debloat">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="M2,3 H14 V13 H2 Z M2,6 H14 M6,3 V6 M10,3 V6 M8,8 V11 M6.5,9.5 L8,11 L9.5,9.5" Width="17" Height="17" Stretch="Uniform"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" StrokeThickness="1.6"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Margin="2,0,2,0"/>
+                            <TextBlock Text="Debloat" Margin="11,0,0,0" FontSize="13"/>
+                        </StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem Tag="3" AutomationProperties.Name="Centro de control">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="M1.5,2.5 H14.5 V11.5 H1.5 Z M6,14 H10 M8,11.5 V14" Width="17" Height="17" Stretch="Uniform"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" StrokeThickness="1.6"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Margin="2,0,2,0"/>
+                            <TextBlock Text="Centro de control" Margin="11,0,0,0" FontSize="13"/>
+                        </StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem Tag="4" AutomationProperties.Name="Memoria RAM">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="M4,3 H12 V13 H4 Z M6,1 V3 M10,1 V3 M6,13 V15 M10,13 V15 M2,5 H4 M2,8 H4 M2,11 H4 M12,5 H14 M12,8 H14 M12,11 H14" Width="17" Height="17" Stretch="Uniform"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" StrokeThickness="1.6"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Margin="2,0,2,0"/>
+                            <TextBlock Text="Memoria RAM" Margin="11,0,0,0" FontSize="13"/>
+                        </StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem Tag="5" AutomationProperties.Name="GPU NVIDIA">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="M4,2 H12 V14 H4 Z M6,5 H10 V11 H6 Z M2,5 H4 M2,8 H4 M2,11 H4 M12,5 H14 M12,8 H14 M12,11 H14" Width="17" Height="17" Stretch="Uniform"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" StrokeThickness="1.6"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Margin="2,0,2,0"/>
+                            <TextBlock Text="GPU NVIDIA" Margin="11,0,0,0" FontSize="13"/>
+                        </StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem Tag="6" AutomationProperties.Name="Limpiador">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="M3,4 H13 L12,14 H4 Z M2,2.5 H14 M6,2.5 V1.5 H10 V2.5 M6,6.5 V11.5 M10,6.5 V11.5" Width="17" Height="17" Stretch="Uniform"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" StrokeThickness="1.6"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Margin="2,0,2,0"/>
+                            <TextBlock Text="Limpiador" Margin="11,0,0,0" FontSize="13"/>
+                        </StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem Style="{StaticResource NavGroupItem}">
+                        <TextBlock Text="SISTEMA" Style="{StaticResource MetricLabel}" FontSize="9.5"/>
+                    </ListBoxItem>
+                    <ListBoxItem Tag="7" AutomationProperties.Name="Ajustes">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="M8,1.5 V3 M8,13 V14.5 M1.5,8 H3 M13,8 H14.5 M3.4,3.4 L4.8,4.8 M11.2,11.2 L12.6,12.6 M12.6,3.4 L11.2,4.8 M4.8,11.2 L3.4,12.6 M10.8,8 A2.8,2.8 0 1 1 5.2,8 A2.8,2.8 0 1 1 10.8,8" Width="17" Height="17" Stretch="Uniform"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" StrokeThickness="1.6"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Margin="2,0,2,0"/>
+                            <TextBlock Text="Ajustes" Margin="11,0,0,0" FontSize="13"/>
+                        </StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem Tag="8" AutomationProperties.Name="Revertir">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="M3,6 A5.5,5.5 0 1 1 3.5,11 M3,2.5 V6 H6.5 M8,4.8 V8 L10.5,9.5" Width="17" Height="17" Stretch="Uniform"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" StrokeThickness="1.6"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Margin="2,0,2,0"/>
+                            <TextBlock Text="Revertir" Margin="11,0,0,0" FontSize="13"/>
+                        </StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem Tag="9" AutomationProperties.Name="Registro">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="M2,2 H10 L14,6 V14 H2 Z M10,2 V6 H14 M4.5,8.5 H11.5 M4.5,11 H11.5" Width="17" Height="17" Stretch="Uniform"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" StrokeThickness="1.6"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Margin="2,0,2,0"/>
+                            <TextBlock Text="Registro" Margin="11,0,0,0" FontSize="13"/>
+                        </StackPanel>
+                    </ListBoxItem>
+                </ListBox>
+
+                <Border Grid.Row="2" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,1,0,0"
+                        Padding="18,13" Background="Transparent">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="7" Height="7" VerticalAlignment="Center">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Setter Property="Fill" Value="{DynamicResource MutedBrush}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding EngineRunning}" Value="True">
+                                                <Setter Property="Fill" Value="{DynamicResource SuccessBrush}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+                            <TextBlock Text="MOTOR DEL SISTEMA" Style="{StaticResource MetricLabel}" FontSize="9.5" Margin="8,0,0,0"/>
+                        </StackPanel>
+                        <TextBlock Text="{Binding EngineStatusText}" FontSize="12" FontWeight="SemiBold" Margin="0,6,0,0"
+                                   TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                        <TextBlock Text="{Binding VersionLine}" FontSize="10.5" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- Main workspace -->
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="68"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Custom caption: native drag, resize and snap behavior with custom controls. -->
+            <Border Grid.Row="0" Background="{DynamicResource BgBrush}"
+                    BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,0,0,1">
+                <Grid Margin="28,0,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid VerticalAlignment="Center">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="30"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="PageNumberText" Text="01" FontFamily="{StaticResource DataFont}"
+                                   FontSize="11" Foreground="{DynamicResource AccentTextBrush}"
+                                   VerticalAlignment="Top" Margin="0,3,0,0"/>
+                        <StackPanel Grid.Column="1">
+                            <TextBlock x:Name="PageTitleText" Text="Inicio" FontFamily="{StaticResource DisplayFont}" FontSize="20"
+                                       FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" TextWrapping="NoWrap"/>
+                            <TextBlock x:Name="PageDescriptionText" Text="Resumen del equipo y accesos rápidos."
+                                       FontSize="11.5" Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0"
+                                       TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Stretch">
+                        <Button Style="{StaticResource WindowCaptionButton}" Click="HelpButton_Click"
+                                ToolTip="Ayuda y atajos (F1)" AutomationProperties.Name="Ayuda y atajos"
+                                shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                            <TextBlock Text="?" FontFamily="{StaticResource DataFont}" FontSize="15"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Button>
+                        <Button Style="{StaticResource WindowCaptionButton}" Click="WindowMinimize_Click"
+                                ToolTip="Minimizar" AutomationProperties.Name="Minimizar"
+                                shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                            <TextBlock Text="&#xE921;" FontFamily="Segoe MDL2 Assets" FontSize="12"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Button>
+                        <Button x:Name="MaximizeButton" Style="{StaticResource WindowCaptionButton}"
+                                Click="WindowMaximizeRestore_Click" ToolTip="Maximizar"
+                                AutomationProperties.Name="Maximizar o restaurar"
+                                shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                            <Grid Width="16" Height="16">
+                                <TextBlock Text="&#xE922;" FontFamily="Segoe MDL2 Assets" FontSize="12"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding WindowState, RelativeSource={RelativeSource AncestorType=Window}}" Value="Maximized">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock Text="&#xE923;" FontFamily="Segoe MDL2 Assets" FontSize="12"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding WindowState, RelativeSource={RelativeSource AncestorType=Window}}" Value="Maximized">
+                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+                        </Button>
+                        <Button Style="{StaticResource WindowCloseButton}" Click="WindowClose_Click"
+                                ToolTip="Cerrar" AutomationProperties.Name="Cerrar"
+                                shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                            <TextBlock Text="&#xE8BB;" FontFamily="Segoe MDL2 Assets" FontSize="12"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <ContentControl x:Name="PageHost" Grid.Row="1" Margin="28,22,28,14" Focusable="False"/>
+
+            <Border Grid.Row="2" Background="{DynamicResource SurfaceBrush}"
+                    BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,1,0,0"
+                    Padding="28,0,20,0" Height="34">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <ProgressBar x:Name="BusyBar" IsIndeterminate="True" Width="58" Height="3"
+                                     Margin="0,0,10,0" Visibility="Collapsed"/>
+                        <TextBlock Text="{Binding StatusText}" FontSize="11" Foreground="{DynamicResource MutedBrush}"
+                                   TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" VerticalAlignment="Center" MaxWidth="700"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding TweakSummaryShort}" FontSize="10.5" Foreground="{DynamicResource MutedBrush}" Margin="0,0,14,0"
+                                   ToolTip="Ajustes aplicados / total detectado" AutomationProperties.Name="Resumen de ajustes"/>
+                        <Border Style="{StaticResource StatusChip}" Margin="0,0,12,0" ToolTip="Estado de los permisos de administrador">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="6" Height="6" VerticalAlignment="Center" Margin="0,0,6,0">
+                                    <Ellipse.Style>
+                                        <Style TargetType="Ellipse">
+                                            <Setter Property="Fill" Value="{DynamicResource WarnBrush}"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding System.IsAdministrator}" Value="True">
+                                                    <Setter Property="Fill" Value="{DynamicResource SuccessBrush}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Ellipse.Style>
+                                </Ellipse>
+                                <TextBlock FontSize="10.5" FontWeight="SemiBold">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                            <Setter Property="Text" Value="Sin privilegios"/>
+                                            <Setter Property="Foreground" Value="{DynamicResource WarnBrush}"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding System.IsAdministrator}" Value="True">
+                                                    <Setter Property="Text" Value="Administrador"/>
+                                                    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Text="F1  Ayuda" FontSize="10.5" Foreground="{DynamicResource MutedBrush}"
+                                   ToolTip="Ctrl+1…9 y Ctrl+0 secciones · Ctrl+F buscar · F5 actualizar"
+                                   Cursor="Help" MouseLeftButtonUp="HelpHint_Click" AutomationProperties.Name="Ayuda de atajos"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

@@ -1,0 +1,71 @@
+<UserControl x:Class="GearShift.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:models="clr-namespace:GearShift.Models"
+             Background="{DynamicResource BgBrush}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <Grid MaxWidth="1120" HorizontalAlignment="Center">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Margin="0,0,6,18">
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="Apariencia" Style="{StaticResource SectionTitle}"/>
+                        <TextBlock Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,4,0,0" Text="El tema se aplica al instante. En modo Sistema sigue el ajuste de Windows y se actualiza cuando cambia."/>
+                        <TextBlock Text="Tema de la aplicación" Style="{StaticResource FieldLabel}" Foreground="{DynamicResource TextBrush}" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding ThemeDescription}" Style="{StaticResource ListMeta}" Margin="0,0,0,7"/>
+                        <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="1" CornerRadius="7" Padding="3" HorizontalAlignment="Left">
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="Sistema" Click="Theme_Click" CommandParameter="Auto" Style="{StaticResource SegmentButton}" ToolTip="Sigue el tema claro u oscuro de Windows"/>
+                                <Button Content="Oscuro" Click="Theme_Click" CommandParameter="Dark" Style="{StaticResource SegmentButton}"/>
+                                <Button Content="Claro" Click="Theme_Click" CommandParameter="Light" Style="{StaticResource SegmentButton}"/>
+                            </StackPanel>
+                        </Border>
+                        <CheckBox Content="Usar el color de acento de Windows" IsChecked="{Binding FollowSystemAccent, Mode=TwoWay}" Margin="0,16,0,0" ToolTip="Al desactivarlo se mantiene el acento de GearShift."/>
+                        <Border Style="{StaticResource InfoBar}" Margin="0,11,0,0" Padding="11,9"><StackPanel Orientation="Horizontal"><Ellipse Width="13" Height="13" Fill="{DynamicResource AccentBrush}" VerticalAlignment="Center"/><TextBlock Text="{Binding AccentHex, StringFormat=Color de acento actual: {0}}" Style="{StaticResource MutedText}" FontSize="11.5" Margin="9,0,0,0" VerticalAlignment="Center"/></StackPanel></Border>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,10,0,0">
+                    <StackPanel>
+                        <TextBlock Text="Datos y respaldos" Style="{StaticResource SectionTitle}"/>
+                        <TextBlock Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,5,0,0" Text="La configuración se guarda de forma atómica en %AppData%\GearShift. Los respaldos están en %ProgramData%\GearShift."/>
+                        <WrapPanel Margin="0,13,0,0"><Button Content="Abrir carpeta de datos" Click="OpenDataFolder_Click" Style="{StaticResource ToolbarButton}" Margin="0,0,7,7"/><Button Content="Guardar configuración" Style="{StaticResource PrimaryButton}" Click="Save_Click" Margin="0,0,0,7"/></WrapPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,10,0,0">
+                    <StackPanel>
+                        <TextBlock Text="Acerca de GearShift" Style="{StaticResource SectionTitle}"/>
+                        <TextBlock Text="{Binding VersionLine}" Margin="0,6,0,0" FontWeight="SemiBold"/>
+                        <TextBlock Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,4,0,0" Text="Detector de estado real, tweaks reversibles, centro de control, limpieza de RAM y limpiador programado. Windows 10/11."/>
+                        <TextBlock Style="{StaticResource MutedText}" FontSize="10.5" Margin="0,8,0,0" Text="Tipografía Inter · SIL Open Font License."/>
+                        <Button Content="Ver licencia de Inter" Click="ViewFontLicense_Click" Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Padding="8,5" MinHeight="30" Margin="-8,6,0,0" ToolTip="La licencia viaja dentro del ejecutable, sin archivos adicionales"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Margin="6,0,0,18">
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="Arranque y motor" Style="{StaticResource SectionTitle}"/>
+                        <TextBlock Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,4,0,0" Text="El motor trabaja como proceso independiente, sin ventana ni icono de bandeja."/>
+                        <CheckBox Content="Ejecutar el motor al encender el equipo" IsChecked="{Binding RunAtStartup, Mode=TwoWay}" Margin="0,14,0,0"/>
+                        <CheckBox Content="Modo Turbo (juego y esports: CPU, E/S y consumo)" IsChecked="{Binding TurboEnabled, Mode=TwoWay}" Margin="0,10,0,0"/>
+                        <Border Style="{StaticResource InfoBar}" Margin="0,14,0,0" Padding="11,9"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Motor del sistema" Style="{StaticResource MutedText}" FontSize="11.5"/><TextBlock Grid.Column="1" Text="{Binding EngineStatusText}" FontWeight="SemiBold" FontSize="11.5"/></Grid></Border>
+                        <WrapPanel Margin="0,8,0,0"><Button Content="Iniciar motor" Click="StartEngine_Click" Style="{StaticResource ToolbarButton}" Margin="0,0,6,6"/><Button Content="Detener motor" Click="StopEngine_Click" Style="{StaticResource ToolbarButton}" Margin="0,0,6,6"/><Button Content="Abrir registro del motor" Click="OpenEngineLog_Click" Style="{StaticResource ToolbarButton}" Margin="0,0,0,6"/></WrapPanel>
+                        <Border Height="1" Background="{DynamicResource HairlineBrush}" Margin="0,8,0,10"/>
+                        <TextBlock Style="{StaticResource MutedText}" FontSize="11" TextWrapping="Wrap" Text="Sigue activo al cerrar esta ventana; usa Detener motor para finalizarlo. Revisa RAM y limpieza cada 5 s y las curvas de GPU cada 3 s, recarga la configuración guardada y espera a que la CPU baje del 82% antes de limpiar RAM. Al iniciar Windows reaplica los relojes, el voltaje y la curva V/F confirmados, y mantiene la curva del ventilador. El Modo Turbo detecta el juego en ejecución y ajusta su prioridad; los cambios se restauran al desactivarlo o al detener el motor."/>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,10,0,0">
+                    <StackPanel>
+                        <TextBlock Text="Atajos de teclado" Style="{StaticResource SectionTitle}"/>
+                        <TextBlock Text="Pulsa F1 en cualquier momento para ver esta lista." Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,4,0,10"/>
+                        <ItemsControl ItemsSource="{x:Static models:Shortcuts.All}"><ItemsControl.ItemTemplate><DataTemplate><Grid Margin="0,4"><Grid.ColumnDefinitions><ColumnDefinition Width="142"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Border Background="{DynamicResource Surface2Brush}" CornerRadius="5" Padding="8,3" HorizontalAlignment="Left"><TextBlock Text="{Binding Keys}" FontFamily="{StaticResource MonoFont}" FontSize="11" FontWeight="SemiBold"/></Border><TextBlock Grid.Column="1" Text="{Binding Action}" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="9,0,0,0"/></Grid></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

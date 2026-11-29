@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>GearShift</AssemblyName>
+    <RootNamespace>GearShift</RootNamespace>
+    <!-- Usa -p:SkipElevation=true para compilar sin pedir administrador (útil para pruebas locales y capturas de UI). -->
+    <ApplicationManifest Condition="'$(SkipElevation)' != 'true'">app.manifest</ApplicationManifest>
+    <Version>1.1.0</Version>
+    <Product>GearShift</Product>
+    <AssemblyTitle>GearShift</AssemblyTitle>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <Authors>GearShift</Authors>
+    <Description>Debloat, optimización y control de rendimiento para Windows 10/11</Description>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets\app.ico" />
+    <Resource Include="Assets\app.png" />
+    <Resource Include="Assets\Fonts\Inter\Inter-Regular.ttf" />
+    <Resource Include="Assets\Fonts\Inter\Inter-Medium.ttf" />
+    <Resource Include="Assets\Fonts\Inter\Inter-SemiBold.ttf" />
+    <Resource Include="Assets\Fonts\Inter\Inter-Bold.ttf" />
+    <!-- La fuente Inter (SIL OFL) va embebida en el ejecutable, así no hace falta instalar nada aparte. -->
+    <Resource Include="Assets\Fonts\Inter\LICENSE.txt" />
+    <PackageReference Include="System.Management" Version="8.0.0" />
+    <!-- WinForms se deja por compatibilidad; el motor ya no usa icono de bandeja del sistema. -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+</Project>

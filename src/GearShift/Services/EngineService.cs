@@ -1,0 +1,536 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Threading;
+using GearShift.Models;
+
+namespace GearShift.Services;
+
+public sealed class EngineService : IDisposable
+{
+    private readonly SettingsService _settings;
+    private readonly MemoryService _memory;
+    private readonly CleanerService _cleaner;
+    private readonly ProcessManagerService _processes;
+
+    // El motor es el único responsable de mantener las curvas cuando la interfaz está cerrada.
+    // La UI puede escribir una vez al pulsar «Aplicar», pero la evaluación periódica vive aquí.
+    private readonly GpuControlService _gpu = new();
+
+    // Modo Turbo: mantiene el juego por delante del sistema (CPU, hilo, E/S y EcoQoS).
+    private readonly TurboService _turbo = new();
+    private readonly SystemInfoService _systemInfo = new();
+
+    private Semaphore? _instanceGate;
+    private Semaphore? _legacyInstanceGate;
+
+    /// <summary>Nombre del semáforo de la versión anterior, reservado para evitar motores duplicados.</summary>
+    private const string LegacySemaphoreName = @"Local\VervantOptimizerEngine";
+    private Timer? _timer;
+    private Timer? _gpuTimer;
+    private DateTime _lastRam = DateTime.UtcNow;
+    private DateTime _lastClean = DateTime.UtcNow;
+    private int _ticking;
+    private int _gpuTicking;
+    private bool _gpuStartupDone;
+    private bool _gpuFailureLogged;
+    private bool _fanCurveActive;
+    private bool _fanCurveSuspended;
+    private long _fanCurveToken;
+    private bool _vfCurveActive;
+    private string _lastFanMessage = "";
+
+    public bool IsRunning { get; private set; }
+
+    public EngineService(SettingsService settings, MemoryService memory, CleanerService cleaner, ProcessManagerService processes)
+    {
+        _settings = settings;
+        _memory = memory;
+        _cleaner = cleaner;
+        _processes = processes;
+        _gpu.Log += (_, message) => EngineLog.Write(message);
+    }
+
+    public bool Start()
+    {
+        if (IsRunning) return true;
+
+        // En modo portátil el motor residente no está disponible: no se registran
+        // tareas programadas ni se mantiene un proceso en segundo plano.
+        if (AppMode.IsPortable)
+        {
+            EngineLog.Write("Motor no disponible en modo portátil: no se ejecuta motor residente.");
+            return false;
+        }
+
+        try
+        {
+            // Política de seguridad: en portátiles el control manual del ventilador queda bloqueado.
+            _gpu.IsLaptop = _systemInfo.GetSnapshot().IsLaptop;
+
+            _instanceGate = new Semaphore(1, 1, @"Local\GearShiftEngine", out _);
+            if (!_instanceGate.WaitOne(0))
+            {
+                _instanceGate.Dispose();
+                _instanceGate = null;
+                return false;
+            }
+
+            // También se reserva el nombre anterior: si un motor heredado quedó vivo,
+            // no debe arrancar en paralelo al actual.
+            _legacyInstanceGate = OpenOrCreate(LegacySemaphoreName);
+            if (!_legacyInstanceGate.WaitOne(0))
+            {
+                _legacyInstanceGate.Dispose();
+                _legacyInstanceGate = null;
+                ReleaseInstanceGate();
+                return false;
+            }
+
+            _lastRam = DateTime.UtcNow;
+            var startupSettings = _settings.Current;
+            _lastClean = startupSettings.LastCleanUtc?.ToUniversalTime() ?? DateTime.UtcNow;
+            _timer = new Timer(_ => Tick(), null, 5000, 5000);
+            // Las curvas de GPU se evalúan cada 3 s, aunque la interfaz esté cerrada.
+            // El primer ciclo aplica la configuración guardada.
+            _gpuTimer = new Timer(_ => GpuTick(), null, 1000, 3000);
+            IsRunning = true;
+            return true;
+        }
+        catch
+        {
+            ReleaseInstanceGate();
+            IsRunning = false;
+            return false;
+        }
+    }
+
+    /// <summary>Abre el semáforo con nombre si ya existe; si no, lo crea libre.</summary>
+    private static Semaphore OpenOrCreate(string name)
+    {
+        try
+        {
+            return Semaphore.OpenExisting(name);
+        }
+        catch (WaitHandleCannotBeOpenedException)
+        {
+            return new Semaphore(1, 1, name, out _);
+        }
+    }
+
+    private void Tick()
+    {
+        if (Interlocked.Exchange(ref _ticking, 1) == 1) return;
+        try
+        {
+            _settings.Reload();
+            var settings = _settings.Current;
+
+            // Turbo: el juego en ejecución mantiene prioridad de CPU, de hilo y de E/S, y sale
+            // de la marca de bajo consumo. El motor lo reafirma cada ciclo y lo restaura al
+            // detenerse. Sin juego detectado se mantiene el proceso en primer plano.
+            try { _turbo.Apply(settings.TurboEnabled); } catch { }
+
+            double? cpuLoad = settings.RamAutoEnabled || settings.CleanerAutoEnabled
+                ? _processes.SampleSystemCpuUsage()
+                : null;
+
+            RunRamMaintenance(settings, cpuLoad);
+            RunCleanerMaintenance(settings, cpuLoad);
+        }
+        catch { }
+        finally
+        {
+            Interlocked.Exchange(ref _ticking, 0);
+        }
+    }
+
+    /// <summary>
+    /// Limpieza automática de RAM. Espera a que el uso total de CPU baje del 82 %; si la
+    /// carga no se puede medir, la limpieza se aplaza al siguiente ciclo. Solo actúa si la
+    /// memoria disponible baja del umbral o el uso supera el porcentaje configurado.
+    /// </summary>
+    private void RunRamMaintenance(AppSettings settings, double? cpuLoad)
+    {
+        if (!settings.RamAutoEnabled) return;
+
+        var interval = Math.Max(30, settings.RamIntervalSeconds);
+        if ((DateTime.UtcNow - _lastRam).TotalSeconds < interval) return;
+        if (cpuLoad is not < 82) return;
+
+        var status = _memory.GetStatus();
+        var lowAvailable = status.AvailableMb < Math.Max(128, settings.RamMinAvailableMb);
+        var highUsage = status.UsedPercent >= Math.Clamp(settings.RamMaxUsedPercent, 50, 99);
+        if (!lowAvailable && !highUsage) return;
+
+        _lastRam = DateTime.UtcNow;
+        try
+        {
+            var (_, recoveredMb, trimmed, protectedCount, gameDetected, standbyPurged, detectionFailed) = _memory.Clean();
+            EngineLog.Write($"[RAM] Limpieza automática: {trimmed} procesos ajustados, {recoveredMb} MB recuperados"
+                + (gameDetected ? $", {protectedCount} protegidos por juego" : "")
+                + (standbyPurged ? ", lista Standby purgada" : "")
+                + (detectionFailed ? "; la protección de procesos no se pudo verificar" : "") + ".");
+        }
+        catch (Exception ex)
+        {
+            EngineLog.Write("[RAM] Error en la limpieza automática: " + ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Limpieza programada. Espera a que el uso total de CPU baje del 75 % y a que no haya
+    /// juegos detectados; si la carga no se puede medir o la detección de procesos falla, la
+    /// tarea no se ejecuta. La marca de última limpieza se guarda para que la interfaz la vea.
+    /// </summary>
+    private void RunCleanerMaintenance(AppSettings settings, double? cpuLoad)
+    {
+        if (!settings.CleanerAutoEnabled) return;
+
+        var hours = Math.Max(1, settings.CleanerIntervalHours);
+        if ((DateTime.UtcNow - _lastClean).TotalHours < hours) return;
+
+        if (cpuLoad is not < 75 || IsGameSession())
+        {
+            // Se reintenta en un minuto, no en cada ciclo del motor.
+            _lastClean = DateTime.UtcNow.AddHours(-hours).AddMinutes(1);
+            return;
+        }
+
+        try
+        {
+            var result = _cleaner.Clean(settings);
+            _lastClean = DateTime.UtcNow;
+            _settings.UpdateLastCleanUtc(DateTime.UtcNow);
+            EngineLog.Write($"[LIMPIADOR] Limpieza automática: {result.Items} elementos, {result.SizeText}.");
+        }
+        catch (Exception ex)
+        {
+            _lastClean = DateTime.UtcNow.AddHours(-hours).AddMinutes(1);
+            EngineLog.Write("[LIMPIADOR] Error en la limpieza automática: " + ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// true si hay un juego abierto o si la detección no es fiable. En ambos casos la
+    /// limpieza programada no se ejecuta.
+    /// </summary>
+    private static bool IsGameSession()
+    {
+        var processes = Process.GetProcesses();
+        try
+        {
+            var protection = ProcessProtection.Detect(processes);
+            return protection.GameDetected || protection.DetectionFailed;
+        }
+        catch { return true; }
+        finally
+        {
+            foreach (var process in processes) process.Dispose();
+        }
+    }
+
+    // ---------- GPU: curvas persistentes con la interfaz cerrada ----------
+
+    private void GpuTick()
+    {
+        if (Interlocked.Exchange(ref _gpuTicking, 1) == 1) return;
+        try
+        {
+            _settings.Reload();
+            var settings = _settings.Current;
+
+            if (!_gpu.Initialize())
+            {
+                if (!_gpuFailureLogged)
+                {
+                    _gpuFailureLogged = true;
+                    EngineLog.Write("[GPU] Sin control NVAPI: " + _gpu.Status);
+                }
+                return;
+            }
+
+            if (_gpuFailureLogged)
+            {
+                _gpuFailureLogged = false;
+                EngineLog.Write("[GPU] NVAPI disponible: " + _gpu.Status);
+            }
+
+            if (_gpu.SelectedGpuIndex != settings.GpuSelectedIndex)
+            {
+                // Una selección distinta nunca debe redirigir una configuración activa.
+                // La UI exige restaurar antes de cambiar; esta guarda cubre ediciones externas.
+                if (_gpuStartupDone && (settings.GpuFanCurveEnabled || settings.GpuTuningApplied
+                    || settings.GpuVfApplied || _fanCurveActive || _vfCurveActive || _gpu.IsFanManual))
+                {
+                    LogFanMessage("Cambio de GPU bloqueado mientras hay una configuración activa. Restaura antes de cambiar.");
+                    return;
+                }
+                if (!_gpu.SelectGpu(settings.GpuSelectedIndex))
+                {
+                    LogFanMessage($"No se pudo seleccionar la GPU {settings.GpuSelectedIndex + 1}.");
+                    return;
+                }
+                _gpuStartupDone = false;
+                _fanCurveActive = false;
+                _vfCurveActive = false;
+            }
+
+            if (!_gpuStartupDone)
+            {
+                _gpuStartupDone = true;
+                _fanCurveToken = settings.GpuFanCurveToken;
+
+                // Una curva detenida por temperatura crítica no vuelve a arrancar sola, ni
+                // siquiera tras reiniciar Windows: solo el usuario puede reactivarla desde
+                // la interfaz, lo que incrementa el token guardado.
+                if (!settings.GpuFanCurveEnabled)
+                {
+                    GpuRuntimeState.ClearFanCurveSuspension();
+                }
+                else if (GpuRuntimeState.TryGetSuspendedToken(out var suspendedToken))
+                {
+                    if (suspendedToken != settings.GpuFanCurveToken)
+                    {
+                        GpuRuntimeState.ClearFanCurveSuspension();
+                    }
+                    else
+                    {
+                        _fanCurveSuspended = true;
+                        _fanCurveActive = false;
+                        EngineLog.Write("[GPU] La curva sigue detenida por seguridad térmica. Reactívala desde GearShift.");
+                    }
+                }
+
+                ApplyStartupGpu(settings);
+            }
+
+            MaintainFanCurve(settings);
+            MaintainVfCurve(settings);
+        }
+        catch (Exception ex)
+        {
+            EngineLog.Write("[GPU] Error en el ciclo de GPU del motor: " + ex.Message);
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _gpuTicking, 0);
+        }
+    }
+
+    private void ApplyStartupGpu(AppSettings settings)
+    {
+        // Si el motor anterior terminó a la fuerza (por ejemplo, el programador de tareas
+        // lo detuvo), el ventilador pudo quedar fijado a un nivel manual. Sin curva activa,
+        // el control vuelve al controlador antes de nada.
+        if (!settings.GpuFanCurveEnabled)
+        {
+            var auto = _gpu.SetFanAuto();
+            EngineLog.Write("[GPU] Arranque · ventilador: " + auto.Message);
+        }
+
+        if (settings.GpuTuningApplied)
+        {
+            var clocks = _gpu.SetClockSettings(new GpuClockSettings
+            {
+                CoreOffsetMhz = settings.GpuAppliedCoreOffsetMhz,
+                MemoryOffsetMhz = settings.GpuAppliedMemoryOffsetMhz,
+                VoltageOffsetMv = settings.GpuAppliedVoltageOffsetMv
+            });
+            EngineLog.Write("[GPU] Arranque · relojes y voltaje: " + clocks.Message);
+        }
+
+        // Solo se reaplica lo que el usuario confirmó con «Aplicar cambios».
+        if (!settings.GpuVfEnabled || !settings.GpuVfApplied) return;
+
+        // Los deltas son la instantánea confirmada de la curva.
+        GpuControlResult? curve = null;
+        if (settings.GpuVfDeltas.Count > 0)
+            curve = _gpu.SetVfCurveDeltas(new Dictionary<int, int>(settings.GpuVfDeltas));
+        else if (settings.GpuVfTargets.Count > 0)
+            curve = _gpu.SetVfCurveTargets(new Dictionary<int, int>(settings.GpuVfTargets));
+        else if (settings.GpuVfControlPoints.Count >= 2)
+        {
+            var current = _gpu.GetVfCurve();
+            var targets = GpuVfCurveMath.BuildTargets(
+                current,
+                settings.GpuVfControlPoints,
+                settings.GpuVfFrequencyOffsetMhz,
+                settings.GpuVfManualEdited);
+            if (targets.Count > 0) curve = _gpu.SetVfCurveTargets(targets);
+        }
+
+        if (curve is null)
+        {
+            EngineLog.Write("[GPU] Arranque · curva V/F: no hay datos suficientes para reaplicarla.");
+            return;
+        }
+
+        _vfCurveActive = curve.Success;
+        EngineLog.Write("[GPU] Arranque · curva V/F: " + curve.Message);
+    }
+
+    private void MaintainFanCurve(AppSettings settings)
+    {
+        var enabled = settings.GpuFanCurveEnabled && settings.GpuFanPoints.Count > 0;
+        if (!enabled)
+        {
+            if (_fanCurveActive || _gpu.IsFanManual)
+            {
+                var auto = _gpu.SetFanAuto();
+                EngineLog.Write("[GPU] Curva de ventilador desactivada: " + auto.Message);
+            }
+            _fanCurveActive = false;
+            _fanCurveSuspended = false;
+            GpuRuntimeState.ClearFanCurveSuspension();
+            return;
+        }
+
+        // Si el usuario volvió a activar la curva desde la UI, el token cambió.
+        if (settings.GpuFanCurveToken != _fanCurveToken)
+        {
+            _fanCurveToken = settings.GpuFanCurveToken;
+            _fanCurveSuspended = false;
+            GpuRuntimeState.ClearFanCurveSuspension();
+            _gpu.ResumeCurve();
+            EngineLog.Write("[GPU] Curva reactivada manualmente desde la interfaz.");
+        }
+
+        // Tras una emergencia térmica la curva queda detenida hasta que el usuario la
+        // reactive explícitamente; el motor no la reanuda sola.
+        if (_fanCurveSuspended)
+        {
+            return;
+        }
+
+        if (_gpu.CurveSuspended)
+        {
+            _fanCurveSuspended = true;
+            _fanCurveActive = false;
+            GpuRuntimeState.MarkFanCurveSuspended(_fanCurveToken, "La curva se detuvo por temperatura crítica. Reactívala desde GearShift para reanudarla.");
+            EngineLog.Write("[GPU] Curva detenida por seguridad térmica.");
+            return;
+        }
+
+        var snapshot = _gpu.GetSnapshot();
+        if (!snapshot.IsAvailable || snapshot.TemperatureC <= 0)
+        {
+            // No dejes indefinidamente el último nivel manual si desaparece la telemetría.
+            var automatic = _gpu.IsFanManual
+                ? _gpu.SetFanAuto()
+                : GpuControlResult.Ok("Ventilador en modo automático.");
+            LogFanMessage(automatic.Success
+                ? "Sin temperatura; ventilador devuelto al modo automático. La curva se reintentará."
+                : "Sin temperatura y sin confirmación del modo automático: " + automatic.Message);
+            _fanCurveActive = false;
+            return;
+        }
+
+        var result = _gpu.ApplyFanCurve(
+            new GpuFanCurve { Enabled = true, Points = settings.GpuFanPoints },
+            snapshot.TemperatureC);
+        if (!result.Success)
+        {
+            if (_gpu.CurveSuspended)
+            {
+                _fanCurveSuspended = true;
+                GpuRuntimeState.MarkFanCurveSuspended(_fanCurveToken, result.Message);
+                EngineLog.Write("[GPU] Curva detenida por seguridad térmica: " + result.Message);
+            }
+            else
+            {
+                LogFanMessage(result.Message);
+            }
+            _fanCurveActive = false;
+            return;
+        }
+        _fanCurveActive = true;
+        _lastFanMessage = "";
+    }
+
+    /// <summary>La curva se evalúa cada 3 s: un fallo repetido no debe llenar el registro.</summary>
+    private void LogFanMessage(string message)
+    {
+        if (_lastFanMessage == message) return;
+        _lastFanMessage = message;
+        EngineLog.Write("[GPU] Curva de ventilador: " + message);
+    }
+
+    private void MaintainVfCurve(AppSettings settings)
+    {
+        // Editar los puntos o los sliders invalida GpuVfApplied (es un borrador), pero el
+        // interruptor sigue en Manual: la GPU conserva la curva aplicada. Solo se restaura
+        // al automático cuando el usuario apaga explícitamente el interruptor.
+        if (settings.GpuVfEnabled || !_vfCurveActive) return;
+
+        // El usuario desactivó la curva mientras el motor estaba activo.
+        var restore = _gpu.RestoreVfCurve();
+        EngineLog.Write("[GPU] Curva V/F desactivada: " + restore.Message);
+        // Conserva el estado activo tras un fallo para reintentar y no perder el respaldo.
+        if (restore.Success) _vfCurveActive = false;
+    }
+
+    public void Dispose()
+    {
+        var gpuTimer = _gpuTimer;
+        _gpuTimer = null;
+        if (gpuTimer is not null)
+        {
+            try
+            {
+                using var stopped = new ManualResetEvent(false);
+                if (gpuTimer.Dispose(stopped)) stopped.WaitOne(TimeSpan.FromSeconds(5));
+            }
+            catch { }
+        }
+
+        var timer = _timer;
+        _timer = null;
+        if (timer is not null)
+        {
+            try
+            {
+                using var stopped = new ManualResetEvent(false);
+                if (timer.Dispose(stopped))
+                    stopped.WaitOne(TimeSpan.FromSeconds(3));
+            }
+            catch { }
+        }
+
+        try { _processes.RestoreBoosted(); } catch { }
+        // El Turbo devuelve al sistema las prioridades originales del juego.
+        try { _turbo.Dispose(); } catch { }
+
+        // Al detenerse el motor el ventilador vuelve al automático.
+        try { _gpu.Dispose(); } catch { }
+
+        IsRunning = false;
+        ReleaseInstanceGate();
+        EngineLog.Write("Motor liberado.");
+    }
+
+    private void ReleaseInstanceGate()
+    {
+        try
+        {
+            if (_legacyInstanceGate is not null)
+            {
+                _legacyInstanceGate.Release();
+                _legacyInstanceGate.Dispose();
+                _legacyInstanceGate = null;
+            }
+        }
+        catch { }
+
+        try
+        {
+            if (_instanceGate is not null)
+            {
+                _instanceGate.Release();
+                _instanceGate.Dispose();
+                _instanceGate = null;
+            }
+        }
+        catch { }
+    }
+}

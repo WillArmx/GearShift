@@ -1,0 +1,147 @@
+using System.Collections.Generic;
+using System.Linq;
+using GearShift.Models;
+
+namespace GearShift.Tweaks;
+
+public static class ProfileCatalog
+{
+    private static bool Baseline(Tweak tweak)
+        => tweak.Category != TweakCategory.Debloat
+           && tweak.Recommended
+           && tweak.Risk == RiskLevel.Seguro
+           && !tweak.IsAction;
+
+    private static bool GamingPerformance(Tweak tweak, SystemSnapshot system)
+    {
+        if (tweak.Category is TweakCategory.Gaming or TweakCategory.Red)
+            return true;
+
+        if (tweak.Category != TweakCategory.Rendimiento)
+            return false;
+
+        return tweak.Id switch
+        {
+            "perf.visual_effects" => true,
+            "perf.background_apps" => true,
+            "perf.power_throttling" => true,
+            "perf.win32_priority" => true,
+            "perf.large_system_cache_off" => true,
+            "perf.disable_memory_compression" => HasEnoughRam(system),
+            "perf.power_plan_high" => !system.IsLaptop,
+            _ => false
+        };
+    }
+
+    private static bool HasEnoughRam(SystemSnapshot system)
+    {
+        var value = system.Ram.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+        var normalized = value?.Replace(',', '.');
+        return double.TryParse(normalized, System.Globalization.NumberStyles.Float,
+            System.Globalization.CultureInfo.InvariantCulture, out var gb) && gb >= 15.5;
+    }
+
+    private static bool Advanced(Tweak tweak)
+        => tweak.Category != TweakCategory.Debloat && !tweak.IsAction;
+
+    public static IReadOnlyList<ProfileDefinition> All { get; } = new List<ProfileDefinition>
+    {
+        new(
+            ProfileKind.Basico,
+            "Básico",
+            "Selección conservadora: privacidad y ajustes seguros recomendados para el uso diario.",
+            (t, _) => Baseline(t)),
+
+        new(
+            ProfileKind.Portatil,
+            "Portátil",
+            "Selección segura para equipos portátiles. No fuerza el plan Alto rendimiento ni sacrifica batería.",
+            (t, _) => Baseline(t)),
+
+        new(
+            ProfileKind.Gaming,
+            "Gaming",
+            "Prioriza juegos: Modo Juego, HAGS, captura en segundo plano, ajustes de CPU, memoria y latencia. La desactivación de compresión solo se marca automáticamente con aproximadamente 16 GB de RAM o más; revisa los cambios moderados antes de aplicarlos.",
+            (t, s) => Baseline(t) || GamingPerformance(t, s)),
+
+        new(
+            ProfileKind.Avanzado,
+            "Avanzado",
+            "Selecciona todos los tweaks disponibles excepto Debloat y acciones puntuales; incluye ajustes moderados y avanzados que requieren criterio.",
+            (t, _) => Advanced(t)),
+    };
+
+    public static ProfileDefinition Get(ProfileKind kind) => All.First(p => p.Kind == kind);
+
+    public static ProfileKind Suggest(SystemSnapshot system)
+        => system.IsLaptop ? ProfileKind.Portatil : ProfileKind.Basico;
+}
+
+public static class DebloatProfileCatalog
+{
+    private static readonly HashSet<string> MinimoIds = new()
+    {
+        "debloat.clipchamp",
+        "debloat.bing_news",
+        "debloat.bing_weather",
+        "debloat.solitaire",
+        "debloat.feedback_hub",
+        "debloat.getstarted",
+        "debloat.devhome",
+        "debloat.copilot_consumer",
+        "debloat.3dviewer",
+        "debloat.3dbuilder",
+        "debloat.mixed_reality",
+        "debloat.people",
+        "debloat.skype",
+        "debloat.maps",
+        "debloat.officehub",
+        "debloat.cortana",
+        "debloat.mobile_plans",
+        "debloat.print3d",
+        "debloat.wallet",
+        "debloat.network_speed_test",
+        "debloat.widgets"
+    };
+
+    private static readonly HashSet<string> ModeradoIds = new(MinimoIds)
+    {
+        "debloat.todos",
+        "debloat.powerautomate",
+        "debloat.your_phone",
+        "debloat.quickassist",
+        "debloat.get_help",
+        "debloat.teams_consumer",
+        "debloat.whiteboard",
+        "debloat.journal",
+        "debloat.movies_tv",
+        "debloat.outlook",
+        "debloat.sound_recorder",
+        "debloat.alarms",
+        "debloat.mail_calendar",
+        "debloat.teams_new"
+    };
+
+    public static IReadOnlyList<DebloatProfileDefinition> All { get; } = new List<DebloatProfileDefinition>
+    {
+        new(
+            DebloatProfileKind.Minimo,
+            "Mínimo",
+            "Para uso casual: retira promociones, Widgets y utilidades opcionales poco habituales. Conserva herramientas cotidianas, Xbox y OneDrive.",
+            tweak => tweak.Category == TweakCategory.Debloat && MinimoIds.Contains(tweak.Id)),
+
+        new(
+            DebloatProfileKind.Moderado,
+            "Moderado",
+            "Para gaming: amplía la limpieza de apps de consumo y colaboración, pero conserva Xbox, Gaming Services, accesorios y OneDrive.",
+            tweak => tweak.Category == TweakCategory.Debloat && ModeradoIds.Contains(tweak.Id)),
+
+        new(
+            DebloatProfileKind.Todo,
+            "Todo",
+            "Para entusiastas: selecciona todas las operaciones Debloat, incluidos Xbox/Gaming Services, servicios Xbox y OneDrive. Puede afectar Game Pass, sincronización y funciones integradas.",
+            tweak => tweak.Category == TweakCategory.Debloat)
+    };
+
+    public static DebloatProfileDefinition Get(DebloatProfileKind kind) => All.First(p => p.Kind == kind);
+}

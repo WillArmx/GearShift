@@ -1,0 +1,164 @@
+; GearShift - Script del instalador Inno Setup
+; Instalador ligero de Windows, consumo de recursos bajo.
+; Compilar: iscc GearShift.iss  (se necesita Inno Setup 6+)
+
+#define MyAppName "GearShift"
+#define MyAppPublisher "GearShift"
+#define MyAppURL "https://github.com/GearShift"
+#define MyAppExeName "GearShift.exe"
+#define MyAppVersion "1.1.0"
+
+[Setup]
+AppId={{E3F2A1B4-C7D9-4A1E-8F3B-6D2E9C1A5B7F}}
+AppName={#MyAppName}
+AppPublisher={#MyAppPublisher}
+AppPublisherURL={#MyAppURL}
+AppSupportURL={#MyAppURL}
+AppUpdatesURL={#MyAppURL}
+AppVersion={#MyAppVersion}
+OutputDir=Output
+OutputBaseFilename=GearShift-Setup-{#MyAppVersion}
+SetupIconFile=..\Assets\app.ico
+DefaultDirName={autopf}\{#MyAppName}
+DefaultGroupName={#MyAppName}
+AllowNoIcons=yes
+LicenseFile=..\..\..\LICENSE
+InfoBeforeFile=..\..\..\readme.txt
+PrivilegesRequired=admin
+AppMutex=Local\GearShiftUi
+Compression=lzma
+SolidCompression=yes
+WizardStyle=modern
+UninstallDisplayIcon={app}\{#MyAppExeName}
+
+[Languages]
+Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
+Name: "english"; MessagesFile: "compiler:Default.isl"
+
+[Tasks]
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+Name: "quicklaunchicon"; Description: "{cm:CreateQuickLaunchIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+
+[Files]
+Source: "..\..\..\publish\win-x64\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
+
+[Icons]
+Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
+Name: "{group}\{cm:UninstallProgram,{#MyAppName}}"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
+
+[Run]
+Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#MyAppName}}"; Flags: nowait postinstall skipifsilent
+
+[Code]
+var
+  UninstallChoicePage: TWizardPage;
+  RadioFullRemove: TNewRadioButton;
+  RadioKeepTweaks: TNewRadioButton;
+
+function ShouldFullRemove: Boolean;
+begin
+  Result := Assigned(RadioFullRemove) and RadioFullRemove.Checked;
+end;
+
+procedure CreateUninstallChoicePage;
+var
+  Description: TNewStaticText;
+begin
+  UninstallChoicePage := CreateCustomPage(wpWelcome, 'Opciones de desinstalación',
+    'Selecciona qué deseas conservar al desinstalar GearShift:');
+
+  RadioFullRemove := TNewRadioButton.Create(UninstallChoicePage);
+  RadioFullRemove.Parent := UninstallChoicePage.Surface;
+  RadioFullRemove.Left := ScaleX(24);
+  RadioFullRemove.Top := ScaleY(36);
+  RadioFullRemove.Width := ScaleX(430);
+  RadioFullRemove.Caption := 'Eliminar todo y restaurar ajustes (Full Remove)';
+  RadioFullRemove.Checked := False;
+
+  Description := TNewStaticText.Create(UninstallChoicePage);
+  Description.Parent := UninstallChoicePage.Surface;
+  Description.Left := ScaleX(44);
+  Description.Top := ScaleY(58);
+  Description.Width := ScaleX(390);
+  Description.Height := ScaleY(44);
+  Description.WordWrap := True;
+  Description.Caption := 'Restaura los ajustes que tienen respaldo y elimina configuración y datos. Las aplicaciones ya desinstaladas no se pueden reinstalar automáticamente.';
+
+  RadioKeepTweaks := TNewRadioButton.Create(UninstallChoicePage);
+  RadioKeepTweaks.Parent := UninstallChoicePage.Surface;
+  RadioKeepTweaks.Left := ScaleX(24);
+  RadioKeepTweaks.Top := ScaleY(116);
+  RadioKeepTweaks.Width := ScaleX(430);
+  RadioKeepTweaks.Caption := 'Conservar ajustes y configuración (Keep tweaks)';
+  RadioKeepTweaks.Checked := True;
+
+  Description := TNewStaticText.Create(UninstallChoicePage);
+  Description.Parent := UninstallChoicePage.Surface;
+  Description.Left := ScaleX(44);
+  Description.Top := ScaleY(138);
+  Description.Width := ScaleX(390);
+  Description.Height := ScaleY(48);
+  Description.WordWrap := True;
+  Description.Caption := 'Conserva el estado actual y los respaldos, pero detiene el motor y retira su arranque: GearShift ya no mantendrá las curvas en segundo plano.';
+end;
+
+function InitializeUninstall: Boolean;
+begin
+  CreateUninstallChoicePage;
+  Result := True;
+end;
+
+function PrepareUninstall: Boolean;
+var
+  Parameters: string;
+  ResultCode: Integer;
+begin
+  if ShouldFullRemove then
+    Parameters := '--uninstall-full'
+  else
+    Parameters := '--uninstall-keep';
+
+  // usUninstall se ejecuta antes de retirar los archivos: el ejecutable todavía existe.
+  while True do
+  begin
+    ResultCode := -1;
+    if Exec(ExpandConstant('{app}\{#MyAppExeName}'), Parameters,
+      ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, ResultCode)
+      and (ResultCode = 0) then
+    begin
+      Result := True;
+      exit;
+    end;
+
+    if MsgBox('GearShift no pudo preparar la desinstalación (código ' + IntToStr(ResultCode)
+      + '). No se borrarán los respaldos. Reintenta o cancela para conservar la instalación.',
+      mbError, MB_RETRYCANCEL) = IDCANCEL then
+    begin
+      Result := False;
+      exit;
+    end;
+  end;
+end;
+
+procedure RemoveDirectoryIfPresent(const Path: string);
+begin
+  if DirExists(Path) and not DelTree(Path, True, True, True) then
+    MsgBox('No se pudo eliminar completamente:' #13#10 + Path, mbInformation, MB_OK);
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if CurUninstallStep = usUninstall then
+  begin
+    if not PrepareUninstall then
+      Abort;
+  end
+  else if (CurUninstallStep = usPostUninstall) and ShouldFullRemove then
+  begin
+    RemoveDirectoryIfPresent(ExpandConstant('{userappdata}\GearShift'));
+    RemoveDirectoryIfPresent(ExpandConstant('{commonappdata}\GearShift'));
+    RemoveDirectoryIfPresent(ExpandConstant('{userappdata}\VervantOptimizer'));
+    RemoveDirectoryIfPresent(ExpandConstant('{commonappdata}\VervantOptimizer'));
+  end;
+end;

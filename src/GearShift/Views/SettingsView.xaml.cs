@@ -1,0 +1,119 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using GearShift.Services;
+using GearShift.ViewModels;
+
+namespace GearShift.Views;
+
+public partial class SettingsView : UserControl, IPageActions
+{
+    public SettingsView() => InitializeComponent();
+
+    private MainViewModel? Vm => DataContext as MainViewModel;
+
+    public void FocusSearch() { }
+    public bool ClearFilters() => false;
+    public Task RefreshAsync() => Task.CompletedTask;
+
+    private void Theme_Click(object sender, RoutedEventArgs e)
+    {
+        if (Vm is { } vm && sender is Button { CommandParameter: string mode })
+            vm.SetTheme(ThemeService.ParseMode(mode));
+    }
+
+    private async void StartEngine_Click(object sender, RoutedEventArgs e)
+    {
+        if (Vm is { } vm) await vm.StartEngineAsync();
+    }
+
+    private async void StopEngine_Click(object sender, RoutedEventArgs e)
+    {
+        if (Vm is { } vm) await vm.StopEngineAsync();
+    }
+
+    private void Save_Click(object sender, RoutedEventArgs e) => Vm?.SaveSettings();
+
+    private void OpenEngineLog_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var dir = Path.GetDirectoryName(EngineLog.LogPath);
+            if (!string.IsNullOrWhiteSpace(dir)) Directory.CreateDirectory(dir);
+            if (!File.Exists(EngineLog.LogPath))
+                File.WriteAllText(EngineLog.LogPath, "Todavía no hay eventos del motor." + Environment.NewLine);
+            Process.Start(new ProcessStartInfo(EngineLog.LogPath) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"No se pudo abrir el registro del motor: {ex.Message}", "Ajustes",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void OpenDataFolder_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var dir = AppDataPaths.UserDirectory;
+            Directory.CreateDirectory(dir);
+            Process.Start(new ProcessStartInfo("explorer.exe", $"\"{dir}\"") { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"No se pudo abrir la carpeta de datos: {ex.Message}", "Ajustes",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    /// <summary>Muestra la licencia embebida: el publish no necesita archivos junto al .exe.</summary>
+    private void ViewFontLicense_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var resource = Application.GetResourceStream(new Uri("Assets/Fonts/Inter/LICENSE.txt", UriKind.Relative));
+            if (resource is null)
+            {
+                MessageBox.Show("No se pudo cargar la licencia de la tipografía.", "Ajustes",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            using var reader = new StreamReader(resource.Stream);
+            var text = reader.ReadToEnd();
+
+            var viewer = new Window
+            {
+                Title = "Licencia · Inter (SIL Open Font License)",
+                Owner = Window.GetWindow(this),
+                Width = 720,
+                Height = 560,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                Background = (System.Windows.Media.Brush)FindResource("BgBrush")
+            };
+            viewer.Content = new TextBox
+            {
+                Text = text,
+                IsReadOnly = true,
+                AcceptsReturn = true,
+                TextWrapping = TextWrapping.Wrap,
+                BorderThickness = new Thickness(0),
+                Background = System.Windows.Media.Brushes.Transparent,
+                Foreground = (System.Windows.Media.Brush)FindResource("TextBrush"),
+                FontFamily = (System.Windows.Media.FontFamily)FindResource("MonoFont"),
+                FontSize = 12,
+                Padding = new Thickness(18),
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto
+            };
+            viewer.ShowDialog();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"No se pudo mostrar la licencia: {ex.Message}", "Ajustes",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+}

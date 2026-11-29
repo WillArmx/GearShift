@@ -1,0 +1,51 @@
+<UserControl x:Class="GearShift.Views.RevertView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="{DynamicResource BgBrush}">
+    <Grid Background="Transparent">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <Border Grid.Row="0" Style="{StaticResource Card}" Padding="11" Margin="0,0,0,10">
+            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <Grid><TextBox x:Name="SearchBox" Style="{StaticResource SearchTextBox}" Text="{Binding RevertSearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" ToolTip="Buscar ajuste, servicio o descripción (Ctrl+F)" PreviewKeyDown="SearchBox_PreviewKeyDown" AutomationProperties.Name="Buscar cambios aplicados"/>
+                    <Path Data="M6.5,11.5 A5,5 0 1 1 11.5,6.5 A5,5 0 1 1 6.5,11.5 M10,10 L14,14" Width="15" Height="15" Margin="12,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False" Stroke="{DynamicResource MutedBrush}" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                    <TextBlock Text="Buscar un cambio aplicado" Margin="34,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" FontSize="12.5"><TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding RevertSearchText}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+                </Grid>
+                <WrapPanel Grid.Column="1" VerticalAlignment="Center" Margin="9,0,0,0"><Button Content="Marcar todos" Click="SelectAll_Click" Style="{StaticResource ToolbarButton}" Margin="0,0,4,0"/><Button Content="Ninguno" Click="ClearSelection_Click" Style="{StaticResource ToolbarButton}" Margin="0,0,4,0"/><Button Content="Actualizar" Click="Refresh_Click" Style="{StaticResource ToolbarButton}"/></WrapPanel>
+            </Grid>
+        </Border>
+
+        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="0">
+            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="298"/></Grid.ColumnDefinitions>
+                <Grid Grid.Column="0"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <Border Grid.Row="0" Background="{DynamicResource Surface2Brush}" CornerRadius="9,0,0,0" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,0,0,1" Padding="14,9"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="31"/><ColumnDefinition Width="*"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions><TextBlock Grid.Column="1" Text="CAMBIO REVERSIBLE" Style="{StaticResource MetricLabel}" FontSize="9.5"/><TextBlock Grid.Column="2" Text="ORIGEN" Style="{StaticResource MetricLabel}" FontSize="9.5" HorizontalAlignment="Right"/></Grid></Border>
+                    <Grid Grid.Row="1">
+                        <ListBox ItemsSource="{Binding RevertibleTweaks}" Style="{StaticResource DataList}" ScrollViewer.VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Lista de cambios reversibles">
+                            <ListBox.ItemTemplate><DataTemplate><Border Style="{StaticResource CompactListRow}" ToolTip="{Binding Notes}" Padding="14,8" MinHeight="56"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><CheckBox Grid.Column="0" IsChecked="{Binding IsSelected}" VerticalAlignment="Center" Margin="2,0,13,0" AutomationProperties.Name="{Binding Name}"/><StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/><TextBlock Text="{Binding Description}" Style="{StaticResource ListMeta}" FontSize="11.5" Margin="0,3,0,0" ToolTip="{Binding Notes}"/></StackPanel><TextBlock Grid.Column="2" Text="Reversible" Foreground="{DynamicResource SuccessBrush}" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="14,0,0,0" ToolTip="{Binding StatusNote}"/></Grid></Border></DataTemplate></ListBox.ItemTemplate>
+                        </ListBox>
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"><StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding RevertibleVisibleCount}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></StackPanel.Style><TextBlock Text="Nada que revertir" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center"/><TextBlock Text="Prueba otro término o actualiza los estados del sistema." Style="{StaticResource ListMeta}" Margin="0,5,0,0" HorizontalAlignment="Center"/></StackPanel>
+                    </Grid>
+                </Grid>
+
+                <Border Grid.Column="1" Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="1,0,0,0" CornerRadius="0,9,9,0" Padding="17">
+                    <StackPanel>
+                        <TextBlock Text="RECUPERACIÓN" Style="{StaticResource PageEyebrow}"/>
+                        <TextBlock Text="{Binding RevertibleCount}" FontFamily="{StaticResource DataFont}" FontSize="32" FontWeight="SemiBold" Margin="0,3,0,0"/>
+                        <TextBlock Text="cambios con restauración disponible" Style="{StaticResource ListMeta}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                        <Border Height="1" Background="{DynamicResource HairlineBrush}" Margin="0,16,0,14"/>
+                        <TextBlock Text="Qué se puede recuperar" FontSize="13" FontWeight="SemiBold"/>
+                        <StackPanel Margin="0,11,0,0">
+                            <TextBlock Text="Registro de Windows" FontSize="12" FontWeight="Medium"/><TextBlock Text="Valores y claves originales guardados antes del cambio." Style="{StaticResource ListMeta}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                            <Border Height="1" Background="{DynamicResource HairlineBrush}" Margin="0,11,0,11"/>
+                            <TextBlock Text="Servicios y energía" FontSize="12" FontWeight="Medium"/><TextBlock Text="Tipos de inicio y plan de energía cuando existe respaldo." Style="{StaticResource ListMeta}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                            <Border Height="1" Background="{DynamicResource HairlineBrush}" Margin="0,11,0,11"/>
+                            <TextBlock Text="Servicios Debloat compatibles" FontSize="12" FontWeight="Medium"/><TextBlock Text="Restablece la configuración guardada; las apps desinstaladas requieren reinstalación." Style="{StaticResource ListMeta}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                        </StackPanel>
+                        <Border Style="{StaticResource InfoBar}" Margin="0,17,0,0" Padding="11"><TextBlock Text="La lista solo incluye cambios con un respaldo original verificable." Style="{StaticResource MutedText}" FontSize="11" TextWrapping="Wrap"/></Border>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+
+        <Border Grid.Row="2" Style="{StaticResource Card}" Padding="13,10" Margin="0,10,0,0"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding RevertibleSelectionSummary}" FontWeight="SemiBold" FontSize="12"/><TextBlock Text="{Binding StatusText}" Style="{StaticResource ListMeta}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/></StackPanel><Button Grid.Column="1" Content="Restaurar seleccionados" Click="Revert_Click" IsEnabled="{Binding HasRevertSelection}" Style="{StaticResource PrimaryButton}" VerticalAlignment="Center"/></Grid></Border>
+    </Grid>
+</UserControl>

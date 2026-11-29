@@ -1,0 +1,86 @@
+<UserControl x:Class="GearShift.Views.CleanerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="{DynamicResource BgBrush}">
+    <Grid Background="Transparent">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="360"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+
+        <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" Margin="0,0,10,0">
+            <StackPanel>
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="Qué limpiar" Style="{StaticResource SectionTitle}"/>
+                        <TextBlock Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,4,0,0" Text="Solo cachés y temporales. Tus documentos y sesiones abiertas se conservan."/>
+                        <StackPanel Margin="0,12,0,0">
+                            <CheckBox Content="Temporales del sistema y del usuario" IsChecked="{Binding CleanTemp, Mode=TwoWay}" Margin="0,5,0,5"/>
+                            <CheckBox Content="Caché de navegadores cerrados" IsChecked="{Binding CleanBrowserCache, Mode=TwoWay}" Margin="0,5,0,5" ToolTip="Edge, Chrome, Brave, Firefox y Opera. Se omiten si están abiertos."/>
+                            <CheckBox Content="Miniaturas e iconos obsoletos" IsChecked="{Binding CleanThumbnails, Mode=TwoWay}" Margin="0,5,0,5"/>
+                            <CheckBox Content="Volcados de fallos y reportes WER" IsChecked="{Binding CleanCrashDumps, Mode=TwoWay}" Margin="0,5,0,5"/>
+                            <CheckBox Content="Caché de shaders de GPU" IsChecked="{Binding CleanShaderCache, Mode=TwoWay}" Margin="0,5,0,5" ToolTip="Cachés D3D, NVIDIA, AMD e Intel; se reconstruyen al abrir el juego o la app."/>
+                            <CheckBox Content="Caché de apps cerradas" IsChecked="{Binding CleanAppCaches, Mode=TwoWay}" Margin="0,5,0,5" ToolTip="Discord, Teams clásico y Spotify. Se omiten si están abiertos."/>
+                            <CheckBox Content="Vaciar papelera de reciclaje" IsChecked="{Binding CleanRecycleBin, Mode=TwoWay}" Margin="0,5,0,5"/>
+                            <CheckBox Content="Vaciar caché DNS" IsChecked="{Binding CleanDns, Mode=TwoWay}" Margin="0,5,0,5"/>
+                        </StackPanel>
+                        <UniformGrid Columns="2" Margin="0,15,0,0">
+                            <Button Content="Analizar" Click="ScanNow_Click" Style="{StaticResource ToolbarButton}" Margin="0,0,5,0"/>
+                            <Button Content="Limpiar ahora" Style="{StaticResource PrimaryButton}" Click="CleanNow_Click" Margin="5,0,0,0"/>
+                        </UniformGrid>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,10,0,0">
+                    <StackPanel>
+                        <TextBlock Text="Limpieza programada" Style="{StaticResource SectionTitle}"/>
+                        <TextBlock Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,4,0,0" Text="El motor la ejecuta incluso con esta ventana cerrada."/>
+                        <CheckBox Content="Activar limpieza programada" IsChecked="{Binding CleanerAutoEnabled, Mode=TwoWay}" Margin="0,14,0,0"/>
+                        <TextBlock Text="Frecuencia (horas)" Style="{StaticResource FieldLabel}"/>
+                        <TextBox Text="{Binding CleanerIntervalHours, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"/>
+                        <Button Content="Guardar configuración" Click="Save_Click" Style="{StaticResource PrimaryButton}" Margin="0,15,0,0"/>
+                        <TextBlock Text="{Binding StatusText}" Style="{StaticResource MutedText}" FontSize="11" TextWrapping="Wrap" Margin="0,9,0,0"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <StackPanel><TextBlock Text="Análisis de espacio" Style="{StaticResource SectionTitle}"/><TextBlock Text="{Binding CleanerScanText}" Style="{StaticResource MutedText}" FontSize="11" Margin="0,4,0,0"/></StackPanel>
+                            <Border Grid.Column="1" Style="{StaticResource StatusChip}" VerticalAlignment="Top"><TextBlock Text="RECUPERABLE" FontSize="9.5" Foreground="{DynamicResource AccentTextBrush}" FontWeight="SemiBold"/></Border>
+                        </Grid>
+                        <Border Height="1" Background="{DynamicResource HairlineBrush}" Margin="0,14,0,7"/>
+                        <Grid>
+                            <ScrollViewer MaxHeight="340" VerticalScrollBarVisibility="Auto">
+                                <ItemsControl ItemsSource="{Binding CleanerCategories}">
+                                    <ItemsControl.ItemTemplate><DataTemplate><Grid Margin="0,7"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel Margin="0,0,14,0"><TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold"/><TextBlock Text="{Binding Note}"><TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}"><Setter Property="FontSize" Value="11"/><Style.Triggers><DataTrigger Binding="{Binding Note}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock></StackPanel><TextBlock Grid.Column="1" Text="{Binding SizeText}" FontFamily="{StaticResource DataFont}" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"/></Grid></DataTemplate></ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,30">
+                                <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding HasCleanerScan}" Value="False"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
+                                <TextBlock Text="Aún no hay un análisis" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                                <TextBlock Text="Pulsa Analizar para calcular el espacio recuperable con la selección actual." Style="{StaticResource MutedText}" FontSize="12" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,5,0,0"/>
+                            </StackPanel>
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,30">
+                                <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><MultiDataTrigger><MultiDataTrigger.Conditions><Condition Binding="{Binding HasCleanerScan}" Value="True"/><Condition Binding="{Binding CleanerCategories.Count}" Value="0"/></MultiDataTrigger.Conditions><Setter Property="Visibility" Value="Visible"/></MultiDataTrigger></Style.Triggers></Style></StackPanel.Style>
+                                <TextBlock Text="Todo limpio" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                                <TextBlock Text="No hay elementos que limpiar con la selección actual." Style="{StaticResource MutedText}" FontSize="12" HorizontalAlignment="Center" Margin="0,5,0,0"/>
+                            </StackPanel>
+                        </Grid>
+                        <Border Style="{StaticResource InfoBar}" Margin="0,12,0,0" Padding="11">
+                            <TextBlock Style="{StaticResource MutedText}" FontSize="11" TextWrapping="Wrap" Text="Los navegadores y apps de la lista se omiten si están abiertos. Cierra la app y vuelve a analizar para incluirlos. Las cachés de shaders se reconstruyen al abrir el juego o la app."/>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,10,0,0">
+                    <StackPanel><TextBlock Text="Última limpieza" Style="{StaticResource SectionTitle}"/><TextBlock Text="{Binding LastCleanText}" FontWeight="SemiBold" Margin="0,6,0,0"/><TextBlock Text="{Binding CleanResultText}" Style="{StaticResource MutedText}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"/></StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Margin="0,10,0,0">
+                    <StackPanel><TextBlock Text="Qué no toca" Style="{StaticResource SectionTitle}"/><TextBlock Style="{StaticResource MutedText}" FontSize="11.5" TextWrapping="Wrap" Margin="0,7,0,0" Text="No borra descargas, documentos, escritorio ni la carpeta personal de OneDrive. No vacía la caché de Windows Update ni componentes del sistema que puedan impedir una actualización."/><Border Height="1" Background="{DynamicResource HairlineBrush}" Margin="0,12,0,10"/><TextBlock Style="{StaticResource MutedText}" FontSize="11.5" TextWrapping="Wrap" Text="Se recomienda una frecuencia de 12 a 24 horas. Analizar antes de limpiar muestra el espacio real recuperable en cada categoría."/></StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

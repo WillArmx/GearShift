@@ -1,0 +1,53 @@
+<Window x:Class="GearShift.Views.ShortcutsDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:models="clr-namespace:GearShift.Models"
+        Title="Atajos y ayuda" Width="520" SizeToContent="Height"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="NoResize" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner" UseLayoutRounding="True"
+        PreviewKeyDown="Window_PreviewKeyDown"
+        MouseLeftButtonDown="Window_MouseLeftButtonDown">
+    <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrushC}"
+            BorderThickness="1" CornerRadius="11" Margin="18" Padding="22">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="28" ShadowDepth="6" Opacity="0.45" Color="Black"/>
+        </Border.Effect>
+        <StackPanel>
+            <TextBlock Text="Atajos de teclado" FontFamily="{StaticResource DisplayFont}"
+                       FontSize="19" FontWeight="SemiBold"/>
+            <TextBlock Text="Todo se puede manejar sin ratón." Style="{StaticResource MutedText}"
+                       FontSize="12" Margin="0,4,0,14"/>
+
+            <ItemsControl ItemsSource="{x:Static models:Shortcuts.All}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Grid Margin="0,5">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="150"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Background="{DynamicResource Surface2Brush}" CornerRadius="7"
+                                    Padding="9,4" HorizontalAlignment="Left">
+                                <TextBlock Text="{Binding Keys}" FontFamily="{StaticResource MonoFont}"
+                                           FontSize="12" FontWeight="SemiBold"/>
+                            </Border>
+                            <TextBlock Grid.Column="1" Text="{Binding Action}" FontSize="12"
+                                       Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"
+                                       Margin="10,0,0,0" TextWrapping="Wrap"/>
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <Border Height="1" Background="{DynamicResource HairlineBrush}" Margin="0,16,0,12"/>
+
+            <TextBlock Text="Sobre GearShift" FontSize="13" FontWeight="SemiBold"/>
+            <TextBlock x:Name="AboutText" Style="{StaticResource MutedText}" FontSize="12" Margin="0,5,0,0"/>
+
+            <Button Content="Cerrar" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Right"
+                    Margin="0,18,0,0" Click="Close_Click" IsDefault="True" IsCancel="True"
+                    AutomationProperties.Name="Cerrar la ayuda"/>
+        </StackPanel>
+    </Border>
+</Window>

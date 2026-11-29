@@ -1,0 +1,99 @@
+<UserControl x:Class="GearShift.Views.ControlCenterView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="{DynamicResource BgBrush}">
+    <Grid>
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="298"/></Grid.ColumnDefinitions>
+            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="15,12" Margin="0,0,10,0">
+                <UniformGrid Columns="3">
+                    <StackPanel Margin="0,0,18,0"><TextBlock Text="CPU DEL SISTEMA" Style="{StaticResource MetricLabel}"/><TextBlock Text="{Binding SystemCpuText}" Style="{StaticResource DataValue}" Margin="0,5,0,0"/></StackPanel>
+                    <StackPanel Margin="0,0,18,0"><TextBlock Text="MEMORIA EN USO" Style="{StaticResource MetricLabel}"/><TextBlock Text="{Binding MemoryUsedPercent, StringFormat={}{0:0.#}%}" Style="{StaticResource DataValue}" Margin="0,5,0,0"/></StackPanel>
+                    <StackPanel><TextBlock Text="PROCESOS VISIBLES" Style="{StaticResource MetricLabel}"/><TextBlock Text="{Binding ProcessCountText}" FontSize="16" FontWeight="SemiBold" Margin="0,7,0,0" TextWrapping="NoWrap"/></StackPanel>
+                </UniformGrid>
+            </Border>
+            <Border Grid.Column="1" Style="{StaticResource Card}" Padding="14,11">
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <CheckBox Content="Modo Turbo" IsChecked="{Binding TurboEnabled, Mode=TwoWay}" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding TurboStatusText}" Style="{StaticResource MutedText}" FontSize="10.5" Margin="25,3,0,0" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" MaxWidth="190"/>
+                    </StackPanel>
+                    <Button Grid.Column="1" Content="Actualizar" Click="Refresh_Click" Style="{StaticResource ToolbarButton}" VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="11" Margin="0,0,0,10">
+            <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="270"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Grid Grid.Column="0">
+                    <TextBox x:Name="SearchBox" Style="{StaticResource SearchTextBox}" Text="{Binding ProcessFilter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                             ToolTip="Filtrar por nombre de proceso (Ctrl+F)" PreviewKeyDown="SearchBox_PreviewKeyDown" AutomationProperties.Name="Buscar un proceso"/>
+                    <Path Data="M6.5,11.5 A5,5 0 1 1 11.5,6.5 A5,5 0 1 1 6.5,11.5 M10,10 L14,14" Width="15" Height="15" Margin="12,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False"
+                          Stroke="{DynamicResource MutedBrush}" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                    <TextBlock Text="Buscar un proceso" IsHitTestVisible="False" Margin="34,0" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}" FontSize="12.5">
+                        <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding ProcessFilter}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                    </TextBlock>
+                </Grid>
+                <CheckBox Grid.Column="1" Content="Mostrar procesos del sistema" IsChecked="{Binding ShowSystemProcesses, Mode=TwoWay}" VerticalAlignment="Center" Margin="18,0,0,0"/>
+                <TextBlock Grid.Column="2" Text="Procesos críticos y juegos detectados protegidos" Style="{StaticResource MutedText}" FontSize="10.5" VerticalAlignment="Center" HorizontalAlignment="Right" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="14,0,0,0"/>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="318"/></Grid.ColumnDefinitions>
+            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="0" Margin="0,0,10,0">
+                <DataGrid x:Name="ProcessGrid" ItemsSource="{Binding FilteredProcesses}" SelectedItem="{Binding SelectedProcess, Mode=TwoWay}" CanUserSortColumns="True" SelectionChanged="ProcessGrid_SelectionChanged">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Proceso" Binding="{Binding Name}" SortMemberPath="Name" Width="*"/>
+                        <DataGridTextColumn Header="PID" Binding="{Binding Id}" SortMemberPath="Id" Width="62"/>
+                        <DataGridTextColumn Header="RAM" Binding="{Binding MemoryMb}" SortMemberPath="MemoryMb" Width="72"/>
+                        <DataGridTextColumn Header="CPU" Binding="{Binding CpuPercent}" SortMemberPath="CpuPercent" Width="68"/>
+                        <DataGridTextColumn Header="Estado" Binding="{Binding StateText}" SortMemberPath="IsSuspended" Width="82"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Border>
+
+            <Border Grid.Column="1" Style="{StaticResource Card}" Padding="16">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <TextBlock Text="PROCESO SELECCIONADO" Style="{StaticResource PageEyebrow}" Margin="0,0,0,6"/>
+                        <TextBlock Text="{Binding SelectedProcess.Name, FallbackValue=Selecciona un proceso, TargetNullValue=Selecciona un proceso}" FontFamily="{StaticResource DisplayFont}" FontSize="18" FontWeight="SemiBold" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Style="{StaticResource MutedText}" FontSize="11" Margin="0,5,0,0" TextWrapping="NoWrap">
+                            <Run Text="PID "/><Run Text="{Binding SelectedProcess.Id, FallbackValue=—, TargetNullValue=—, Mode=OneWay}"/><Run Text="  ·  RAM "/><Run Text="{Binding SelectedProcess.MemoryMb, StringFormat={}{0:0.0}, FallbackValue=—, Mode=OneWay}"/><Run Text=" MB  ·  CPU "/><Run Text="{Binding SelectedProcess.CpuPercent, StringFormat={}{0:0.0}, FallbackValue=—, Mode=OneWay}"/><Run Text=" %"/>
+                        </TextBlock>
+                        <TextBlock Text="{Binding SelectedProcessDetails}" Style="{StaticResource MutedText}" FontSize="11" TextWrapping="Wrap" Margin="0,7,0,0"/>
+
+                        <UniformGrid Columns="2" Margin="0,14,0,0">
+                            <Button Content="Suspender" Click="Suspend_Click" Style="{StaticResource ProcessActionButton}" Margin="0,0,4,6" Padding="8,7" MinHeight="34"/>
+                            <Button Content="Reanudar" Click="Resume_Click" Style="{StaticResource ProcessActionButton}" Margin="4,0,0,6" Padding="8,7" MinHeight="34"/>
+                            <Button Content="Vaciar RAM" Click="TrimWorkingSet_Click" Style="{StaticResource ProcessActionButton}" Margin="0,0,4,0" Padding="8,7" MinHeight="34"/>
+                            <Button Content="Abrir ubicación" Click="OpenLocation_Click" Style="{StaticResource ProcessActionButton}" Margin="4,0,0,0" Padding="8,7" MinHeight="34"/>
+                        </UniformGrid>
+
+                        <TextBlock Text="Prioridad" Style="{StaticResource FieldLabel}"/>
+                        <ComboBox ItemsSource="{Binding PriorityOptions}" SelectedItem="{Binding SelectedPriority, Mode=TwoWay}"/>
+                        <Button Content="Aplicar prioridad" Click="ApplyPriority_Click" Style="{StaticResource ProcessActionButton}" Margin="0,7,0,0"/>
+
+                        <TextBlock Text="Núcleos permitidos" Style="{StaticResource FieldLabel}"/>
+                        <TextBlock Text="Selecciona un proceso para cargar sus núcleos." Margin="0,0,0,6">
+                            <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}"><Setter Property="Visibility" Value="Collapsed"/><Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/><Setter Property="FontSize" Value="11"/><Setter Property="TextWrapping" Value="Wrap"/><Style.Triggers><DataTrigger Binding="{Binding Cores.Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                        </TextBlock>
+                        <ItemsControl ItemsSource="{Binding Cores}"><ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel><ItemsControl.ItemTemplate><DataTemplate><CheckBox Content="{Binding Label}" IsChecked="{Binding IsSelected, Mode=TwoWay}" Margin="0,0,12,6"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+                        <Button Content="Aplicar afinidad" Click="ApplyAffinity_Click" Style="{StaticResource ProcessActionButton}" Margin="0,6,0,0"/>
+
+                        <Button Content="Finalizar proceso y secundarios" Click="KillProcess_Click" Margin="0,18,0,0" Padding="10,8">
+                            <Button.Style><Style TargetType="Button" BasedOn="{StaticResource DangerButton}"><Style.Triggers><DataTrigger Binding="{Binding SelectedProcess}" Value="{x:Null}"><Setter Property="IsEnabled" Value="False"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                        </Button>
+                        <Border Style="{StaticResource InfoBar}" Margin="0,12,0,0" Padding="11">
+                            <TextBlock Style="{StaticResource MutedText}" FontSize="10.5" TextWrapping="Wrap" Text="Suspender congela el proceso temporalmente. El Modo Turbo ajusta la prioridad del proceso en primer plano. Los procesos críticos y los juegos están protegidos."/>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

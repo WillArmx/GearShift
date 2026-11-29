@@ -1,0 +1,92 @@
+using System;
+using System.Collections.Generic;
+
+namespace GearShift.Models;
+
+public sealed class AppSettings
+{
+    // Motor
+    public bool RunAtStartup { get; set; }
+    public bool TurboEnabled { get; set; } = true;
+
+    // Limpieza de RAM
+    public bool RamAutoEnabled { get; set; }
+    public int RamMinAvailableMb { get; set; } = 1024;
+    public int RamMaxUsedPercent { get; set; } = 85;
+    public int RamIntervalSeconds { get; set; } = 60;
+
+    // Limpiador
+    public bool CleanerAutoEnabled { get; set; }
+    public int CleanerIntervalHours { get; set; } = 24;
+    public bool CleanTemp { get; set; } = true;
+    public bool CleanBrowserCache { get; set; } = true;
+    public bool CleanRecycleBin { get; set; }
+    public bool CleanDns { get; set; } = true;
+    public bool CleanThumbnails { get; set; } = true;
+    public bool CleanCrashDumps { get; set; }
+    public bool CleanShaderCache { get; set; }
+    public bool CleanAppCaches { get; set; }
+    public DateTime? LastCleanUtc { get; set; }
+
+    // Interfaz
+    public int LastPage { get; set; }
+    public string Theme { get; set; } = "Dark";
+    public bool FollowSystemAccent { get; set; } = false;
+    public double WindowWidth { get; set; } = 1440;
+    public double WindowHeight { get; set; } = 900;
+    public double? WindowLeft { get; set; }
+    public double? WindowTop { get; set; }
+    public bool WindowMaximized { get; set; }
+
+    // GPU
+    /// <summary>Adaptador NVAPI cuyas confirmaciones persistentes debe mantener el motor.</summary>
+    public int GpuSelectedIndex { get; set; }
+
+    public int GpuCoreOffsetMhz { get; set; }
+    public int GpuMemoryOffsetMhz { get; set; }
+    public int GpuVoltageOffsetMv { get; set; }
+    public bool GpuFanCurveEnabled { get; set; }
+
+    /// <summary>
+    /// Se incrementa cada vez que el usuario activa o reaplica la curva del ventilador.
+    /// El motor lo compara para reanudar la curva tras una parada de seguridad térmica.
+    /// </summary>
+    public long GpuFanCurveToken { get; set; }
+
+    public List<GpuFanPoint> GpuFanPoints { get; set; } = new()
+    {
+        new GpuFanPoint(40, 30),
+        new GpuFanPoint(55, 40),
+        new GpuFanPoint(65, 55),
+        new GpuFanPoint(75, 75),
+        new GpuFanPoint(85, 100)
+    };
+
+    // La curva V/F se guarda como frecuencias objetivo por índice de punto. El motor la
+    // reaplica al iniciar Windows; al desactivarla se devuelve la curva original de la GPU.
+    public bool GpuVfEnabled { get; set; }
+
+    /// <summary>La configuración V/F guardada se aplicó correctamente y debe reaplicarse al arrancar.</summary>
+    public bool GpuVfApplied { get; set; }
+
+    /// <summary>Puntos visibles de la curva V/F (4 por defecto, máximo 8).</summary>
+    public List<GpuVfControlPoint> GpuVfControlPoints { get; set; } = new();
+
+    /// <summary>Desplazamiento global de frecuencia aplicado a la curva mientras no haya edición manual.</summary>
+    public int GpuVfFrequencyOffsetMhz { get; set; }
+
+    /// <summary>Indica que el usuario editó la gráfica a mano; anula los desplazamientos globales.</summary>
+    public bool GpuVfManualEdited { get; set; }
+
+    public Dictionary<int, int> GpuVfTargets { get; set; } = new();
+
+    // Deltas en kHz leídos de la GPU al guardar; permiten reaplicar la curva sin reconstruirla.
+    public Dictionary<int, int> GpuVfDeltas { get; set; } = new();
+
+    // Relojes y voltaje realmente aplicados. Los sliders pueden cambiar sin aplicar; el motor
+    // solo debe restaurar al arrancar lo que el usuario confirmó con «Aplicar cambios».
+    public bool GpuTuningApplied { get; set; }
+    public int GpuAppliedCoreOffsetMhz { get; set; }
+    public int GpuAppliedMemoryOffsetMhz { get; set; }
+    public int GpuAppliedVoltageOffsetMv { get; set; }
+}

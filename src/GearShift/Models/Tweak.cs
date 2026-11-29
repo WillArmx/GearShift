@@ -1,0 +1,127 @@
+using System;
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
+
+namespace GearShift.Models;
+
+public enum RiskLevel
+{
+    Seguro,
+    Moderado,
+    Avanzado
+}
+
+public enum TweakCategory
+{
+    Privacidad,
+    Rendimiento,
+    Red,
+    Gaming,
+    Debloat,
+    Sistema,
+    Apariencia
+}
+
+public enum WindowsTarget
+{
+    Windows10And11,
+    Windows11Only,
+    Windows10Only
+}
+
+public sealed class Tweak : INotifyPropertyChanged
+{
+    private bool _isSelected;
+    private bool _isApplied;
+    private bool _isStateVerified;
+    private bool _hasRestoreData;
+    private string _statusNote = "";
+
+    public required string Id { get; init; }
+    public required string Name { get; init; }
+    public required string Description { get; init; }
+    public required TweakCategory Category { get; init; }
+    public RiskLevel Risk { get; init; } = RiskLevel.Seguro;
+    public WindowsTarget Target { get; init; } = WindowsTarget.Windows10And11;
+    public bool Recommended { get; init; }
+    public bool RequiresRestart { get; init; }
+    public bool Reversible { get; init; } = true;
+    /// <summary>Número mínimo de valores de Registro que debe contener el respaldo.</summary>
+    public int RequiredRestoreEntries { get; init; }
+    public string? Notes { get; init; }
+    /// <summary>Si es true, es una acción puntual (limpieza, crear restore point) más que un estado persistente.</summary>
+    public bool IsAction { get; init; }
+
+    // Runtime
+    public bool IsSelected { get => _isSelected; set { _isSelected = value; OnPropertyChanged(); } }
+    public bool IsApplied
+    {
+        get => _isApplied;
+        set
+        {
+            if (_isApplied == value) return;
+            _isApplied = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(CanApply));
+            OnPropertyChanged(nameof(CanRevert));
+        }
+    }
+    /// <summary>Indica si el estado mostrado procede de una comprobación real y no de datos guardados.</summary>
+    public bool IsStateVerified
+    {
+        get => _isStateVerified;
+        set
+        {
+            if (_isStateVerified == value) return;
+            _isStateVerified = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(CanApply));
+            OnPropertyChanged(nameof(CanRevert));
+        }
+    }
+    /// <summary>Indica si existe un respaldo de restauración utilizable para este ajuste.</summary>
+    public bool HasRestoreData
+    {
+        get => _hasRestoreData;
+        set
+        {
+            if (_hasRestoreData == value) return;
+            _hasRestoreData = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(CanRevert));
+        }
+    }
+    public bool CanApply => IsStateVerified && !IsApplied && !IsAction;
+    public bool CanRevert => IsApplied && IsStateVerified && Reversible && HasRestoreData;
+    public string StatusNote { get => _statusNote; set { _statusNote = value; OnPropertyChanged(); } }
+
+    public Func<TweakExecutionContext, TweakResult>? Apply { get; init; }
+    public Func<TweakExecutionContext, TweakResult>? Revert { get; init; }
+    /// <summary>Comprueba si hay un respaldo en un almacén específico del ajuste.</summary>
+    public Func<bool>? HasCustomRestoreData { get; init; }
+    /// <summary>Devuelve true si el ajuste está actualmente aplicado en el sistema, false si no, null si no se puede determinar.</summary>
+    public Func<TweakExecutionContext, bool?>? Detect { get; init; }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+    private void OnPropertyChanged([CallerMemberName] string? name = null)
+    {
+        var handler = PropertyChanged;
+        if (handler is null) return;
+        var args = new PropertyChangedEventArgs(name);
+        // Se puede actualizar desde hilos de fondo (detección/aplicación): notificar en el hilo de UI.
+        var d = System.Windows.Application.Current?.Dispatcher;
+        if (d is null || d.CheckAccess()) handler(this, args);
+        else d.BeginInvoke(new Action(() => handler(this, args)));
+    }
+}
+
+public sealed class TweakExecutionContext
+{
+    public required Services.BackupService Backup { get; init; }
+    public required Services.SystemInfoService SystemInfo { get; init; }
+    /// <summary>Inventario AppX cacheado y compartido durante un ciclo de detección.</summary>
+    public Services.AppxInventory? Appx { get; init; }
+    public Action<string>? Log { get; init; }
+}
+
+public sealed record TweakResult(bool Success, string Message);

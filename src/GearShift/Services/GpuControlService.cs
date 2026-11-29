@@ -1,0 +1,1181 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Security.Principal;
+using System.Text.Json;
+using GearShift.Models;
+
+namespace GearShift.Services;
+
+/// <summary>
+/// Control de GPU NVIDIA basado exclusivamente en NVAPI oficial (nvapi64.dll cargado en
+/// tiempo de ejecución). Nunca usa NVML ni controladores de terceros.
+///
+/// Todas las operaciones de escritura son opcionales: si el controlador no expone una
+/// función, se devuelve un <see cref="GpuControlResult"/> de error y la aplicación sigue
+/// funcionando con telemetría de solo lectura.
+/// </summary>
+public sealed class GpuControlService : IDisposable
+{
+    private const uint ClockDomainGraphics = 0;
+    private const uint ClockDomainMemory = 4;
+    private const uint ClockDomainMemoryLegacy = 1;
+    private const uint VoltageDomainCore = 0;
+    private const uint CoolerPolicyManual = 1;
+    private const uint CoolerPolicyAuto = 0;
+    private const uint FanControlManual = 1;
+    private const uint FanControlAuto = 0;
+    // Mínimo seguro por defecto. Se reduce a 0 solo si NVAPI informa de que el controlador
+    // permite nivel 0 (ventilador parado en reposo) o se observa RPM 0 en reposo.
+    private const int DefaultMinFanPercent = 30;
+    private const int ThermalThrottleC = 83;
+    private const int ThermalEmergencyC = 90;
+    private const int VoltageToleranceUv = 1000;
+
+    // Rangos del modo avanzado. El controlador sigue imponiendo sus propios límites y toda
+    // escritura se verifica, pero la interfaz ya no se queda en los antiguos valores conservadores.
+    private const int CoreOffsetMinMhz = -300;
+    private const int CoreOffsetMaxMhz = 300;
+    private const int MemoryOffsetMinMhz = -1000;
+    private const int MemoryOffsetMaxMhz = 1500;
+    private const int VoltageOffsetMinMv = -200;
+    private const int VoltageOffsetMaxMv = 100;
+
+    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
+
+    private readonly object _sync = new();
+
+    private IntPtr _gpu;
+    private string _gpuName = "";
+    private bool _initialized;
+    private bool _disposed;
+    private GpuFanApi _fanApi = GpuFanApi.None;
+    private uint _fanCoolerId;
+    private int _lastFanLevel = -1;
+    private int _minFanPercent = DefaultMinFanPercent;
+    private bool _fanManualActive;
+    private bool _curveSuspended;
+    private string _lastStatus = "NVAPI sin inicializar.";
+    private bool _faulted;
+    private string _faultMessage = "";
+
+    // Todas las GPU NVIDIA físicas detectadas; _gpu siempre apunta a la seleccionada.
+    private readonly List<(IntPtr Handle, string Name)> _gpus = new();
+    private int _selectedGpuIndex;
+
+    // En portátiles el control manual del ventilador queda bloqueado por política de seguridad:
+    // la refrigeración pertenece al sistema térmico OEM compartido CPU/GPU.
+    private bool _isLaptop;
+
+    // NVAPI no ofrece cancelación: si el controlador no responde, el hilo queda atrapado
+    // dentro de la llamada nativa. Como máximo se espera este tiempo a la sección crítica y
+    // luego se desactivan nuevas escrituras para no acumular hilos colgados.
+    private const int GpuLockTimeoutMs = 5000;
+
+    /// <summary>Cada adaptador conserva su propia línea base; no se sobrescriben entre GPU.</summary>
+    private string BackupFileName => $"gpu-backup-{_selectedGpuIndex}.json";
+    private string BackupPath => Path.Combine(AppDataPaths.SharedDirectory, BackupFileName);
+
+    /// <summary>
+    /// Usa el respaldo del adaptador y admite el archivo único de versiones anteriores.
+    /// LoadBackup valida el nombre antes de permitir una restauración heredada.
+    /// </summary>
+    private string EffectiveBackupPath
+    {
+        get
+        {
+            var current = AppDataPaths.ResolveSharedFile(BackupFileName);
+            if (File.Exists(current)) return current;
+            var legacy = AppDataPaths.ResolveSharedFile("gpu-backup.json");
+            return File.Exists(legacy) ? legacy : current;
+        }
+    }
+
+    /// <summary>Evento para reflejar incidencias en el registro de la aplicación.</summary>
+    public event Action<GpuLogLevel, string>? Log;
+
+    public bool IsAvailable => _gpu != IntPtr.Zero;
+    public string GpuName => _gpuName;
+    public string Status => _lastStatus;
+    public bool IsFanManual => _fanManualActive;
+    public bool CurveSuspended => _curveSuspended;
+    public bool IsFaulted => _faulted;
+    public string FaultMessage => _faultMessage;
+
+    /// <summary>Indica si el adaptador seleccionado tiene una línea base válida para restaurar.</summary>
+    public bool HasRestoreData()
+    {
+        if (!Initialize() || !TryEnter()) return false;
+        try { return LoadBackup() is not null; }
+        finally { Exit(); }
+    }
+
+    /// <summary>
+    /// El motor es quien mantiene la curva cuando la ventana se cierra. La UI solo
+    /// devuelve el ventilador al automático aquí si no hay motor activo (respaldo).
+    /// </summary>
+    public bool KeepFanOnDispose { get; set; }
+
+    /// <summary>Marca el sistema como portátil. Cuando está activo, el control manual del
+    /// ventilador queda bloqueado: la refrigeración pertenece al sistema térmico OEM compartido.</summary>
+    public bool IsLaptop
+    {
+        get => _isLaptop;
+        set
+        {
+            if (_isLaptop == value) return;
+            _isLaptop = value;
+            // Si el ventilador estaba en modo manual, devolverlo al automático al bloquearlo.
+            if (value && _fanManualActive)
+            {
+                try { SetFanAuto(); } catch { }
+            }
+        }
+    }
+
+    /// <summary>Indica si alguna operación llegó a activar el control manual del ventilador.</summary>
+    public bool FanControlTouched { get; private set; }
+
+    /// <summary>Total de GPU NVIDIA físicas detectadas.</summary>
+    public int GpuCount => _gpus.Count;
+
+    /// <summary>Índice de la GPU actualmente seleccionada para control.</summary>
+    public int SelectedGpuIndex
+    {
+        get => _selectedGpuIndex;
+        private set => _selectedGpuIndex = value;
+    }
+
+    /// <summary>Nombres de todas las GPU NVIDIA detectadas.</summary>
+    public IReadOnlyList<string> GpuNames => _gpus.Select(g => g.Name).ToList();
+
+    /// <summary>Nombre de la GPU seleccionada.</summary>
+    public string SelectedGpuName => _gpuName;
+
+    /// <summary>El control manual del ventilador está disponible para la GPU seleccionada.</summary>
+    public bool SupportsManualFanControl => !_isLaptop && _gpu != IntPtr.Zero;
+
+    /// <summary>Marca el servicio como no disponible cuando una operación excede su plazo.</summary>
+    public void MarkFaulted(string message)
+    {
+        _faulted = true;
+        _faultMessage = message;
+        RaiseLog(GpuLogLevel.Error, "[GPU] " + message);
+    }
+
+    /// <summary>Permite reanudar la curva tras una protección térmica o un cambio del usuario.</summary>
+    public void ResumeCurve()
+    {
+        if (!TryEnter()) return;
+        try { _curveSuspended = false; }
+        finally { Exit(); }
+    }
+
+    private bool TryEnter()
+    {
+        if (_faulted) return false;
+        if (Monitor.TryEnter(_sync, GpuLockTimeoutMs)) return true;
+
+        _faulted = true;
+        _faultMessage = "El controlador de NVIDIA no respondió. Las operaciones GPU se han detenido para proteger la interfaz; reinicia GearShift para reintentar.";
+        RaiseLog(GpuLogLevel.Error, "[GPU] " + _faultMessage);
+        return false;
+    }
+
+    private void Exit()
+    {
+        if (Monitor.IsEntered(_sync)) Monitor.Exit(_sync);
+    }
+
+    /// <summary>Inicializa NVAPI y selecciona la primera GPU física. Idempotente.</summary>
+    public bool Initialize()
+    {
+        if (_disposed || _faulted) return false;
+        if (!TryEnter()) return false;
+        try
+        {
+            if (_initialized) return _gpu != IntPtr.Zero;
+            _initialized = true;
+
+            if (!NvApi.IsAvailable)
+            {
+                SetStatus($"NVAPI no disponible: {NvApi.LoadError}");
+                return false;
+            }
+
+            var status = NvApi.Initialize();
+            if (status != NvApi.Ok)
+            {
+                SetStatus($"No se pudo inicializar NVAPI ({NvApi.StatusText(status)}).");
+                return false;
+            }
+
+            var handles = new IntPtr[64];
+            status = NvApi.EnumPhysicalGpus(handles, out var count);
+            if (status != NvApi.Ok || count == 0)
+            {
+                SetStatus($"No se detectaron GPU NVIDIA ({NvApi.StatusText(status)}).");
+                return false;
+            }
+
+            _gpus.Clear();
+            for (var i = 0; i < count; i++)
+            {
+                NvApi.GetFullName(handles[i], out var name);
+                if (string.IsNullOrWhiteSpace(name)) name = $"GPU NVIDIA #{i + 1}";
+                _gpus.Add((handles[i], name));
+            }
+
+            if (_selectedGpuIndex < 0 || _selectedGpuIndex >= _gpus.Count)
+                _selectedGpuIndex = 0;
+            _gpu = _gpus[_selectedGpuIndex].Handle;
+            _gpuName = _gpus[_selectedGpuIndex].Name;
+
+            LoadBackup();
+            SetStatus($"NVAPI listo: {_gpuName} ({_selectedGpuIndex + 1} de {_gpus.Count}).");
+            RaiseLog(GpuLogLevel.Info, $"[GPU] {_lastStatus}");
+            return true;
+        }
+        finally { Exit(); }
+    }
+
+    /// <summary>Selecciona la GPU física por índice para todas las operaciones posteriores.</summary>
+    public bool SelectGpu(int index)
+    {
+        if (_disposed || _faulted) return false;
+        if (!TryEnter()) return false;
+        try
+        {
+            if (index < 0 || index >= _gpus.Count) return false;
+            _selectedGpuIndex = index;
+            _gpu = _gpus[index].Handle;
+            _gpuName = _gpus[index].Name;
+            LoadBackup();
+            SetStatus($"GPU seleccionada: {_gpuName} ({index + 1} de {_gpus.Count}).");
+            RaiseLog(GpuLogLevel.Info, $"[GPU] {_lastStatus}");
+            return true;
+        }
+        finally { Exit(); }
+    }
+
+    /// <summary>Lee temperatura, relojes, voltaje y estado del ventilador. Nunca lanza.</summary>
+    public GpuSnapshot GetSnapshot()
+    {
+        if (!Initialize()) return new GpuSnapshot { LastError = _faulted ? _faultMessage : _lastStatus };
+
+        if (!TryEnter()) return new GpuSnapshot { LastError = _faultMessage };
+        try
+        {
+            if (_gpu == IntPtr.Zero) return new GpuSnapshot { LastError = _lastStatus };
+
+            var temperature = 0;
+            var tempStatus = NvApi.GetThermalSettings(_gpu, out var thermal);
+            if (tempStatus == NvApi.Ok && thermal.Count > 0 && thermal.Sensors.Length > 0)
+            {
+                var sensors = thermal.Sensors.Take((int)thermal.Count).ToList();
+                var gpuSensor = sensors.FirstOrDefault(s => (s.Target & 1) != 0);
+                temperature = gpuSensor.Target != 0 ? gpuSensor.CurrentTemp : sensors[0].CurrentTemp;
+            }
+
+            var coreMhz = 0;
+            var memoryMhz = 0;
+            var clockStatus = NvApi.GetAllClockFrequencies(_gpu, out var clocks);
+            if (clockStatus == NvApi.Ok && clocks.Domains.Length > 4)
+            {
+                if ((clocks.Domains[ClockDomainGraphics].IsPresent & 1) != 0)
+                    coreMhz = (int)(clocks.Domains[ClockDomainGraphics].FrequencyKhz / 1000);
+                var memoryIndex = (clocks.Domains[ClockDomainMemory].IsPresent & 1) != 0
+                    ? ClockDomainMemory
+                    : ClockDomainMemoryLegacy;
+                if (clocks.Domains.Length > memoryIndex && (clocks.Domains[memoryIndex].IsPresent & 1) != 0)
+                    memoryMhz = (int)(clocks.Domains[memoryIndex].FrequencyKhz / 1000);
+            }
+
+            var voltageMv = 0;
+            var voltageStatus = NvApi.GetCurrentVoltage(_gpu, out var microVolts);
+            if (voltageStatus == NvApi.Ok) voltageMv = (int)(microVolts / 1000);
+
+            var fanPercent = 0;
+            var fanRpm = 0;
+            var fanManual = _fanManualActive;
+            string fanMode;
+
+            // El nivel mínimo informado por NVAPI indica si el ventilador puede pararse en reposo.
+            // 0 = fan-stop admitido; valores altos (típicamente 30) = el controlador exige giro mínimo.
+            var reportedMinimum = -1;
+            var fanStatus = NvApi.ClientFanCoolersGetStatus(_gpu, out var fanState);
+            if (fanStatus == NvApi.Ok && fanState.Count > 0 && fanState.Entries.Length > 0)
+            {
+                var entry = fanState.Entries[0];
+                fanRpm = (int)entry.CurrentRpm;
+                fanPercent = (int)entry.CurrentLevel;
+                _fanCoolerId = entry.CoolerId;
+                reportedMinimum = (int)entry.CurrentMinimumLevel;
+                var controlStatus = NvApi.ClientFanCoolersGetControl(_gpu, out var control);
+                if (controlStatus == NvApi.Ok && control.Count > 0 && control.Entries.Length > 0)
+                    fanManual = (control.Entries[0].ControlMode & FanControlManual) != 0;
+                fanMode = fanManual ? "Manual (NVAPI Client)" : "Automático";
+            }
+            else
+            {
+                var coolerStatus = NvApi.GetCoolerSettings(_gpu, 7, out var coolers);
+                if (coolerStatus == NvApi.Ok && coolers.Coolers.Length > 0)
+                {
+                    var cooler = coolers.Coolers[0];
+                    fanPercent = (int)cooler.CurrentLevel;
+                    fanManual = (cooler.CurrentPolicy & CoolerPolicyManual) != 0;
+                    fanMode = fanManual ? "Manual (NVAPI)" : "Automático";
+                    reportedMinimum = (int)cooler.CurrentMinimumLevel;
+                }
+                else
+                {
+                    fanMode = "No disponible";
+                }
+                var tachStatus = NvApi.GetTachReading(_gpu, out var rpm);
+                if (tachStatus == NvApi.Ok) fanRpm = (int)rpm;
+            }
+
+            // Criterios para admitir parada en reposo: NVAPI informa mínimo 0, o se observa RPM 0
+            // con temperatura baja (comportamiento fan-stop del controlador). Solo se activa la
+            // parada cuando además el ventilador está en modo automático.
+            var idleFanStop = reportedMinimum == 0
+                || (!fanManual && temperature > 0 && temperature < 50 && fanRpm == 0);
+            if (idleFanStop)
+                _minFanPercent = 0;
+            else if (reportedMinimum >= 0)
+                _minFanPercent = Math.Clamp(reportedMinimum, 0, 100);
+
+            _fanManualActive = fanManual;
+
+            var errors = new List<string>();
+            if (tempStatus != NvApi.Ok) errors.Add($"temperatura: {NvApi.StatusText(tempStatus)}");
+            if (voltageStatus != NvApi.Ok) errors.Add($"voltaje: {NvApi.StatusText(voltageStatus)}");
+            if (clockStatus != NvApi.Ok) errors.Add($"relojes: {NvApi.StatusText(clockStatus)}");
+
+            return new GpuSnapshot
+            {
+                IsAvailable = true,
+                Name = _gpuName,
+                TemperatureC = temperature,
+                FanPercent = fanPercent,
+                FanRpm = fanRpm,
+                FanMinimumLevel = _minFanPercent,
+                CoreClockMhz = coreMhz,
+                MemoryClockMhz = memoryMhz,
+                VoltageMv = voltageMv,
+                FanMode = fanMode,
+                FanIsManual = fanManual,
+                LastError = string.Join(" · ", errors)
+            };
+        }
+        finally { Exit(); }
+    }
+
+    /// <summary>Lee la curva V/F real de la GPU, incluidos los deltas ya aplicados.</summary>
+    public IReadOnlyList<GpuVfPoint> GetVfCurve()
+    {
+        if (!Initialize() || !TryEnter()) return Array.Empty<GpuVfPoint>();
+        try
+        {
+            if (_gpu == IntPtr.Zero) return Array.Empty<GpuVfPoint>();
+            var status = NvApi.GetVfpCurve(_gpu, out var points, out _);
+            return status == NvApi.Ok ? points : Array.Empty<GpuVfPoint>();
+        }
+        finally { Exit(); }
+    }
+
+    /// <summary>
+    /// Aplica frecuencias objetivo punto a punto en la curva V/F. Cada delta se comprueba
+    /// leyendo la curva de nuevo; si algún punto no coincide se restaura la tabla anterior.
+    /// </summary>
+    public GpuControlResult SetVfCurveTargets(IReadOnlyDictionary<int, int> targetMhzByIndex)
+    {
+        if (!Initialize()) return GpuControlResult.Fail(_faulted ? _faultMessage : _lastStatus);
+        var adminError = RequireAdmin("editar la curva V/F");
+        if (adminError is not null) return adminError;
+        if (targetMhzByIndex.Count == 0)
+            return GpuControlResult.Fail("No hay puntos modificados en la curva V/F.");
+        if (!TryEnter()) return GpuControlResult.Fail(_faultMessage);
+
+        try
+        {
+            var status = NvApi.GetVfpCurve(_gpu, out var points, out var originalDeltas);
+            if (status != NvApi.Ok)
+                return GpuControlResult.Fail($"No se pudo leer la curva V/F ({NvApi.StatusText(status)}).");
+
+            var desired = (int[])originalDeltas.Clone();
+            var changedPoints = 0;
+            foreach (var (index, targetMhz) in targetMhzByIndex)
+            {
+                if (index < 0 || index >= desired.Length) continue;
+                var point = points.FirstOrDefault(p => p.Index == index);
+                if (point is null) continue;
+                desired[index] = Math.Clamp((targetMhz - point.BaseFrequencyMhz) * 1000, -1_000_000, 1_000_000);
+                changedPoints++;
+            }
+
+            if (changedPoints == 0)
+                return GpuControlResult.Fail("Ningún punto de la curva coincide con la GPU detectada.");
+
+            if (!EnsureBackup(null, 0, originalDeltas))
+                return GpuControlResult.Fail("No se pudo guardar o validar el respaldo V/F. No se aplicó ningún cambio.");
+            return WriteVfDeltas(desired, originalDeltas, changedPoints);
+        }
+        finally { Exit(); }
+    }
+
+    /// <summary>Reaplica una curva guardada usando deltas ya calculados.</summary>
+    public GpuControlResult SetVfCurveDeltas(IReadOnlyDictionary<int, int> deltasKhz)
+    {
+        if (!Initialize()) return GpuControlResult.Fail(_faulted ? _faultMessage : _lastStatus);
+        var adminError = RequireAdmin("aplicar la curva V/F guardada");
+        if (adminError is not null) return adminError;
+        if (deltasKhz.Count == 0) return GpuControlResult.Fail("No hay una curva V/F guardada.");
+        if (!TryEnter()) return GpuControlResult.Fail(_faultMessage);
+
+        try
+        {
+            var status = NvApi.GetVfpCurve(_gpu, out _, out var originalDeltas);
+            if (status != NvApi.Ok)
+                return GpuControlResult.Fail($"No se pudo leer la curva V/F ({NvApi.StatusText(status)}).");
+
+            var desired = (int[])originalDeltas.Clone();
+            var changedPoints = 0;
+            foreach (var (index, delta) in deltasKhz)
+            {
+                if (index < 0 || index >= desired.Length) continue;
+                desired[index] = Math.Clamp(delta, -1_000_000, 1_000_000);
+                changedPoints++;
+            }
+            if (changedPoints == 0) return GpuControlResult.Fail("La curva guardada no coincide con esta GPU.");
+
+            if (!EnsureBackup(null, 0, originalDeltas))
+                return GpuControlResult.Fail("No se pudo guardar o validar el respaldo V/F. No se aplicó ningún cambio.");
+            return WriteVfDeltas(desired, originalDeltas, changedPoints);
+        }
+        finally { Exit(); }
+    }
+
+    /// <summary>Devuelve la curva V/F a los deltas originales guardados en el backup.</summary>
+    public GpuControlResult RestoreVfCurve()
+    {
+        if (!Initialize()) return GpuControlResult.Fail(_faulted ? _faultMessage : _lastStatus);
+        var adminError = RequireAdmin("restaurar la curva V/F");
+        if (adminError is not null) return adminError;
+        if (!TryEnter()) return GpuControlResult.Fail(_faultMessage);
+
+        try
+        {
+            var status = NvApi.GetVfpCurve(_gpu, out _, out var currentDeltas);
+            if (status != NvApi.Ok)
+                return GpuControlResult.Fail($"No se pudo leer la curva V/F ({NvApi.StatusText(status)}).");
+
+            var backup = LoadBackup();
+            var baseline = backup?.VfDeltas.Length > 0 ? backup.VfDeltas : null;
+            if (baseline is null || baseline.Length == 0)
+                return GpuControlResult.Ok("La curva V/F ya estaba en su estado automático.");
+
+            return WriteVfDeltas(baseline, currentDeltas, baseline.Length);
+        }
+        finally { Exit(); }
+    }
+
+    private GpuControlResult WriteVfDeltas(int[] desired, int[] rollback, int changedPoints)
+    {
+        var status = NvApi.SetClockBoostDeltas(_gpu, desired);
+        if (status != NvApi.Ok)
+        {
+            var message = $"No se pudo escribir la curva V/F ({NvApi.StatusText(status)}). "
+                + "Comprueba que no hay otra herramienta de OC controlando la GPU.";
+            SetStatus(message);
+            return GpuControlResult.Fail(message);
+        }
+
+        status = NvApi.GetVfpCurve(_gpu, out _, out var readbackDeltas);
+        if (status != NvApi.Ok || !DeltasMatch(desired, readbackDeltas))
+        {
+            NvApi.SetClockBoostDeltas(_gpu, rollback);
+            var message = status == NvApi.Ok
+                ? "NVAPI aceptó la curva pero el controlador no la aplicó. Se ha restaurado la curva anterior."
+                : $"No se pudo verificar la curva V/F ({NvApi.StatusText(status)}). Se ha restaurado la curva anterior.";
+            SetStatus(message);
+            return GpuControlResult.Fail(message);
+        }
+
+        var summary = $"Curva V/F aplicada y verificada: {changedPoints} punto(s) modificados.";
+        SetStatus(summary);
+        RaiseLog(GpuLogLevel.Info, "[GPU] " + summary);
+        return GpuControlResult.Ok(summary);
+    }
+
+    private GpuControlResult? RequireAdmin(string action)
+    {
+        if (IsAdministrator()) return null;
+        var message = $"Se necesitan permisos de administrador para {action}.";
+        SetStatus(message);
+        return GpuControlResult.Fail(message);
+    }
+
+    private static bool DeltasMatch(int[] expected, int[] actual)
+    {
+        if (expected.Length != actual.Length) return false;
+        for (var i = 0; i < expected.Length; i++)
+            if (Math.Abs(expected[i] - actual[i]) > 1000) return false;
+        return true;
+    }
+
+    /// <summary>
+    /// Aplica desplazamientos de núcleo y memoria con un Pstates20 V1 mínimo (verificado en
+    /// RTX 2080) y el voltaje con el riel de voltaje privado de NVAPI. Todas las escrituras se
+    /// comprueban leyendo el estado de vuelta; si algo falla se deshace lo anterior.
+    /// </summary>
+    public GpuControlResult SetClockSettings(GpuClockSettings settings)
+    {
+        if (!Initialize()) return GpuControlResult.Fail(_faulted ? _faultMessage : _lastStatus);
+        if (!TryEnter()) return GpuControlResult.Fail(_faultMessage);
+        try
+        {
+            var coreKhz = Math.Clamp(settings.CoreOffsetMhz, CoreOffsetMinMhz, CoreOffsetMaxMhz) * 1000;
+            var memoryKhz = Math.Clamp(settings.MemoryOffsetMhz, MemoryOffsetMinMhz, MemoryOffsetMaxMhz) * 1000;
+            var voltageUv = Math.Clamp(settings.VoltageOffsetMv, VoltageOffsetMinMv, VoltageOffsetMaxMv) * 1000;
+
+            if (!IsAdministrator())
+            {
+                var message = "Se necesitan permisos de administrador para modificar relojes y voltaje. "
+                    + "Cierra GearShift y vuelve a abrirlo con «Ejecutar como administrador».";
+                SetStatus(message);
+                return GpuControlResult.Fail(message);
+            }
+
+            var getStatus = NvApi.GetPstates20(_gpu, out var info);
+            if (getStatus != NvApi.Ok)
+                return GpuControlResult.Fail($"No se pudieron leer los Pstates20 ({NvApi.StatusText(getStatus)}).");
+
+            var railStatus = NvApi.GetVoltageRailMask(_gpu, out var railMask);
+            var hasVoltageRail = railStatus == NvApi.Ok && railMask != 0;
+            if (settings.VoltageOffsetMv != 0 && !hasVoltageRail)
+            {
+                var message = "El controlador no expone rieles de voltaje configurables "
+                    + $"({NvApi.StatusText(railStatus)}). No se ha aplicado ningún cambio.";
+                SetStatus(message);
+                return GpuControlResult.Fail(message);
+            }
+
+            if (!EnsureBackup(info, railMask))
+                return GpuControlResult.Fail("No se pudo guardar o validar el respaldo de relojes. No se aplicó ningún cambio.");
+
+            ReadClockOffsetsFrom(info, out var previousCoreKhz, out var previousMemoryKhz);
+            var previousVoltageUv = 0;
+            var railSlot = -1;
+            if (hasVoltageRail)
+            {
+                railSlot = FirstRailSlot(railMask);
+                NvApi.GetVoltageRailOffsetMicroVolts(_gpu, railMask, railSlot, out previousVoltageUv);
+            }
+
+            var status = WriteClockOffsets(coreKhz, memoryKhz);
+            if (status != NvApi.Ok)
+            {
+                var message = $"No se pudieron aplicar los relojes ({NvApi.StatusText(status)}). "
+                    + "Comprueba que GearShift se ejecuta como administrador y que no hay otra herramienta de OC activa.";
+                SetStatus(message);
+                return GpuControlResult.Fail(message);
+            }
+
+            if (!VerifyClockOffsets(coreKhz, memoryKhz))
+            {
+                WriteClockOffsets(previousCoreKhz, previousMemoryKhz);
+                var message = "NVAPI aceptó los relojes pero el controlador no los aplicó. "
+                    + "Se han restaurado los valores anteriores.";
+                SetStatus(message);
+                return GpuControlResult.Fail(message);
+            }
+
+            if (hasVoltageRail)
+            {
+                status = NvApi.SetVoltageRailOffsetMicroVolts(
+                    _gpu, railMask, railSlot, voltageUv, out var readbackUv);
+                if (status != NvApi.Ok || Math.Abs(readbackUv - voltageUv) > VoltageToleranceUv)
+                {
+                    NvApi.SetVoltageRailOffsetMicroVolts(
+                        _gpu, railMask, railSlot, previousVoltageUv, out _);
+                    WriteClockOffsets(previousCoreKhz, previousMemoryKhz);
+                    var detail = status == NvApi.Ok
+                        ? $"lectura {readbackUv} µV, esperado {voltageUv} µV"
+                        : NvApi.StatusText(status);
+                    var message = $"No se pudo aplicar el voltaje ({detail}). Se han restaurado los valores anteriores.";
+                    SetStatus(message);
+                    return GpuControlResult.Fail(message);
+                }
+            }
+            else if (settings.VoltageOffsetMv != 0)
+            {
+                WriteClockOffsets(previousCoreKhz, previousMemoryKhz);
+                return GpuControlResult.Fail("El controlador no expone voltaje configurable. Se han restaurado los relojes.");
+            }
+
+            var summary = $"Desplazamientos aplicados y verificados: núcleo {settings.CoreOffsetMhz:+0;-0;0} MHz, "
+                + $"memoria {settings.MemoryOffsetMhz:+0;-0;0} MHz, "
+                + (hasVoltageRail
+                    ? $"voltaje {settings.VoltageOffsetMv:+0;-0;0} mV (techo del riel)."
+                    : "voltaje no configurable en esta GPU.");
+            SetStatus(summary);
+            RaiseLog(GpuLogLevel.Info, "[GPU] " + summary);
+            return GpuControlResult.Ok(summary);
+        }
+        finally { Exit(); }
+    }
+
+    /// <summary>Escribe un Pstates20 V1 con solo P0 y los dominios de núcleo y memoria.</summary>
+    private int WriteClockOffsets(int coreKhz, int memoryKhz)
+    {
+        var info = new NvApi.PstatesInfo
+        {
+            Version = (uint)(Marshal.SizeOf<NvApi.PstatesInfo>() | (1 << 16)),
+            PstateCount = 1,
+            ClockCount = 2,
+            VoltageCount = 0,
+            Pstates = new NvApi.Pstate[16]
+        };
+        for (var i = 0; i < info.Pstates.Length; i++)
+        {
+            info.Pstates[i].Clocks = new NvApi.ClockEntry[8];
+            info.Pstates[i].Voltages = new NvApi.VoltageEntry[4];
+            for (var c = 0; c < 8; c++) info.Pstates[i].Clocks[c].Frequency = new uint[5];
+            for (var v = 0; v < 4; v++) info.Pstates[i].Voltages[v].Delta = new NvApi.ParameterDelta();
+        }
+
+        info.Pstates[0].StateId = 0;
+        info.Pstates[0].Clocks[0].DomainId = ClockDomainGraphics;
+        info.Pstates[0].Clocks[0].FrequencyDelta.Value = coreKhz;
+        info.Pstates[0].Clocks[1].DomainId = ClockDomainMemory;
+        info.Pstates[0].Clocks[1].FrequencyDelta.Value = memoryKhz;
+        return NvApi.SetPstates20(_gpu, ref info);
+    }
+
+    private bool VerifyClockOffsets(int coreKhz, int memoryKhz)
+    {
+        var status = NvApi.GetPstates20(_gpu, out var info);
+        if (status != NvApi.Ok) return false;
+        ReadClockOffsetsFrom(info, out var actualCore, out var actualMemory);
+        return Math.Abs(actualCore - coreKhz) <= 1000 && Math.Abs(actualMemory - memoryKhz) <= 1000;
+    }
+
+    private static void ReadClockOffsetsFrom(NvApi.PstatesInfo info, out int coreKhz, out int memoryKhz)
+    {
+        coreKhz = 0;
+        memoryKhz = 0;
+        if (info.Pstates.Length == 0) return;
+        var state = info.Pstates[0];
+        for (var c = 0; c < state.Clocks.Length && c < info.ClockCount; c++)
+        {
+            var clock = state.Clocks[c];
+            if (clock.DomainId == ClockDomainGraphics) coreKhz = clock.FrequencyDelta.Value;
+            else if (clock.DomainId is ClockDomainMemory or ClockDomainMemoryLegacy)
+                memoryKhz = clock.FrequencyDelta.Value;
+        }
+    }
+
+    private static int FirstRailSlot(uint mask)
+    {
+        for (var i = 0; i < 32; i++)
+            if ((mask & (1u << i)) != 0) return i;
+        return -1;
+    }
+
+    private static bool IsAdministrator()
+    {
+        using var identity = WindowsIdentity.GetCurrent();
+        return new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
+    }
+
+    /// <summary>Fija un nivel de ventilador usando la API clásica o el fallback de clientes.</summary>
+    public GpuControlResult SetFanLevel(int percent)
+    {
+        FanControlTouched = true;
+        if (!Initialize()) return GpuControlResult.Fail(_faulted ? _faultMessage : _lastStatus);
+        if (_isLaptop)
+        {
+            var message = "El control manual del ventilador está bloqueado en portátiles: "
+                + "la refrigeración pertenece al sistema térmico OEM compartido CPU/GPU.";
+            SetStatus(message);
+            return GpuControlResult.Fail(message);
+        }
+        if (!TryEnter()) return GpuControlResult.Fail(_faultMessage);
+
+        var level = (uint)Math.Clamp(percent, _minFanPercent, 100);
+
+        try
+        {
+            if (!EnsureFanBackup())
+                return GpuControlResult.Fail("No se pudo guardar o validar el respaldo del ventilador. No se aplicó ningún cambio.");
+
+            if (_fanApi is GpuFanApi.None or GpuFanApi.Classic)
+            {
+                var levels = NvApi.CoolerLevels.Create();
+                levels.Levels[0].Level = level;
+                levels.Levels[0].Policy = CoolerPolicyManual;
+                var status = NvApi.SetCoolerLevels(_gpu, 0, ref levels, 1);
+                if (status == NvApi.Ok)
+                {
+                    _fanApi = GpuFanApi.Classic;
+                    _fanManualActive = true;
+                    _lastFanLevel = (int)level;
+                    SetStatus($"Ventilador fijado al {level}% (NVAPI clásica).");
+                    RaiseLog(GpuLogLevel.Info, "[GPU] " + _lastStatus);
+                    return GpuControlResult.Ok(_lastStatus);
+                }
+            }
+
+            var controlStatus = NvApi.ClientFanCoolersGetControl(_gpu, out var control);
+            if (controlStatus == NvApi.Ok && control.Count > 0 && control.Entries.Length > 0)
+            {
+                var entries = control.Count;
+                control.Entries[0].CoolerId = _fanCoolerId;
+                control.Entries[0].Level = level;
+                control.Entries[0].ControlMode = FanControlManual;
+                control.Count = entries;
+                var setStatus = NvApi.ClientFanCoolersSetControl(_gpu, ref control);
+                if (setStatus == NvApi.Ok)
+                {
+                    _fanApi = GpuFanApi.Client;
+                    _fanManualActive = true;
+                    _lastFanLevel = (int)level;
+                    SetStatus($"Ventilador fijado al {level}% (NVAPI Client).");
+                    RaiseLog(GpuLogLevel.Info, "[GPU] " + _lastStatus);
+                    return GpuControlResult.Ok(_lastStatus);
+                }
+            }
+
+            SetStatus("No se pudo controlar el ventilador: la GPU/controlador no expone ningún método compatible.");
+            return GpuControlResult.Fail(_lastStatus);
+        }
+        finally { Exit(); }
+    }
+
+    /// <summary>Devuelve el ventilador al control automático del controlador.</summary>
+    public GpuControlResult SetFanAuto()
+    {
+        if (!Initialize()) return GpuControlResult.Fail(_faulted ? _faultMessage : _lastStatus);
+        if (!TryEnter()) return GpuControlResult.Fail(_faultMessage);
+
+        try
+        {
+            var details = new List<string>();
+            var controlStatus = NvApi.ClientFanCoolersGetControl(_gpu, out var control);
+            var clientAvailable = controlStatus == NvApi.Ok && control.Count > 0 && control.Entries.Length > 0;
+
+            if (clientAvailable)
+            {
+                // Devuelve todos los enfriadores expuestos, no solo el primero.
+                for (var i = 0; i < control.Count && i < control.Entries.Length; i++)
+                {
+                    control.Entries[i].Level = 0;
+                    control.Entries[i].ControlMode = FanControlAuto;
+                }
+                var setStatus = NvApi.ClientFanCoolersSetControl(_gpu, ref control);
+                if (setStatus != NvApi.Ok) details.Add($"clientes: {NvApi.StatusText(setStatus)}");
+            }
+            else
+            {
+                details.Add($"clientes: {NvApi.StatusText(controlStatus)}");
+            }
+
+            var classicStatus = NvApi.RestoreCoolerSettings(_gpu, new uint[] { 0 }, 1);
+            if (classicStatus != NvApi.Ok) details.Add($"clásica: {NvApi.StatusText(classicStatus)}");
+
+            // El éxito de una escritura no basta si la otra API sigue marcando Manual.
+            // Comprueba el modo resultante con la misma interfaz que expuso el control.
+            var automatic = false;
+            if (clientAvailable)
+            {
+                var verifyStatus = NvApi.ClientFanCoolersGetControl(_gpu, out var verification);
+                if (verifyStatus == NvApi.Ok && verification.Count > 0 && verification.Entries.Length > 0)
+                {
+                    automatic = true;
+                    for (var i = 0; i < verification.Count && i < verification.Entries.Length; i++)
+                    {
+                        if ((verification.Entries[i].ControlMode & FanControlManual) == 0) continue;
+                        automatic = false;
+                        break;
+                    }
+                }
+                if (!automatic) details.Add($"verificación cliente: {NvApi.StatusText(verifyStatus)}");
+            }
+            else if (classicStatus == NvApi.Ok)
+            {
+                var coolerStatus = NvApi.GetCoolerSettings(_gpu, 7, out var coolers);
+                automatic = coolerStatus != NvApi.Ok;
+                if (coolerStatus == NvApi.Ok && coolers.Coolers.Length > 0)
+                    automatic = coolers.Coolers.All(c => (c.CurrentPolicy & CoolerPolicyManual) == 0);
+                if (!automatic) details.Add($"verificación clásica: {NvApi.StatusText(coolerStatus)}");
+            }
+            else if (controlStatus is NvApi.NotSupported or NvApi.FeatureNotSupported
+                && classicStatus is NvApi.NotSupported or NvApi.FeatureNotSupported
+                && !_fanManualActive)
+            {
+                // Sin una interfaz manual expuesta no hay un modo Manual propio que restaurar.
+                SetStatus("La GPU no expone control manual del ventilador.");
+                RaiseLog(GpuLogLevel.Info, "[GPU] " + _lastStatus);
+                return GpuControlResult.Ok(_lastStatus);
+            }
+
+            if (automatic)
+            {
+                _fanManualActive = false;
+                _lastFanLevel = -1;
+                _fanApi = GpuFanApi.None;
+            }
+            SetStatus(automatic
+                ? "Ventilador devuelto al control automático."
+                : "No se pudo confirmar el modo automático: " + string.Join(" · ", details));
+            RaiseLog(automatic ? GpuLogLevel.Info : GpuLogLevel.Warning, "[GPU] " + _lastStatus);
+            return automatic ? GpuControlResult.Ok(_lastStatus) : GpuControlResult.Fail(_lastStatus);
+        }
+        finally { Exit(); }
+    }
+
+    /// <summary>
+    /// Evalúa la curva con la temperatura actual. La curva se implementa en la aplicación
+    /// porque NVAPI no expone una API pública de curvas.
+    /// </summary>
+    public GpuControlResult ApplyFanCurve(GpuFanCurve curve, int temperatureC)
+    {
+        FanControlTouched = true;
+        if (!curve.Enabled || curve.Points.Count == 0)
+        {
+            _curveSuspended = false;
+            return _fanManualActive ? SetFanAuto() : GpuControlResult.Ok("Curva desactivada.");
+        }
+
+        if (temperatureC <= 0)
+            return GpuControlResult.Fail("Temperatura no disponible; la curva no puede actuar.");
+
+        if (_isLaptop)
+        {
+            var message = "El control manual del ventilador está bloqueado en portátiles: "
+                + "la refrigeración pertenece al sistema térmico OEM compartido CPU/GPU.";
+            SetStatus(message);
+            return GpuControlResult.Fail(message);
+        }
+
+        if (temperatureC >= ThermalEmergencyC)
+        {
+            _curveSuspended = true;
+            var result = SetFanAuto();
+            RaiseLog(GpuLogLevel.Error,
+                $"[GPU] Seguridad: {temperatureC} °C. Curva detenida y ventilador devuelto al automático.");
+            return GpuControlResult.Fail($"Temperatura crítica ({temperatureC} °C): curva detenida por seguridad.");
+        }
+
+        var points = curve.Points
+            .OrderBy(p => p.TemperatureC)
+            .Select(p => new GpuFanPoint(
+                Math.Clamp(p.TemperatureC, 20, 100),
+                Math.Clamp(p.FanPercent, _minFanPercent, 100)))
+            .ToList();
+
+        var desired = points[0].FanPercent;
+        if (points.Count > 1)
+        {
+            for (var i = 0; i < points.Count - 1; i++)
+            {
+                var low = points[i];
+                var high = points[i + 1];
+                if (temperatureC <= low.TemperatureC) { desired = low.FanPercent; break; }
+                if (temperatureC >= high.TemperatureC) { desired = high.FanPercent; continue; }
+                var span = Math.Max(1, high.TemperatureC - low.TemperatureC);
+                desired = (int)Math.Round(low.FanPercent
+                    + (high.FanPercent - low.FanPercent) * (temperatureC - low.TemperatureC) / (double)span);
+                break;
+            }
+        }
+
+        if (temperatureC >= ThermalThrottleC) desired = 100;
+        desired = Math.Clamp(desired, _minFanPercent, 100);
+
+        // Histéresis suave: evita escribir en cada tic por variaciones de 1%.
+        if (_fanManualActive && Math.Abs(desired - _lastFanLevel) < 2)
+            return GpuControlResult.Ok($"Curva activa: {desired}% a {temperatureC} °C.");
+
+        return SetFanLevel(desired);
+    }
+
+    /// <summary>Restaura relojes, riel de voltaje y ventilador usando el backup previo.</summary>
+    public GpuControlResult RestoreDefaults()
+    {
+        if (!Initialize()) return GpuControlResult.Fail(_faulted ? _faultMessage : _lastStatus);
+        GpuControlResult? fanResult = null;
+        GpuControlResult? clockResult = null;
+
+        if (!TryEnter()) return GpuControlResult.Fail(_faultMessage);
+        try
+        {
+            var backup = LoadBackup();
+            if (!IsAdministrator())
+            {
+                var adminMessage = "Se necesitan permisos de administrador para restaurar relojes y voltaje.";
+                SetStatus(adminMessage);
+                return GpuControlResult.Fail(adminMessage);
+            }
+
+            if (backup is not null)
+            {
+                var getStatus = NvApi.GetPstates20(_gpu, out var info);
+                if (getStatus == NvApi.Ok)
+                {
+                    var coreOriginal = backup.OriginalDeltas.TryGetValue("C:0:0", out var c) ? c : 0;
+                    var memoryOriginal = backup.OriginalDeltas.TryGetValue("C:0:1", out var m) ? m : 0;
+                    // Si el orden de dominios cambiara, busca el índice real en la lectura actual.
+                    if (info.Pstates.Length > 0)
+                    {
+                        var state = info.Pstates[0];
+                        for (var i = 0; i < state.Clocks.Length && i < info.ClockCount; i++)
+                        {
+                            if (state.Clocks[i].DomainId == ClockDomainGraphics
+                                && backup.OriginalDeltas.TryGetValue($"C:0:{i}", out var coreValue))
+                                coreOriginal = coreValue;
+                            if (state.Clocks[i].DomainId is ClockDomainMemory or ClockDomainMemoryLegacy
+                                && backup.OriginalDeltas.TryGetValue($"C:0:{i}", out var memoryValue))
+                                memoryOriginal = memoryValue;
+                        }
+                    }
+
+                    var setStatus = WriteClockOffsets(coreOriginal, memoryOriginal);
+                    var verified = setStatus == NvApi.Ok && VerifyClockOffsets(coreOriginal, memoryOriginal);
+                    clockResult = verified
+                        ? GpuControlResult.Ok("Relojes restaurados al estado guardado.")
+                        : GpuControlResult.Fail($"No se pudieron restaurar los relojes ({NvApi.StatusText(setStatus)}).");
+                }
+                else
+                {
+                    clockResult = GpuControlResult.Fail($"No se pudieron leer los Pstates20 ({NvApi.StatusText(getStatus)}).");
+                }
+
+                if (backup.VoltageRailMask != 0)
+                {
+                    var slot = FirstRailSlot(backup.VoltageRailMask);
+                    var voltageStatus = NvApi.SetVoltageRailOffsetMicroVolts(
+                        _gpu, backup.VoltageRailMask, slot, backup.VoltageRailOffsetUv, out var readbackUv);
+                    if (voltageStatus != NvApi.Ok
+                        || Math.Abs(readbackUv - backup.VoltageRailOffsetUv) > VoltageToleranceUv)
+                    {
+                        var detail = voltageStatus == NvApi.Ok
+                            ? $"lectura {readbackUv} µV, esperado {backup.VoltageRailOffsetUv} µV"
+                            : NvApi.StatusText(voltageStatus);
+                        clockResult = GpuControlResult.Fail($"No se pudo restaurar el voltaje ({detail}).");
+                    }
+                }
+
+                if (backup.VfDeltas.Length > 0)
+                {
+                    var vfStatus = NvApi.SetClockBoostDeltas(_gpu, backup.VfDeltas);
+                    var vfReadback = Array.Empty<int>();
+                    var vfReadbackStatus = vfStatus == NvApi.Ok
+                        ? NvApi.GetVfpCurve(_gpu, out _, out vfReadback)
+                        : vfStatus;
+                    if (vfReadbackStatus != NvApi.Ok || !DeltasMatch(backup.VfDeltas, vfReadback))
+                    {
+                        clockResult = GpuControlResult.Fail(
+                            $"No se pudo restaurar la curva V/F ({NvApi.StatusText(vfReadbackStatus)}).");
+                    }
+                    else if (clockResult?.Success == true)
+                    {
+                        clockResult = GpuControlResult.Ok(clockResult.Message + " Curva V/F restaurada.");
+                    }
+                }
+            }
+
+            fanResult = SetFanAuto();
+            _curveSuspended = false;
+
+            var fullyRestored = fanResult.Success && clockResult?.Success != false;
+            // Si alguna restauración falla se conserva el respaldo para poder reintentarla.
+            // Un respaldo de otro adaptador (o ilegible) nunca se borra desde esta GPU.
+            var restoredBackupPath = EffectiveBackupPath;
+            if (fullyRestored && backup is not null && File.Exists(restoredBackupPath))
+            {
+                try { File.Delete(restoredBackupPath); }
+                catch (Exception ex)
+                {
+                    RaiseLog(GpuLogLevel.Warning, "[GPU] No se pudo eliminar el respaldo restaurado: " + ex.Message);
+                }
+            }
+
+            var message = $"{fanResult.Message} {clockResult?.Message}".Trim();
+            SetStatus(message);
+            RaiseLog(fullyRestored ? GpuLogLevel.Info : GpuLogLevel.Warning, "[GPU] Restauración: " + message);
+            return fullyRestored ? GpuControlResult.Ok(message) : GpuControlResult.Fail(message);
+        }
+        finally { Exit(); }
+    }
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        try
+        {
+            if (_gpu != IntPtr.Zero && FanControlTouched && _fanManualActive && !KeepFanOnDispose)
+            {
+                var result = SetFanAuto();
+                RaiseLog(result.Success ? GpuLogLevel.Info : GpuLogLevel.Warning,
+                    "[GPU] Cierre de la aplicación: " + result.Message);
+            }
+        }
+        catch { }
+        finally { _disposed = true; }
+        // No llamamos a NvAPI_Unload: otros componentes del proceso pueden seguir usando NVAPI.
+    }
+
+    private static int ClampDelta(int desired, NvApi.ParameterDelta range)
+    {
+        if (range.Min < range.Max && range.Max > 0)
+            return Math.Clamp(desired, range.Min, range.Max);
+        return desired;
+    }
+
+    private bool EnsureBackup(NvApi.PstatesInfo? info, uint railMask, int[]? vfDeltas = null)
+    {
+        GpuBackup backup;
+        var existed = File.Exists(EffectiveBackupPath);
+        if (existed)
+        {
+            // Nunca sobrescribe un respaldo ilegible o perteneciente a otra GPU con el
+            // estado ya modificado: sin una línea base válida no se autoriza la escritura.
+            var existingBackup = LoadBackup();
+            if (existingBackup is null) return false;
+            backup = existingBackup;
+        }
+        else
+        {
+            backup = new GpuBackup
+            {
+                GpuName = _gpuName,
+                CreatedUtc = DateTime.UtcNow,
+                OriginalDeltas = new Dictionary<string, int>()
+            };
+        }
+
+        var changed = false;
+        if (info.HasValue && backup.OriginalDeltas.Count == 0)
+        {
+            FillClockDeltas(backup, info.Value);
+            changed = true;
+        }
+        if (railMask != 0 && backup.VoltageRailMask == 0)
+        {
+            backup.VoltageRailMask = railMask;
+            var slot = FirstRailSlot(railMask);
+            if (slot >= 0 && NvApi.GetVoltageRailOffsetMicroVolts(_gpu, railMask, slot, out var offsetUv) == NvApi.Ok)
+                backup.VoltageRailOffsetUv = offsetUv;
+            changed = true;
+        }
+        if (vfDeltas is not null && backup.VfDeltas.Length == 0)
+        {
+            backup.VfDeltas = vfDeltas;
+            changed = true;
+        }
+
+        if (existed) return !changed || SaveBackup(backup);
+        return EnsureFanBackup(backup);
+    }
+
+    private static void FillClockDeltas(GpuBackup backup, NvApi.PstatesInfo info)
+    {
+        for (var p = 0; p < info.Pstates.Length && p < info.PstateCount; p++)
+        {
+            var state = info.Pstates[p];
+            for (var c = 0; c < state.Clocks.Length && c < info.ClockCount; c++)
+                backup.OriginalDeltas[$"C:{p}:{c}"] = state.Clocks[c].FrequencyDelta.Value;
+            for (var v = 0; v < state.Voltages.Length && v < info.VoltageCount; v++)
+                backup.OriginalDeltas[$"V:{p}:{v}"] = state.Voltages[v].Delta.Value;
+        }
+    }
+
+    private bool EnsureFanBackup()
+    {
+        var path = EffectiveBackupPath;
+        if (File.Exists(path)) return LoadBackup() is not null;
+        return EnsureFanBackup(new GpuBackup
+        {
+            GpuName = _gpuName,
+            CreatedUtc = DateTime.UtcNow,
+            OriginalDeltas = new Dictionary<string, int>()
+        });
+    }
+
+    private bool EnsureFanBackup(GpuBackup backup)
+    {
+        var status = NvApi.GetCoolerSettings(_gpu, 7, out var coolers);
+        if (status == NvApi.Ok && coolers.Coolers.Length > 0)
+        {
+            var cooler = coolers.Coolers[0];
+            backup.FanWasManual = (cooler.CurrentPolicy & CoolerPolicyManual) != 0;
+            backup.FanPolicy = cooler.DefaultPolicy;
+            backup.FanLevelPercent = cooler.DefaultMinimumLevel;
+        }
+        if (backup.FanCoolerId == 0) backup.FanCoolerId = _fanCoolerId;
+        return SaveBackup(backup);
+    }
+
+    private GpuBackup? LoadBackup()
+    {
+        try
+        {
+            var path = EffectiveBackupPath;
+            if (!File.Exists(path)) return null;
+            var backup = JsonSerializer.Deserialize<GpuBackup>(File.ReadAllText(path));
+            if (backup is null) return null;
+            if (!string.IsNullOrEmpty(backup.GpuName)
+                && !string.Equals(backup.GpuName, _gpuName, StringComparison.OrdinalIgnoreCase))
+                return null;
+            return backup;
+        }
+        catch { return null; }
+    }
+
+    private bool SaveBackup(GpuBackup backup)
+    {
+        try
+        {
+            var previousPath = EffectiveBackupPath;
+            var path = BackupPath;
+            var dir = Path.GetDirectoryName(path);
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+            var temp = path + ".tmp";
+            File.WriteAllText(temp, JsonSerializer.Serialize(backup, JsonOptions));
+            if (File.Exists(path)) File.Replace(temp, path, path + ".bak", true);
+            else File.Move(temp, path);
+
+            // Migra el archivo único heredado solo cuando pertenece a este mismo modelo.
+            if (!string.Equals(previousPath, path, StringComparison.OrdinalIgnoreCase)
+                && File.Exists(previousPath))
+            {
+                try
+                {
+                    var legacy = JsonSerializer.Deserialize<GpuBackup>(File.ReadAllText(previousPath));
+                    if (legacy is not null && string.Equals(legacy.GpuName, backup.GpuName, StringComparison.OrdinalIgnoreCase))
+                        File.Delete(previousPath);
+                }
+                catch (Exception ex)
+                {
+                    RaiseLog(GpuLogLevel.Warning, "[GPU] No se pudo retirar el respaldo heredado: " + ex.Message);
+                }
+            }
+            return true;
+        }
+        catch (Exception ex)
+        {
+            RaiseLog(GpuLogLevel.Warning, "[GPU] No se pudo guardar la copia de seguridad: " + ex.Message);
+            return false;
+        }
+    }
+
+    private void SetStatus(string message) => _lastStatus = message;
+
+    private void RaiseLog(GpuLogLevel level, string message) => Log?.Invoke(level, message);
+
+    private enum GpuFanApi { None, Classic, Client }
+}
