@@ -9,6 +9,10 @@ public sealed class AppSettings
     public bool RunAtStartup { get; set; }
     public bool TurboEnabled { get; set; } = true;
 
+    // Reglas permanentes de prioridad y afinidad por programa. Sin reglas, GearShift no
+    // cambia nada de los procesos del sistema.
+    public List<ProcessRule> ProcessRules { get; set; } = new();
+
     // Limpieza de RAM
     public bool RamAutoEnabled { get; set; }
     public int RamMinAvailableMb { get; set; } = 1024;
@@ -53,6 +57,13 @@ public sealed class AppSettings
     /// </summary>
     public long GpuFanCurveToken { get; set; }
 
+    /// <summary>
+    /// El ventilador quedó en control manual de GearShift. El motor solo devuelve al
+    /// automático en el arranque cuando este valor es true, para no pisar curvas de otras
+    /// herramientas ni el control automático del driver.
+    /// </summary>
+    public bool GpuFanManualActive { get; set; }
+
     public List<GpuFanPoint> GpuFanPoints { get; set; } = new()
     {
         new GpuFanPoint(40, 30),
@@ -72,10 +83,13 @@ public sealed class AppSettings
     /// <summary>Puntos visibles de la curva V/F (4 por defecto, máximo 8).</summary>
     public List<GpuVfControlPoint> GpuVfControlPoints { get; set; } = new();
 
-    /// <summary>Desplazamiento global de frecuencia aplicado a la curva mientras no haya edición manual.</summary>
+    /// <summary>Número de puntos de control distribuidos uniformemente sobre los voltajes reales.</summary>
+    public int GpuVfPointCount { get; set; } = 4;
+
+    /// <summary>Desplazamiento global de frecuencia que se suma a todos los puntos V/F.</summary>
     public int GpuVfFrequencyOffsetMhz { get; set; }
 
-    /// <summary>Indica que el usuario editó la gráfica a mano; anula los desplazamientos globales.</summary>
+    /// <summary>Indica que el usuario editó la forma de la curva V/F.</summary>
     public bool GpuVfManualEdited { get; set; }
 
     public Dictionary<int, int> GpuVfTargets { get; set; } = new();
@@ -86,6 +100,10 @@ public sealed class AppSettings
     // Relojes y voltaje realmente aplicados. Los sliders pueden cambiar sin aplicar; el motor
     // solo debe restaurar al arrancar lo que el usuario confirmó con «Aplicar cambios».
     public bool GpuTuningApplied { get; set; }
+
+    /// <summary>Perfiles con nombre que el usuario guarda desde la página GPU.</summary>
+    public List<GpuProfile> GpuProfiles { get; set; } = new();
+
     public int GpuAppliedCoreOffsetMhz { get; set; }
     public int GpuAppliedMemoryOffsetMhz { get; set; }
     public int GpuAppliedVoltageOffsetMv { get; set; }

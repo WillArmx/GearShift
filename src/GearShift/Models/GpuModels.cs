@@ -46,6 +46,12 @@ public sealed class GpuVfPoint : INotifyPropertyChanged
     public int VoltageMv { get; init; }
     public int BaseFrequencyMhz { get; init; }
 
+    /// <summary>Frecuencia de fábrica en kHz (valor crudo del controlador).</summary>
+    public int BaseFrequencyKhz { get; set; }
+
+    /// <summary>Voltaje de fábrica en µV (valor crudo del controlador).</summary>
+    public int BaseVoltageUv { get; set; }
+
     /// <summary>Frecuencia objetivo tras aplicar el delta (MHz).</summary>
     public int TargetFrequencyMhz
     {
@@ -83,25 +89,56 @@ public sealed class GpuVfControlPoint : INotifyPropertyChanged
 {
     private int _voltageMv;
     private int _frequencyMhz;
+    private int _baseFrequencyMhz;
 
+    /// <summary>Voltaje real del controlador al que está asociado este punto.</summary>
     public int VoltageMv
     {
         get => _voltageMv;
         set { if (_voltageMv == value) return; _voltageMv = value; OnPropertyChanged(); }
     }
 
+    /// <summary>Frecuencia objetivo del punto (MHz).</summary>
     public int FrequencyMhz
     {
         get => _frequencyMhz;
-        set { if (_frequencyMhz == value) return; _frequencyMhz = value; OnPropertyChanged(); }
+        set
+        {
+            if (_frequencyMhz == value) return;
+            _frequencyMhz = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(FrequencyDeltaMhz));
+        }
     }
+
+    /// <summary>
+    /// Frecuencia de fábrica para este voltaje. Permite conservar la curva real cuando
+    /// los controles no se han modificado y mostrar el cambio relativo en la interfaz.
+    /// </summary>
+    public int BaseFrequencyMhz
+    {
+        get => _baseFrequencyMhz;
+        set
+        {
+            if (_baseFrequencyMhz == value) return;
+            _baseFrequencyMhz = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(FrequencyDeltaMhz));
+        }
+    }
+
+    /// <summary>Cambio del punto respecto a la curva de fábrica.</summary>
+    public int FrequencyDeltaMhz => _baseFrequencyMhz > 0
+        ? _frequencyMhz - _baseFrequencyMhz
+        : 0;
 
     public GpuVfControlPoint() { }
 
-    public GpuVfControlPoint(int voltageMv, int frequencyMhz)
+    public GpuVfControlPoint(int voltageMv, int frequencyMhz, int baseFrequencyMhz = 0)
     {
         _voltageMv = voltageMv;
         _frequencyMhz = frequencyMhz;
+        _baseFrequencyMhz = baseFrequencyMhz;
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -179,6 +216,13 @@ public sealed class GpuBackup
 
     /// <summary>Deltas originales de la curva V/F (una entrada por punto, en kHz).</summary>
     public int[] VfDeltas { get; set; } = Array.Empty<int>();
+
+    /// <summary>
+    /// Frecuencias de fábrica de la curva V/F (una entrada por punto, en kHz). Sirven de
+    /// línea base para calcular los deltas: el controlador los aplica respecto a la curva
+    /// de fábrica, no respecto a la curva que se esté leyendo en ese momento.
+    /// </summary>
+    public int[] VfBaseFrequencies { get; set; } = Array.Empty<int>();
 
     /// <summary>
     /// Delta original de cada entrada Pstates20, con claves "C:p:c" (reloj) y "V:p:v" (voltaje).

@@ -23,10 +23,10 @@
                                       StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Grid>
                             <StackPanel Grid.Column="1" Margin="12,0,16,0" VerticalAlignment="Center">
-                                <TextBlock Text="{Binding GpuNameText}" FontSize="18" FontWeight="SemiBold"
+                                <TextBlock Text="{Binding GpuNameText}" FontSize="20" FontWeight="SemiBold"
                                            TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
                                            AutomationProperties.Name="GPU detectada"/>
-                                <TextBlock Style="{StaticResource MutedText}" FontSize="11" Margin="0,4,0,0">
+                                <TextBlock Style="{StaticResource MutedText}" FontSize="12.5" Margin="0,5,0,0">
                                     <Run Text="{Binding GpuDriverText, Mode=OneWay}"/><Run Text="  ·  "/><Run Text="{Binding GpuAvailabilityText, Mode=OneWay}"/>
                                 </TextBlock>
                                 <ComboBox ItemsSource="{Binding GpuNames}"
@@ -81,7 +81,7 @@
                                             <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Text="ACTIVIDAD EN VIVO" Style="{StaticResource MetricLabel}" FontSize="10"/>
+                                        <TextBlock Text="ACTIVIDAD EN VIVO" Style="{StaticResource MetricLabel}" FontSize="11"/>
                                         <StackPanel Grid.Column="1" Orientation="Horizontal">
                                             <Ellipse Width="6" Height="6" Fill="{DynamicResource SuccessBrush}" VerticalAlignment="Center">
                                                 <Ellipse.Style>
@@ -95,7 +95,7 @@
                                                     </Style>
                                                 </Ellipse.Style>
                                             </Ellipse>
-                                            <TextBlock Text="NVAPI · 3 s" Style="{StaticResource MutedText}" FontSize="10"
+                                            <TextBlock Text="NVAPI · 3 s" Style="{StaticResource MutedText}" FontSize="11"
                                                        Margin="6,0,0,0" TextWrapping="NoWrap"/>
                                         </StackPanel>
                                     </Grid>
@@ -108,11 +108,11 @@
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Orientation="Horizontal">
                                             <Border Width="14" Height="2" Background="{DynamicResource SuccessBrush}" VerticalAlignment="Center"/>
-                                            <TextBlock Text="Temperatura" Style="{StaticResource MutedText}" FontSize="10" Margin="6,0,0,0"/>
+                                            <TextBlock Text="Temperatura" Style="{StaticResource MutedText}" FontSize="11" Margin="6,0,0,0"/>
                                         </StackPanel>
                                         <StackPanel Grid.Column="1" Orientation="Horizontal">
                                             <Border Width="14" Height="2" Background="{DynamicResource FanAutoBlueBrush}" VerticalAlignment="Center"/>
-                                            <TextBlock Text="Ventilador" Style="{StaticResource MutedText}" FontSize="10" Margin="6,0,0,0"/>
+                                            <TextBlock Text="Ventilador" Style="{StaticResource MutedText}" FontSize="11" Margin="6,0,0,0"/>
                                         </StackPanel>
                                     </Grid>
                                 </StackPanel>
@@ -128,33 +128,111 @@
                             </Grid.ColumnDefinitions>
                             <Border Grid.Column="0" Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="11,9" Margin="0,0,8,0">
                                 <StackPanel>
-                                    <TextBlock Text="NÚCLEO" Style="{StaticResource MetricLabel}" FontSize="10"/>
-                                    <TextBlock Text="{Binding GpuCoreClockText}" FontSize="16" FontWeight="SemiBold" Margin="0,4,0,0" TextWrapping="NoWrap"/>
+                                    <TextBlock Text="NÚCLEO" Style="{StaticResource MetricLabel}" FontSize="11"/>
+                                    <TextBlock Text="{Binding GpuCoreClockText}" FontSize="18" FontWeight="SemiBold" Margin="0,5,0,0" TextWrapping="NoWrap"/>
                                 </StackPanel>
                             </Border>
                             <Border Grid.Column="1" Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="11,9" Margin="0,0,8,0">
                                 <StackPanel>
-                                    <TextBlock Text="MEMORIA" Style="{StaticResource MetricLabel}" FontSize="10"/>
-                                    <TextBlock Text="{Binding GpuMemoryClockText}" FontSize="16" FontWeight="SemiBold" Margin="0,4,0,0" TextWrapping="NoWrap"/>
+                                    <TextBlock Text="MEMORIA" Style="{StaticResource MetricLabel}" FontSize="11"/>
+                                    <TextBlock Text="{Binding GpuMemoryClockText}" FontSize="18" FontWeight="SemiBold" Margin="0,5,0,0" TextWrapping="NoWrap"/>
                                 </StackPanel>
                             </Border>
                             <Border Grid.Column="2" Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="11,9" Margin="0,0,8,0">
                                 <StackPanel>
-                                    <TextBlock Text="VOLTAJE" Style="{StaticResource MetricLabel}" FontSize="10"/>
-                                    <TextBlock Text="{Binding GpuVoltageText}" FontSize="16" FontWeight="SemiBold" Margin="0,4,0,0" TextWrapping="NoWrap"/>
+                                    <TextBlock Text="VOLTAJE" Style="{StaticResource MetricLabel}" FontSize="11"/>
+                                    <TextBlock Text="{Binding GpuVoltageText}" FontSize="18" FontWeight="SemiBold" Margin="0,5,0,0" TextWrapping="NoWrap"/>
                                 </StackPanel>
                             </Border>
                             <Border Grid.Column="3" Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="11,9">
                                 <StackPanel>
-                                    <TextBlock Text="CONTROL" Style="{StaticResource MetricLabel}" FontSize="10"/>
-                                    <TextBlock Text="{Binding GpuModeText}" FontSize="16" FontWeight="SemiBold" Margin="0,4,0,0"
+                                    <TextBlock Text="CONTROL" Style="{StaticResource MetricLabel}" FontSize="11"/>
+                                    <TextBlock Text="{Binding GpuModeText}" FontSize="18" FontWeight="SemiBold" Margin="0,5,0,0"
                                                TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
                                 </StackPanel>
                             </Border>
                         </Grid>
                         <TextBlock Text="{Binding GpuFaultText}" Foreground="{DynamicResource DangerBrush}"
-                                   FontSize="12" TextWrapping="Wrap" Margin="0,10,0,0"
+                                   FontSize="13" TextWrapping="Wrap" Margin="0,10,0,0"
                                    Visibility="{Binding GpuFaultVisibility}"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Perfiles: guardan la curva y los relojes juntos para cambiar de ajuste con un clic. -->
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="Perfiles de GPU" Style="{StaticResource SectionTitle}"/>
+                        <TextBlock Text="Guarda la curva del ventilador y los relojes juntos para cambiar de ajuste con un clic. El motor vuelve a aplicar los ajustes al iniciar Windows."
+                                   Style="{StaticResource MutedText}" FontSize="12.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
+
+                        <Grid Margin="0,11,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid>
+                                <ComboBox ItemsSource="{Binding GpuProfiles}" SelectedItem="{Binding SelectedGpuProfile, Mode=TwoWay}"
+                                          DisplayMemberPath="Name" MinHeight="34" VerticalContentAlignment="Center"
+                                          AutomationProperties.Name="Perfil de GPU"/>
+                                <TextBlock Text="Sin perfiles guardados" Margin="13,0,0,0" VerticalAlignment="Center"
+                                           IsHitTestVisible="False" Foreground="{DynamicResource MutedBrush}"
+                                           FontSize="12.5" TextTrimming="CharacterEllipsis">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HasGpuProfiles}" Value="False">
+                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+                            <Button Grid.Column="1" Click="ApplyProfile_Click" Style="{StaticResource GpuAccentButton}"
+                                    Margin="8,0,0,0" IsEnabled="{Binding HasSelectedGpuProfile}"
+                                    ToolTip="Aplica la curva y los relojes guardados en el perfil"
+                                    AutomationProperties.Name="Aplicar perfil">
+                                <TextBlock Text="Aplicar perfil" Foreground="White"/>
+                            </Button>
+                            <Button Grid.Column="2" Content="Quitar" Click="DeleteProfile_Click"
+                                    Style="{StaticResource GpuChipButton}" Margin="6,0,0,0"
+                                    IsEnabled="{Binding HasSelectedGpuProfile}"
+                                    ToolTip="Quita el perfil de la lista; los ajustes activos no cambian"/>
+                        </Grid>
+                        <TextBlock Text="{Binding SelectedGpuProfileDetail}" Style="{StaticResource MutedText}"
+                                   FontSize="12" Margin="0,7,0,0" TextWrapping="Wrap"/>
+
+                        <TextBlock Text="Nombre del nuevo perfil" Style="{StaticResource FieldLabel}" Margin="0,12,0,4"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <Grid>
+                                <TextBox Text="{Binding GpuProfileName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                         MinHeight="34" VerticalContentAlignment="Center" MaxLength="32" Padding="10,0"
+                                         ToolTip="Nombre del perfil, por ejemplo «Silencioso» o «Rendimiento»"
+                                         AutomationProperties.Name="Nombre del perfil"/>
+                                <TextBlock Text="Nombre del perfil, p. ej. «Silencioso»" Margin="11,0,0,0"
+                                           VerticalAlignment="Center" IsHitTestVisible="False"
+                                           Foreground="{DynamicResource MutedBrush}" FontSize="12.5"
+                                           TextTrimming="CharacterEllipsis">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding GpuProfileName}" Value="">
+                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+                            <Button Grid.Column="1" Content="Guardar actual" Click="SaveProfile_Click"
+                                    Style="{StaticResource GpuChipButton}" Margin="8,0,0,0"
+                                    IsEnabled="{Binding CanSaveGpuProfile}"
+                                    ToolTip="Guarda la curva y los relojes que ves ahora con ese nombre"/>
+                        </Grid>
                     </StackPanel>
                 </Border>
 
@@ -169,7 +247,7 @@
                             <StackPanel Margin="0,0,16,0">
                                 <TextBlock Text="Curva de ventilador" Style="{StaticResource SectionTitle}"/>
                                 <TextBlock Text="Control térmico por software · hasta 16 puntos"
-                                           Style="{StaticResource MutedText}" FontSize="11" Margin="0,3,0,0"/>
+                                           Style="{StaticResource MutedText}" FontSize="12.5" Margin="0,4,0,0"/>
                             </StackPanel>
                             <StackPanel Grid.Column="1" HorizontalAlignment="Right" Orientation="Horizontal">
                                 <TextBlock Text="Auto" Style="{StaticResource ModeAutoLabel}" VerticalAlignment="Center" Margin="0,0,6,0"/>
@@ -192,7 +270,7 @@
                                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
                                 <TextBlock Grid.Column="1" Text="{Binding GpuFanCapabilityText}"
-                                           Style="{StaticResource MutedText}" FontSize="11" VerticalAlignment="Center"/>
+                                           Style="{StaticResource MutedText}" FontSize="12.5" VerticalAlignment="Center"/>
                             </Grid>
                         </Border>
 
@@ -208,9 +286,9 @@
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Text="RESPUESTA DEL VENTILADOR" Style="{StaticResource MetricLabel}" FontSize="10"/>
+                                    <TextBlock Text="RESPUESTA DEL VENTILADOR" Style="{StaticResource MetricLabel}" FontSize="11"/>
                                     <TextBlock Grid.Column="1" Text="- -  Referencia NVAPI" Style="{StaticResource MutedText}"
-                                               FontSize="10" TextWrapping="NoWrap"/>
+                                               FontSize="11" TextWrapping="NoWrap"/>
                                 </Grid>
                                 <controls:CurveGraph x:Name="FanGraph" Height="228" Margin="0,3,0,0"
                                                      XMin="30" XMax="100" YMin="0" YMax="100"
@@ -218,7 +296,7 @@
                                                      AllowAddRemove="True" MaxPoints="16"
                                                      ShowArea="True" ExtendEndsToEdges="True"/>
                                 <TextBlock Text="Arrastra para ajustar  ·  Doble clic añade  ·  Clic derecho elimina"
-                                           Style="{StaticResource MutedText}" FontSize="10" HorizontalAlignment="Center" Margin="0,3,0,0"/>
+                                           Style="{StaticResource MutedText}" FontSize="11.5" HorizontalAlignment="Center" Margin="0,4,0,0"/>
                             </StackPanel>
 
                             <StackPanel Grid.Column="1" Margin="18,0,0,0">
@@ -233,7 +311,7 @@
                                             ToolTip="Añade un punto de control a la curva del ventilador"/>
                                 </Grid>
                                 <TextBlock Text="Introduce valores exactos o edita el punto seleccionado."
-                                           Style="{StaticResource MutedText}" FontSize="10" Margin="0,3,0,9"/>
+                                           Style="{StaticResource MutedText}" FontSize="12" Margin="0,4,0,9"/>
                                 <Border Style="{StaticResource GpuTableHeader}">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
@@ -284,19 +362,24 @@
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                 </ScrollViewer>
-                                <Button Click="ApplyFan_Click" Style="{StaticResource GpuAccentButton}"
-                                        HorizontalAlignment="Stretch" Margin="0,10,0,0">
-                                    <TextBlock Text="Aplicar curva" Foreground="White"/>
-                                </Button>
-                                <TextBlock Text="{Binding GpuCurveStateText}" Style="{StaticResource MutedText}" FontSize="10"
-                                           TextAlignment="Center" Margin="0,6,0,0"/>
+                                <WrapPanel Margin="0,10,0,0">
+                                    <Button x:Name="FanApplyButton" Click="ApplyFan_Click" Style="{StaticResource GpuAccentButton}"
+                                            Margin="0,0,8,0">
+                                        <TextBlock Text="Aplicar ventilador" Foreground="White"/>
+                                    </Button>
+                                    <Button x:Name="FanRevertButton" Content="Revertir ventilador" Click="RevertFan_Click"
+                                            Style="{StaticResource GpuChipButton}" Margin="0,0,0,0"
+                                            ToolTip="Devuelve solo el ventilador al control automático"/>
+                                    <TextBlock Text="{Binding GpuCurveStateText}" Style="{StaticResource MutedText}" FontSize="11.5"
+                                               TextAlignment="Center" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                </WrapPanel>
                             </StackPanel>
                         </Grid>
                         <TextBlock Text="Control automático del ventilador (gestionado por el controlador/firmware)."
-                                   Style="{StaticResource MutedText}" FontSize="10"
+                                   Style="{StaticResource MutedText}" FontSize="11.5"
                                    TextAlignment="Center" Margin="0,10,0,0"
                                    Visibility="{Binding GpuFanCurveAutoVisible}"/>
-                        <TextBlock Text="{Binding GpuResultText}" Style="{StaticResource MutedText}" FontSize="11"
+                        <TextBlock Text="{Binding GpuResultText}" Style="{StaticResource MutedText}" FontSize="12"
                                    TextWrapping="Wrap" Margin="0,10,0,0"/>
                     </StackPanel>
                 </Border>
@@ -304,15 +387,15 @@
                 <!-- Curva tensión / frecuencia -->
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12">
                     <StackPanel>
-                        <Grid Margin="0,0,0,4">
+                        <Grid Margin="0,0,0,8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <StackPanel>
                                 <TextBlock Text="Curva tensión / frecuencia" Style="{StaticResource SectionTitle}"/>
-                                <TextBlock Text="4 puntos editables · el resto se interpola automáticamente" Style="{StaticResource MutedText}"
-                                           FontSize="11" Margin="0,3,0,0"/>
+                                <TextBlock Text="Voltajes reales de la GPU · 2–8 puntos · ajuste vertical"
+                                           Style="{StaticResource MutedText}" FontSize="12.5" Margin="0,4,0,0"/>
                             </StackPanel>
                             <StackPanel Grid.Column="1" HorizontalAlignment="Right" Orientation="Horizontal">
                                 <TextBlock Text="Auto" Style="{StaticResource ModeAutoLabel}" VerticalAlignment="Center" Margin="0,0,6,0"/>
@@ -322,145 +405,255 @@
                                 <TextBlock Text="Manual" Style="{StaticResource ModeManualLabel}" VerticalAlignment="Center" Margin="6,0,0,0"/>
                             </StackPanel>
                         </Grid>
-                        <controls:CurveGraph x:Name="VfGraph" Height="340" Margin="0,8,0,0"
-                                             XMin="400" XMax="1300" YMin="400" YMax="2100"
-                                             XStep="100" YStep="200"
-                                             XTitle="mV" YTitle="MHz"
-                                             LockX="False" AllowAddRemove="True" MaxPoints="8"
-                                             ShowArea="True" ExtendEndsToEdges="True"/>
-                        <DockPanel Margin="0,6,0,0">
-                            <Button x:Name="VfReloadButton" DockPanel.Dock="Right" Content="Cargar curva"
-                                    Click="ReloadVfCurve_Click" Style="{StaticResource GpuChipButton}"
-                                    Padding="10,4" Margin="8,0,0,0" VerticalAlignment="Center"
-                                    ToolTip="Lee de nuevo la curva V/F de la GPU para editarla"
-                                    AutomationProperties.Name="Cargar curva V/F desde la GPU"/>
-                            <TextBlock Text="{Binding GpuVfStatusText}" Style="{StaticResource MutedText}" FontSize="11"
-                                       TextWrapping="Wrap" VerticalAlignment="Center"/>
-                        </DockPanel>
-                        <StackPanel x:Name="VfEditorPanel" Margin="0,10,0,0">
-                            <!-- Puntos de control editables: tabla con encabezado -->
-                            <Border Background="{DynamicResource Surface2Brush}" CornerRadius="12" Padding="14">
-                                <StackPanel>
-                                    <Grid Margin="0,0,0,8">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock Text="Puntos de la curva" Style="{StaticResource SectionTitle}" FontSize="15"/>
-                                        <Button Grid.Column="1" x:Name="VfAddPointButton" Content="+ Añadir punto"
-                                                Click="AddVfPoint_Click" Style="{StaticResource GpuChipButton}"
-                                                ToolTip="Añade un punto de control (máximo 8)"/>
-                                    </Grid>
-                                    <Border Style="{StaticResource GpuTableHeader}" Margin="0,0,0,2">
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.55*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="CURVA V/F" Style="{StaticResource MetricLabel}" FontSize="11.5"/>
+                                    <TextBlock Grid.Column="1" Text="Referencia NVAPI" Style="{StaticResource MutedText}"
+                                               FontSize="11.5" TextWrapping="NoWrap"/>
+                                </Grid>
+                                <controls:CurveGraph x:Name="VfGraph" Height="330" Margin="0,4,0,0"
+                                                     XMin="400" XMax="1300" YMin="400" YMax="3000"
+                                                     XStep="100" YStep="200"
+                                                     XTitle="mV" YTitle="MHz"
+                                                     LockX="True" AllowAddRemove="False" MaxPoints="8"
+                                                     ShowArea="True" ExtendEndsToEdges="True"/>
+                                <TextBlock Text="Arrastra verticalmente o usa los botones ±50 MHz. El voltaje de cada punto es fijo."
+                                           Style="{StaticResource MutedText}" FontSize="11.5"
+                                           TextAlignment="Center" Margin="0,5,0,0"/>
+                                <TextBlock x:Name="VfStepHint" Style="{StaticResource MutedText}" FontSize="11.5"
+                                           TextAlignment="Center" Margin="0,2,0,0" Visibility="Collapsed"/>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Margin="0,0,0,0">
+                                <Border Background="{DynamicResource Surface2Brush}" CornerRadius="12" Padding="13"
+                                        Visibility="{Binding GpuVfCurveVisible}">
+                                    <StackPanel>
                                         <Grid>
                                             <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="110"/>
-                                                <ColumnDefinition Width="110"/>
-                                                <ColumnDefinition Width="40"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Text="Voltaje (mV)" Style="{StaticResource GpuTableHeaderCell}"/>
-                                            <TextBlock Grid.Column="1" Text="Frecuencia (MHz)" Style="{StaticResource GpuTableHeaderCell}"/>
+                                            <TextBlock Text="Puntos de control" Style="{StaticResource SectionTitle}" FontSize="15"/>
+                                            <Button Grid.Column="1" x:Name="VfAutoPointsButton" Content="Auto"
+                                                    Click="ResetVfPoints_Click" Style="{StaticResource GpuChipButton}"
+                                                    Padding="10,5" ToolTip="Recupera la curva de fábrica conservando estos voltajes"/>
                                         </Grid>
-                                    </Border>
-                                    <ItemsControl x:Name="VfPointEditor" Margin="0,4,0,0">
-                                        <ItemsControl.ItemsPanel>
-                                            <ItemsPanelTemplate><StackPanel/></ItemsPanelTemplate>
-                                        </ItemsControl.ItemsPanel>
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <Border Style="{StaticResource GpuTableRow}">
-                                                    <Grid>
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="110"/>
-                                                            <ColumnDefinition Width="110"/>
-                                                            <ColumnDefinition Width="40"/>
-                                                        </Grid.ColumnDefinitions>
-                                                        <TextBox Style="{StaticResource CompactNumberBox}" Width="90" HorizontalAlignment="Center"
-                                                                 Text="{Binding VoltageMv, UpdateSourceTrigger=LostFocus}"
-                                                                 PreviewTextInput="NumericOnly_PreviewTextInput"
-                                                                 ToolTip="Voltaje del punto en mV"/>
-                                                        <TextBox Grid.Column="1" Style="{StaticResource CompactNumberBox}" Width="90" HorizontalAlignment="Center"
-                                                                 Text="{Binding FrequencyMhz, UpdateSourceTrigger=LostFocus}"
-                                                                 PreviewTextInput="NumericOnly_PreviewTextInput"
-                                                                 ToolTip="Frecuencia del punto en MHz"/>
-                                                        <Button Grid.Column="2" Content="×" Width="28" Padding="0" Click="RemoveVfPoint_Click"
-                                                                ToolTip="Eliminar este punto"/>
-                                                    </Grid>
-                                                </Border>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </StackPanel>
-                            </Border>
 
-                            <!-- Ajustes globales -->
-                            <Border Background="{DynamicResource Surface2Brush}" CornerRadius="12" Padding="14" Margin="0,10,0,0">
-                                <StackPanel>
-                                    <TextBlock Text="Ajustes globales" Style="{StaticResource SectionTitle}" FontSize="15"/>
-                                    <TextBlock Style="{StaticResource MutedText}" FontSize="11" Margin="0,4,0,8"
-                                               Text="Frecuencia y voltaje se anulan automáticamente si editas la gráfica a mano; memoria siempre se aplica. Requiere administrador."/>
-                                    <Grid Margin="0,4,0,0">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="90"/>
-                                            <ColumnDefinition Width="70"/>
-                                            <ColumnDefinition Width="*"/>
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock Text="Frecuencia" Style="{StaticResource MetricLabel}" VerticalAlignment="Center"/>
-                                        <TextBox x:Name="VfFrequencyBox" Grid.Column="1" Style="{StaticResource CompactNumberBox}"
-                                                 Text="{Binding GpuVfFrequencyOffsetMhz, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                                                 PreviewTextInput="NumericOnly_PreviewTextInput"
-                                                 AutomationProperties.Name="Frecuencia global de la curva V/F"/>
-                                        <Slider x:Name="VfFrequencySlider" Grid.Column="2" Style="{StaticResource GpuSlider}"
-                                                Minimum="-300" Maximum="300" TickFrequency="5" IsSnapToTickEnabled="True"
-                                                Margin="10,0,0,0" Value="{Binding GpuVfFrequencyOffsetMhz, Mode=TwoWay}"
-                                                ValueChanged="VfGlobalSlider_ValueChanged"
-                                                AutomationProperties.Name="Deslizador de frecuencia global"/>
-                                    </Grid>
-                                    <Grid Margin="0,8,0,0">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="90"/>
-                                            <ColumnDefinition Width="70"/>
-                                            <ColumnDefinition Width="*"/>
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock Text="Voltaje" Style="{StaticResource MetricLabel}" VerticalAlignment="Center"/>
-                                        <TextBox x:Name="VfVoltageOffsetBox" Grid.Column="1" Style="{StaticResource CompactNumberBox}"
-                                                 Text="{Binding GpuVoltageOffsetMv, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                                                 PreviewTextInput="NumericOnly_PreviewTextInput"
-                                                 AutomationProperties.Name="Voltaje global de la curva V/F"/>
-                                        <Slider x:Name="VfVoltageSlider" Grid.Column="2" Style="{StaticResource GpuSlider}"
-                                                Minimum="-200" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True"
-                                                Margin="10,0,0,0" Value="{Binding GpuVoltageOffsetMv, Mode=TwoWay}"
-                                                AutomationProperties.Name="Deslizador de voltaje global"/>
-                                    </Grid>
-                                    <Grid Margin="0,8,0,0">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="90"/>
-                                            <ColumnDefinition Width="70"/>
-                                            <ColumnDefinition Width="*"/>
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock Text="Memoria" Style="{StaticResource MetricLabel}" VerticalAlignment="Center"/>
-                                        <TextBox x:Name="VfMemoryBox" Grid.Column="1" Style="{StaticResource CompactNumberBox}"
-                                                 Text="{Binding GpuMemoryOffsetMhz, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                                                 PreviewTextInput="NumericOnly_PreviewTextInput"
-                                                 AutomationProperties.Name="Memoria global de la curva V/F"/>
-                                        <Slider x:Name="VfMemorySlider" Grid.Column="2" Style="{StaticResource GpuSlider}"
-                                                Minimum="-1000" Maximum="1500" TickFrequency="50" IsSnapToTickEnabled="True"
-                                                Margin="10,0,0,0" Value="{Binding GpuMemoryOffsetMhz, Mode=TwoWay}"
-                                                AutomationProperties.Name="Deslizador de memoria global"/>
-                                    </Grid>
-                                </StackPanel>
-                            </Border>
+                                        <Grid Margin="0,9,0,7">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="Puntos" Style="{StaticResource MetricLabel}" VerticalAlignment="Center"/>
+                                            <ComboBox x:Name="VfPointCountCombo" Grid.Column="1" Width="92"
+                                                      HorizontalAlignment="Left" Margin="10,0,0,0"
+                                                      SelectionChanged="VfPointCount_SelectionChanged"
+                                                      ToolTip=" redistribuye los puntos uniformemente sobre los voltajes reales">
+                                                <ComboBoxItem Content="2" Tag="2"/>
+                                                <ComboBoxItem Content="3" Tag="3"/>
+                                                <ComboBoxItem Content="4" Tag="4"/>
+                                                <ComboBoxItem Content="5" Tag="5"/>
+                                                <ComboBoxItem Content="6" Tag="6"/>
+                                                <ComboBoxItem Content="7" Tag="7"/>
+                                                <ComboBoxItem Content="8" Tag="8"/>
+                                            </ComboBox>
+                                        </Grid>
 
-                            <WrapPanel Margin="0,10,0,0">
-                                <Button Click="ApplyVf_Click" Style="{StaticResource GpuAccentButton}" Margin="0,0,8,8"
-                                        ToolTip="Escribe relojes, voltaje y curva V/F en la GPU y lo guarda">
-                                    <TextBlock Text="Aplicar cambios" Foreground="White"/>
-                                </Button>
-                                <TextBlock Text="{Binding GpuSaveConfirmationText}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,0,0"/>
-                                <Button Content="Restaurar valores predeterminados" Click="Reset_Click" Style="{StaticResource GpuChipButton}" Margin="0,0,8,8"
-                                        ToolTip="Restaura relojes, voltaje, curva V/F y ventilador a los valores anteriores"/>
-                            </WrapPanel>
-                        </StackPanel>
+                                        <Border Style="{StaticResource GpuTableHeader}" Margin="0,0,0,2">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="66"/>
+                                                    <ColumnDefinition Width="82"/>
+                                                    <ColumnDefinition Width="42"/>
+                                                    <ColumnDefinition Width="30"/>
+                                                    <ColumnDefinition Width="30"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="mV" Style="{StaticResource GpuTableHeaderCell}"/>
+                                                <TextBlock Grid.Column="1" Text="MHz" Style="{StaticResource GpuTableHeaderCell}"/>
+                                                <TextBlock Grid.Column="2" Text="Δ" Style="{StaticResource GpuTableHeaderCell}"/>
+                                                <TextBlock Grid.Column="3" Text="−50" Style="{StaticResource GpuTableHeaderCell}" FontSize="10.5"/>
+                                                <TextBlock Grid.Column="4" Text="+50" Style="{StaticResource GpuTableHeaderCell}" FontSize="10.5"/>
+                                            </Grid>
+                                        </Border>
+
+                                        <ScrollViewer MaxHeight="226" VerticalScrollBarVisibility="Auto"
+                                                      HorizontalScrollBarVisibility="Disabled">
+                                            <ItemsControl x:Name="VfPointEditor" Margin="0,3,0,0">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate><StackPanel/></ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Style="{StaticResource GpuTableRow}">
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="66"/>
+                                                                    <ColumnDefinition Width="82"/>
+                                                                    <ColumnDefinition Width="42"/>
+                                                                    <ColumnDefinition Width="30"/>
+                                                                    <ColumnDefinition Width="30"/>
+                                                                </Grid.ColumnDefinitions>
+                                                                <TextBlock Text="{Binding VoltageMv}" Style="{StaticResource MetricLabel}"
+                                                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                           ToolTip="Voltaje real detectado en la GPU"/>
+                                                                <TextBox Grid.Column="1" Style="{StaticResource CompactNumberBox}"
+                                                                         Width="72" HorizontalAlignment="Center"
+                                                                         Text="{Binding FrequencyMhz, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                                                         PreviewTextInput="NumericOnly_PreviewTextInput"
+                                                                         ToolTip="Frecuencia objetivo del punto"/>
+                                                                <TextBlock Grid.Column="2" Text="{Binding FrequencyDeltaMhz, StringFormat={}{0:+0;-0;0}}"
+                                                                           Style="{StaticResource MutedText}" FontSize="11.5"
+                                                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                           ToolTip="Diferencia respecto a la curva de fábrica"/>
+                                                                <Button Grid.Column="3" Content="−" Width="26" Height="28" MinHeight="28"
+                                                                        Padding="0" Tag="-1" Click="AdjustVfFrequency_Click"
+                                                                        Style="{StaticResource GpuChipButton}"
+                                                                        AutomationProperties.Name="Reducir 50 megahercios"
+                                                                        ToolTip="Reducir 50 MHz"/>
+                                                                <Button Grid.Column="4" Content="+" Width="26" Height="28" MinHeight="28"
+                                                                        Padding="0" Tag="1" Click="AdjustVfFrequency_Click"
+                                                                        Style="{StaticResource GpuChipButton}"
+                                                                        AutomationProperties.Name="Aumentar 50 megahercios"
+                                                                        ToolTip="Aumentar 50 MHz"/>
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </ScrollViewer>
+
+                                        <Grid Margin="0,9,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="62"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="Desplazamiento global" Style="{StaticResource MetricLabel}" VerticalAlignment="Center"/>
+                                            <TextBox x:Name="VfFrequencyBox" Grid.Column="1" Style="{StaticResource CompactNumberBox}"
+                                                     Text="{Binding GpuVfFrequencyOffsetMhz, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                                     PreviewTextInput="NumericOnly_PreviewTextInput"
+                                                     AutomationProperties.Name="Desplazamiento global de la curva V/F"/>
+                                            <Slider x:Name="VfFrequencySlider" Grid.Column="2" Style="{StaticResource GpuSlider}"
+                                                    Minimum="-300" Maximum="300" TickFrequency="50" IsSnapToTickEnabled="True"
+                                                    Margin="9,0,0,0" Value="{Binding GpuVfFrequencyOffsetMhz, Mode=TwoWay}"
+                                                    ValueChanged="VfGlobalSlider_ValueChanged"
+                                                    AutomationProperties.Name="Desplazamiento global de frecuencia"/>
+                                        </Grid>
+
+                                        <WrapPanel Margin="0,11,0,0">
+                                            <Button x:Name="VfApplyButton" Click="ApplyVf_Click" Style="{StaticResource GpuAccentButton}"
+                                                    Margin="0,0,8,8" ToolTip="Guarda y aplica únicamente la curva V/F">
+                                                <TextBlock Text="Aplicar curva V/F" Foreground="White"/>
+                                            </Button>
+                                            <Button x:Name="VfRevertButton" Content="Revertir curva" Click="RevertVf_Click"
+                                                    Style="{StaticResource GpuChipButton}" Margin="0,0,8,8"
+                                                    ToolTip="Restaura solo la curva V/F; no modifica ventilador ni relojes"/>
+                                            <TextBlock Text="{Binding GpuSaveConfirmationText}" FontSize="12.5" FontWeight="SemiBold"
+                                                       VerticalAlignment="Center" Margin="4,0,0,0"/>
+                                        </WrapPanel>
+                                    </StackPanel>
+                                </Border>
+
+                            </StackPanel>
+                        </Grid>
+
+                        <DockPanel Margin="0,8,0,0">
+                            <Button x:Name="VfReloadButton" DockPanel.Dock="Right" Content="Cargar curva"
+                                    Click="ReloadVfCurve_Click" Style="{StaticResource GpuChipButton}"
+                                    Padding="10,5" Margin="8,0,0,0" VerticalAlignment="Center"
+                                    ToolTip="Lee de nuevo la curva V/F real de la GPU"
+                                    AutomationProperties.Name="Cargar curva V/F desde la GPU"/>
+                            <TextBlock Text="{Binding GpuVfStatusText}" Style="{StaticResource MutedText}" FontSize="12"
+                                       TextWrapping="Wrap" VerticalAlignment="Center"/>
+                        </DockPanel>
+
+                        <!-- Relojes y voltaje: aplicación independiente de ambas curvas. -->
+                        <Border Background="{DynamicResource Surface2Brush}" CornerRadius="12" Padding="14" Margin="0,10,0,0">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,7">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="Relojes y voltaje" Style="{StaticResource SectionTitle}" FontSize="15"/>
+                                        <TextBlock Text="Se aplican por separado; no modifican ninguna curva."
+                                                   Style="{StaticResource MutedText}" FontSize="12" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="1" x:Name="ClockApplyButton" Content="Aplicar relojes"
+                                            Click="ApplyClock_Click" Style="{StaticResource GpuChipButton}"
+                                            ToolTip="Guarda y aplica únicamente relojes, memoria y voltaje"/>
+                                </Grid>
+
+                                <Grid Margin="0,3,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="82"/>
+                                        <ColumnDefinition Width="70"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Núcleo" Style="{StaticResource MetricLabel}" VerticalAlignment="Center"/>
+                                    <TextBox x:Name="VfCoreBox" Grid.Column="1" Style="{StaticResource CompactNumberBox}"
+                                             Text="{Binding GpuCoreOffsetMhz, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                             PreviewTextInput="NumericOnly_PreviewTextInput"
+                                             AutomationProperties.Name="Desplazamiento del reloj de núcleo"/>
+                                    <Slider x:Name="VfCoreSlider" Grid.Column="2" Style="{StaticResource GpuSlider}"
+                                            Minimum="-300" Maximum="300" TickFrequency="50" IsSnapToTickEnabled="True"
+                                            Margin="10,0,0,0" Value="{Binding GpuCoreOffsetMhz, Mode=TwoWay}"
+                                            AutomationProperties.Name="Deslizador del reloj de núcleo"/>
+                                </Grid>
+                                <Grid Margin="0,8,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="82"/>
+                                        <ColumnDefinition Width="70"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Voltaje" Style="{StaticResource MetricLabel}" VerticalAlignment="Center"/>
+                                    <TextBox x:Name="VfVoltageOffsetBox" Grid.Column="1" Style="{StaticResource CompactNumberBox}"
+                                             Text="{Binding GpuVoltageOffsetMv, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                             PreviewTextInput="NumericOnly_PreviewTextInput"
+                                             AutomationProperties.Name="Desplazamiento global de voltaje"/>
+                                    <Slider x:Name="VfVoltageSlider" Grid.Column="2" Style="{StaticResource GpuSlider}"
+                                            Minimum="-200" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True"
+                                            Margin="10,0,0,0" Value="{Binding GpuVoltageOffsetMv, Mode=TwoWay}"
+                                            AutomationProperties.Name="Deslizador de voltaje global"/>
+                                </Grid>
+                                <Grid Margin="0,8,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="82"/>
+                                        <ColumnDefinition Width="70"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Memoria" Style="{StaticResource MetricLabel}" VerticalAlignment="Center"/>
+                                    <TextBox x:Name="VfMemoryBox" Grid.Column="1" Style="{StaticResource CompactNumberBox}"
+                                             Text="{Binding GpuMemoryOffsetMhz, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                             PreviewTextInput="NumericOnly_PreviewTextInput"
+                                             AutomationProperties.Name="Desplazamiento global de memoria"/>
+                                    <Slider x:Name="VfMemorySlider" Grid.Column="2" Style="{StaticResource GpuSlider}"
+                                            Minimum="-1000" Maximum="1500" TickFrequency="50" IsSnapToTickEnabled="True"
+                                            Margin="10,0,0,0" Value="{Binding GpuMemoryOffsetMhz, Mode=TwoWay}"
+                                            AutomationProperties.Name="Deslizador de memoria global"/>
+                                </Grid>
+
+                                <WrapPanel Margin="0,10,0,0">
+                                    <Button x:Name="ClockRevertButton" Content="Restaurar relojes" Click="RevertClock_Click"
+                                            Style="{StaticResource GpuChipButton}"
+                                            ToolTip="Restaura solo relojes, memoria y voltaje; no modifica las curvas"/>
+                                    <TextBlock Text="Requiere administrador" Style="{StaticResource MutedText}" FontSize="11.5"
+                                               VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </Border>
 
@@ -468,11 +661,11 @@
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
                         <TextBlock Text="Seguridad del ventilador" Style="{StaticResource SectionTitle}"/>
-                        <TextBlock Style="{StaticResource MutedText}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"
+                        <TextBlock Style="{StaticResource MutedText}" FontSize="13" TextWrapping="Wrap" Margin="0,7,0,0"
                                    Text="NVAPI no dispone de curvas nativas: GearShift evalua la temperatura cada 3 segundos y fija el nivel del ventilador."/>
-                        <TextBlock Style="{StaticResource MutedText}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
+                        <TextBlock Style="{StaticResource MutedText}" FontSize="13" TextWrapping="Wrap" Margin="0,9,0,0"
                                    Text="A 83 °C o más se fuerza el 100%. A 90 °C se detiene la curva y se devuelve el control automático al controlador para proteger la GPU."/>
-                        <TextBlock Style="{StaticResource MutedText}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
+                        <TextBlock Style="{StaticResource MutedText}" FontSize="13" TextWrapping="Wrap" Margin="0,9,0,0"
                                    Text="Con el programa cerrado, el motor en segundo plano sigue evaluando la curva del ventilador y reaplica relojes, voltaje y curva V/F al iniciar Windows. Si el motor no puede escribir (por ejemplo, sin administrador), la GPU conserva el último estado confirmado."/>
                     </StackPanel>
                 </Border>

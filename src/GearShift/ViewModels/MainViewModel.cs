@@ -14,8 +14,21 @@ using System.Windows.Media;
 using GearShift.Models;
 using GearShift.Services;
 using GearShift.Tweaks;
+// .NET 11 añade System.Windows.ThemeMode: el alias deja claro que se usa el de la app.
+using ThemeMode = GearShift.Services.ThemeMode;
 
 namespace GearShift.ViewModels;
+
+/// <summary>Resultado de restaurar la GPU dentro de «Deshacer todo».</summary>
+public enum GpuUndoOutcome
+{
+    /// <summary>No había valores aplicados ni línea base guardada.</summary>
+    Nothing,
+    Restored,
+    /// <summary>Hay ajustes aplicados pero falta una línea base válida.</summary>
+    NoBaseline,
+    Failed
+}
 
 public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 {
@@ -25,6 +38,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private readonly MemoryService _memoryService = new();
     private readonly CleanerService _cleanerService = new();
     private readonly ProcessManagerService _processService = new();
+    private readonly ProcessRulesService _processRules = new();
     private readonly GpuControlService _gpuControl = new();
     private readonly TweakService _tweakService;
     private readonly EngineLauncher _engineLauncher;
@@ -259,8 +273,28 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     public string StatusText { get => _statusText; set { _statusText = value; OnPropertyChanged(); } }
     public bool IsBusy { get => _isBusy; set { _isBusy = value; OnPropertyChanged(); } }
 
-    public long MemoryTotalMb { get => _memoryTotalMb; private set { _memoryTotalMb = value; OnPropertyChanged(); } }
-    public long MemoryAvailableMb { get => _memoryAvailableMb; private set { _memoryAvailableMb = value; OnPropertyChanged(); } }
+    public long MemoryTotalMb
+    {
+        get => _memoryTotalMb;
+        private set
+        {
+            _memoryTotalMb = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(MemoryCompactText));
+            OnPropertyChanged(nameof(MemorySummary));
+        }
+    }
+    public long MemoryAvailableMb
+    {
+        get => _memoryAvailableMb;
+        private set
+        {
+            _memoryAvailableMb = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(MemoryCompactText));
+            OnPropertyChanged(nameof(MemorySummary));
+        }
+    }
     public long MemoryUsedMb { get => _memoryUsedMb; private set { _memoryUsedMb = value; OnPropertyChanged(); } }
     public double MemoryUsedPercent
     {
@@ -270,9 +304,12 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             _memoryUsedPercent = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(MemoryPressureText));
+            OnPropertyChanged(nameof(MemorySummary));
         }
     }
     public string MemorySummary => $"{MemoryAvailableMb:N0} MB disponibles de {MemoryTotalMb:N0} MB ({MemoryUsedPercent:0.#}% en uso)";
+    /// <summary>Versión corta para la tira de indicadores de Inicio.</summary>
+    public string MemoryCompactText => $"{MemoryAvailableMb:N0} de {MemoryTotalMb:N0} MB libres";
     public string MemoryPressureText => MemoryUsedPercent switch
     {
         >= 90 => "Crítica",
@@ -312,13 +349,20 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
                 : _processService.GetProcessDetails(value.Id);
             OnPropertyChanged();
             OnPropertyChanged(nameof(SelectedProcessDetails));
+            NotifyRuleState();
         }
     }
     public string SelectedProcessDetails => _selectedProcessDetails;
     public string SelectedPriority
     {
         get => _selectedPriority;
-        set { _selectedPriority = value; OnPropertyChanged(); }
+        set
+        {
+            if (_selectedPriority == value) return;
+            _selectedPriority = value;
+            OnPropertyChanged();
+            NotifyRuleState();
+        }
     }
     public string ProcessFilter
     {
@@ -721,6 +765,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         set
         {
             var clamped = Math.Clamp(value, -300, 300);
+            // El controlador solo admite desplazamientos de la rejilla de la curva.
+            var step = GpuVfCurveMath.GetFrequencyStepMhz(GpuVfPoints);
+            if (step > 1) clamped = GpuVfCurveMath.SnapToFrequencyStep(clamped, step);
             if (_gpuVfFrequencyOffsetMhz == clamped) return;
             _gpuVfFrequencyOffsetMhz = clamped;
             Settings.GpuVfFrequencyOffsetMhz = _gpuVfFrequencyOffsetMhz;
@@ -750,18 +797,25 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _settingsService.ScheduleSave();
     }
 
-    /// <summary>Registra si la curva se editó manualmente para anular los desplazamientos globales.</summary>
+    /// <summary>Guarda la cantidad de controles V/F distribuidos sobre los voltajes reales.</summary>
+    public void SetGpuVfPointCount(int count)
+    {
+        var normalized = Math.Clamp(count, 2, GpuVfCurveMath.MaxControlPoints);
+        if (Settings.GpuVfPointCount == normalized) return;
+        Settings.GpuVfPointCount = normalized;
+        InvalidateGpuVfApplied();
+        _settingsService.ScheduleSave();
+    }
+
+    /// <summary>
+    /// Registra si la forma de la curva se editó manualmente. El desplazamiento global se
+    /// mantiene y se suma a los puntos, lo que permite combinar undervolt y overclock.
+    /// </summary>
     public void SetGpuVfManualEdited(bool edited)
     {
         if (Settings.GpuVfManualEdited == edited) return;
         Settings.GpuVfManualEdited = edited;
-        if (edited)
-        {
-            Settings.GpuVfFrequencyOffsetMhz = 0;
-            InvalidateGpuVfApplied();
-            _gpuVfFrequencyOffsetMhz = 0;
-            OnPropertyChanged(nameof(GpuVfFrequencyOffsetMhz));
-        }
+        if (edited) InvalidateGpuVfApplied();
         _settingsService.ScheduleSave();
     }
 
@@ -781,6 +835,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             }
             _gpuFanCurveEnabled = value;
             Settings.GpuFanCurveEnabled = value;
+            // El ventilador pasa a control manual: el motor deberá liberarlo al arrancar si la
+            // sesión termina antes de volver al automático.
+            if (value) Settings.GpuFanManualActive = true;
             OnPropertyChanged();
             OnPropertyChanged(nameof(GpuCurveStateText));
             OnPropertyChanged(nameof(GpuFanCurveEditorVisible));
@@ -835,6 +892,11 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
             var result = await restore;
             if (request != Volatile.Read(ref _fanAutoRequest)) return; // el usuario ya cambió de estado
+            if (result.Success && Settings.GpuFanManualActive)
+            {
+                Settings.GpuFanManualActive = false;
+                _settingsService.ScheduleSave();
+            }
             GpuResultText = result.Message;
             AppendLog("[GPU] " + result.Message,
                 result.Success ? LogLevel.Info : LogLevel.Warning);
@@ -910,8 +972,33 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         System = _systemInfo.GetSnapshot();
         NetworkAdapters = NetworkInfoService.GetAdapters();
         _engineLauncher = new EngineLauncher();
+        _tweakService = new TweakService(_backup, _systemInfo);
         var isUiShot = Environment.GetCommandLineArgs().Any(argument =>
             argument.StartsWith("--ui-shot", StringComparison.OrdinalIgnoreCase));
+
+        if (!isUiShot)
+        {
+            // El tweak de ubicación fue retirado. Si una versión anterior dejó un respaldo,
+            // se recupera únicamente ese valor guardado por GearShift; nunca se pisa una
+            // preferencia ajena a la aplicación.
+            _ = Task.Run(() =>
+            {
+                try
+                {
+                    if (_tweakService.RestoreRemovedLocationTweak(out var message)
+                        && !string.IsNullOrWhiteSpace(message))
+                        AppendLog("[PRIVACIDAD] " + message, LogLevel.Success);
+                    else if (!string.IsNullOrWhiteSpace(message))
+                        AppendLog("[PRIVACIDAD] " + message, LogLevel.Warning);
+                }
+                catch (Exception ex)
+                {
+                    AppendLog("[PRIVACIDAD] No se pudo migrar el tweak de ubicación retirado: " + ex.Message,
+                        LogLevel.Warning);
+                }
+            });
+        }
+
         if (!isUiShot && !AppMode.IsPortable)
         {
             // Puede invocar PowerShell para migrar la tarea programada: nunca en el hilo de UI.
@@ -941,9 +1028,12 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
                 catch (Exception ex) { AppendLog("[ARRANQUE] " + ex.Message, LogLevel.Warning); }
             });
         }
-        _tweakService = new TweakService(_backup, _systemInfo);
 
-        _catalogTweaks = TweakCatalog.CreateAll().Where(t => IsTargetSupported(t, System)).ToList();
+        // Se conservan todos los ajustes y se marca cuáles admite este equipo. Los que no
+        // corresponden a su versión o build no se pueden aplicar, pero siguen disponibles
+        // para revertir si ya estaban aplicados.
+        _catalogTweaks = TweakCatalog.CreateAll();
+        foreach (var tweak in _catalogTweaks) tweak.IsSupported = IsTargetSupported(tweak, System);
         foreach (var t in _catalogTweaks.Where(t => !t.IsAction))
         {
             t.PropertyChanged += Tweak_PropertyChanged;
@@ -955,6 +1045,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         DebloatTweaks = new ListCollectionView(AllTweaks);
         DebloatTweaks.Filter = item => item is Tweak tweak
             && tweak.Category == TweakCategory.Debloat
+            && tweak.IsSupported
             && MatchesListSearch(tweak, DebloatSearchText);
         RevertibleTweaks = new ListCollectionView(AllTweaks);
         RevertibleTweaks.Filter = item => item is Tweak tweak
@@ -983,6 +1074,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         _gpuVfFrequencyOffsetMhz = Settings.GpuVfFrequencyOffsetMhz;
         foreach (var point in Settings.GpuFanPoints)
             GpuFanPoints.Add(new GpuFanPoint(point.TemperatureC, point.FanPercent));
+        foreach (var rule in Settings.ProcessRules) ProcessRules.Add(rule);
+        foreach (var profile in Settings.GpuProfiles) GpuProfiles.Add(profile);
+        SelectedGpuProfile = GpuProfiles.FirstOrDefault();
         _gpuFanCurveEnabled = Settings.GpuFanCurveEnabled;
         _gpuVfEnabled = Settings.GpuVfEnabled;
         if (_gpuVfEnabled)
@@ -1000,6 +1094,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         {
             _gpuFanCurveEnabled = false;
             Settings.GpuFanCurveEnabled = false;
+            Settings.GpuFanManualActive = false;
         }
 
         _ = InitializeGpuAsync();
@@ -1041,6 +1136,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     {
         if (obj is not Tweak t || t.Category == TweakCategory.Debloat)
             return false;
+
+        // Fuera de su versión o build, un ajuste solo permanece si se puede revertir.
+        if (!t.IsSupported && !t.IsApplied && !t.HasRestoreData) return false;
 
         var categoryMatches = SelectedCategory switch
         {
@@ -1104,12 +1202,20 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         }
     }
 
-    private static bool IsTargetSupported(Tweak t, SystemSnapshot s) => t.Target switch
+    /// <summary>
+    /// Un ajuste solo entra en la lista si su sistema y su build coinciden: los de Windows 11
+    /// aparecen únicamente a partir de la compilación donde funcionan (por ejemplo Recall en 24H2).
+    /// </summary>
+    private static bool IsTargetSupported(Tweak t, SystemSnapshot s)
     {
-        WindowsTarget.Windows11Only => s.IsWindows11,
-        WindowsTarget.Windows10Only => s.IsWindows10,
-        _ => true
-    };
+        var target = t.Target switch
+        {
+            WindowsTarget.Windows11Only => s.IsWindows11,
+            WindowsTarget.Windows10Only => s.IsWindows10,
+            _ => true
+        };
+        return target && t.MatchesBuild(s.BuildNumber);
+    }
 
     public void SelectRecommended()
     {
@@ -1298,6 +1404,80 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         return (ok, fail);
     }
 
+    /// <summary>Hay ajustes de GPU elegidos por el usuario que se pueden restaurar.</summary>
+    public bool HasGpuChanges => Settings.GpuFanCurveEnabled || Settings.GpuTuningApplied
+        || Settings.GpuVfEnabled || Settings.GpuVfApplied;
+
+    /// <summary>
+    /// Revierte todo lo que tiene respaldo, devuelve la GPU y los programas de inicio a su
+    /// estado original, y detiene el motor. El motor se detiene primero: si sigue activo
+    /// puede volver a escribir ventilador y energía mientras se restaura.
+    /// Devuelve un resumen parte por parte; <c>Complete</c> es falso si alguna parte falló.
+    /// </summary>
+    public async Task<(string Summary, bool Complete)> UndoEverythingAsync()
+    {
+        if (IsBusy) return ("No se ejecutó: hay otra tarea en curso.", false);
+        IsBusy = true;
+        var lines = new List<string>();
+        var complete = true;
+        try
+        {
+            StatusText = "Deshaciendo todos los cambios...";
+            await StopEngineAsync();
+            var engineStopped = !EngineRunning;
+
+            var tweaks = await Task.Run(() =>
+                _tweakService.RevertAllAvailable(_catalogTweaks, message => AppendLog(message)));
+            AppendLog($"[DESHACER] Ajustes: {tweaks.Restored} restaurados, {tweaks.Failed} con error, "
+                + $"{tweaks.Unavailable} sin restauración automática.",
+                tweaks.Failed == 0 ? LogLevel.Success : LogLevel.Warning);
+            lines.Add(tweaks.Failed == 0
+                ? $"Ajustes: {tweaks.Restored} restaurados."
+                : $"Ajustes: {tweaks.Restored} restaurados, {tweaks.Failed} con error.");
+            if (tweaks.Failed > 0) complete = false;
+            if (tweaks.Unavailable > 0)
+                lines.Add($"Sin restauración automática: {tweaks.Unavailable} ajustes.");
+
+            var (startupOk, startupRestored) = RestoreStartup();
+            lines.Add(startupOk
+                ? $"Programas de inicio: {startupRestored} restaurados."
+                : "Programas de inicio: no se pudieron restaurar.");
+            if (!startupOk) complete = false;
+
+            // ResetGpuDefaultsAsync comprueba IsBusy: hay que liberarlo antes de llamarlo.
+            IsBusy = false;
+            var gpu = await ResetGpuDefaultsAsync();
+            IsBusy = true;
+            lines.Add(gpu switch
+            {
+                GpuUndoOutcome.Restored => "GPU: valores guardados restaurados.",
+                GpuUndoOutcome.Nothing => "GPU: sin cambios que restaurar.",
+                GpuUndoOutcome.NoBaseline => "GPU: no se restauró; no hay una línea base válida.",
+                _ => "GPU: no se pudo restaurar. Revisa el registro."
+            });
+            if (gpu is GpuUndoOutcome.NoBaseline or GpuUndoOutcome.Failed) complete = false;
+
+            lines.Add(engineStopped ? "Motor: detenido." : "Motor: no se pudo detener.");
+            if (!engineStopped) complete = false;
+
+            RefreshStates();
+            lines.Add(complete ? "Deshacer completo." : "Deshacer incompleto: revisa el registro.");
+            StatusText = complete
+                ? "Deshacer completo: ajustes, inicio y GPU restaurados, motor detenido."
+                : "Deshacer incompleto: revisa qué parte falló en el resultado.";
+        }
+        catch (Exception ex)
+        {
+            AppendLog("[DESHACER] Error inesperado: " + ex.Message, LogLevel.Error);
+            lines.Add("Error inesperado: " + ex.Message);
+            StatusText = "Deshacer incompleto: " + ex.Message;
+            complete = false;
+        }
+        finally { IsBusy = false; }
+
+        return (string.Join(Environment.NewLine, lines), complete);
+    }
+
     public void CreateRestorePoint()
     {
         StatusText = "Creando punto de restauración...";
@@ -1338,6 +1518,76 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         AppendLog($"[ACCIÓN] {tweak.Name}: {(res.Success ? "OK" : "ERROR")} - {res.Message}",
             res.Success ? LogLevel.Success : LogLevel.Error);
         StatusText = res.Success ? $"Acción completada: {tweak.Name}." : $"Error en acción: {tweak.Name}.";
+    }
+
+    // ---------- Inicio de Windows ----------
+    private readonly StartupAppsService _startupService = new();
+    private string _startupResultText = "Pulsa Actualizar para leer los programas de inicio.";
+    private bool _startupLoading;
+
+    public ObservableCollection<StartupApp> StartupApps { get; } = new();
+
+    public string StartupResultText
+    {
+        get => _startupResultText;
+        private set { _startupResultText = value; OnPropertyChanged(); }
+    }
+
+    public int StartupEnabledCount => StartupApps.Count(app => app.IsEnabled);
+    public int StartupTotalCount => StartupApps.Count;
+    public string StartupSummary => StartupTotalCount == 0
+        ? "Sin datos todavía"
+        : $"{StartupEnabledCount} activos de {StartupTotalCount}";
+    public bool HasStartupBackup => _startupService.HasBackupState;
+
+    /// <summary>Lee las claves Run y las carpetas de inicio sin bloquear la interfaz.</summary>
+    public async Task RefreshStartupAsync()
+    {
+        if (_startupLoading) return;
+        _startupLoading = true;
+        try
+        {
+            var apps = await Task.Run(() => _startupService.Scan());
+            StartupApps.Clear();
+            foreach (var app in apps) StartupApps.Add(app);
+            RefreshStartupSummary();
+            StartupResultText = StartupTotalCount == 0
+                ? "No se encontraron programas de inicio."
+                : $"Leídos {StartupTotalCount} programas. El impacto usa la memoria de cada proceso en este momento.";
+        }
+        catch (Exception ex)
+        {
+            StartupResultText = "No se pudo leer la lista: " + ex.Message;
+            AppendLog("[INICIO] " + StartupResultText, LogLevel.Warning);
+        }
+        finally { _startupLoading = false; }
+    }
+
+    public void SetStartupEnabled(StartupApp app, bool enabled)
+    {
+        var (ok, message) = _startupService.SetEnabled(app, enabled);
+        if (ok) app.IsEnabled = enabled;
+        StartupResultText = message;
+        RefreshStartupSummary();
+        AppendLog($"[INICIO] {app.Name}: {message}", ok ? LogLevel.Success : LogLevel.Warning);
+    }
+
+    public (bool Ok, int Restored) RestoreStartup()
+    {
+        var (ok, restored, message) = _startupService.RestoreAll();
+        StartupResultText = message;
+        AppendLog("[INICIO] " + message, ok ? LogLevel.Success : LogLevel.Warning);
+        if (ok) _ = RefreshStartupAsync();
+        else RefreshStartupSummary();
+        return (ok, restored);
+    }
+
+    private void RefreshStartupSummary()
+    {
+        OnPropertyChanged(nameof(StartupEnabledCount));
+        OnPropertyChanged(nameof(StartupTotalCount));
+        OnPropertyChanged(nameof(StartupSummary));
+        OnPropertyChanged(nameof(HasStartupBackup));
     }
 
     // ---------- Memoria ----------
@@ -1545,6 +1795,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         var positions = new Dictionary<int, int>();
         for (int i = 0; i < Processes.Count; i++) positions[Processes[i].Id] = i;
 
+        var ruleNames = new HashSet<string>(ProcessRules.Select(r => r.ProcessName), StringComparer.OrdinalIgnoreCase);
+
         foreach (var row in rows.OrderByDescending(row => row.MemoryMb))
         {
             if (positions.TryGetValue(row.Id, out var index))
@@ -1554,9 +1806,11 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
                 target.MemoryMb = row.MemoryMb;
                 target.Priority = row.Priority;
                 target.IsSuspended = row.IsSuspended;
+                target.HasRule = ruleNames.Contains(row.Name);
             }
             else
             {
+                row.HasRule = ruleNames.Contains(row.Name);
                 Processes.Add(row);
             }
         }
@@ -1586,10 +1840,21 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         var mask = SelectedProcess?.AffinityMask ?? 0;
         var count = Math.Min(64, Environment.ProcessorCount);
         for (int i = 0; i < count; i++)
-            Cores.Add(new CoreOption { Index = i, IsSelected = (mask & (1L << i)) != 0 });
+        {
+            var core = new CoreOption { Index = i, IsSelected = (mask & (1L << i)) != 0 };
+            core.PropertyChanged += Core_PropertyChanged;
+            Cores.Add(core);
+        }
 
         if (SelectedProcess is not null)
             SelectedPriority = SelectedProcess.Priority;
+        NotifyRuleState();
+    }
+
+    private void Core_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(CoreOption.IsSelected))
+            NotifyRuleState();
     }
 
     public void ApplyPriority()
@@ -1747,6 +2012,269 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         AppendLog($"Tema cambiado a {ThemeSelection.ToLowerInvariant()}.");
     }
 
+    // ---------- Reglas por aplicación ----------
+    public ObservableCollection<ProcessRule> ProcessRules { get; } = new();
+    public bool HasProcessRules => ProcessRules.Count > 0;
+
+    /// <summary>Hay una regla guardada para el proceso seleccionado.</summary>
+    public bool SelectedProcessHasRule => SelectedProcess is { } process
+        && ProcessRules.Any(r => string.Equals(r.ProcessName, process.Name, StringComparison.OrdinalIgnoreCase));
+
+    public string SaveRuleButtonText => SelectedProcessHasRule
+        ? "Actualizar la regla de este proceso"
+        : "Guardar regla para este proceso";
+
+    /// <summary>El botón solo se activa si la regla cambiaría algo y el proceso lo admite.</summary>
+    public bool CanSaveProcessRule => SelectedProcess is { IsSystem: false }
+        && Cores.Count > 0 && RuleChangesSomething();
+
+    /// <summary>Resumen en vivo de lo que guardará el botón de regla.</summary>
+    public string PendingRuleSummary
+    {
+        get
+        {
+            if (SelectedProcess is null) return "";
+            if (SelectedProcess.IsSystem)
+                return "Los procesos del sistema y los críticos no admiten reglas.";
+            if (Cores.Count == 0) return "";
+            if (!RuleChangesSomething())
+                return "Esta regla no cambiaría nada: elige otra prioridad o marca menos núcleos.";
+            var selectedCores = Cores.Count(c => c.IsSelected);
+            var coresText = selectedCores == 0 || selectedCores == Cores.Count
+                ? "todos los núcleos"
+                : selectedCores == 1 ? "1 núcleo" : selectedCores + " núcleos";
+            var priorityText = string.IsNullOrWhiteSpace(SelectedPriority)
+                ? "prioridad sin cambiar"
+                : "prioridad " + SelectedPriority;
+            return $"Se guardará: {priorityText} · {coresText}.";
+        }
+    }
+
+    /// <summary>Notifica todo lo que depende del proceso, la prioridad y los núcleos elegidos.</summary>
+    private void NotifyRuleState()
+    {
+        OnPropertyChanged(nameof(SelectedProcessHasRule));
+        OnPropertyChanged(nameof(SaveRuleButtonText));
+        OnPropertyChanged(nameof(PendingRuleSummary));
+        OnPropertyChanged(nameof(CanSaveProcessRule));
+    }
+
+    /// <summary>Máscara de los núcleos marcados; 0 significa todos.</summary>
+    private long SelectedAffinityMask()
+    {
+        long mask = 0;
+        foreach (var core in Cores.Where(c => c.IsSelected)) mask |= 1L << core.Index;
+        var allCores = Environment.ProcessorCount >= 64 ? -1L : (1L << Environment.ProcessorCount) - 1;
+        return mask == allCores ? 0 : mask;
+    }
+
+    private bool RuleChangesSomething()
+    {
+        if (SelectedProcess is not { } process) return false;
+        var samePriority = string.Equals(process.Priority, SelectedPriority, StringComparison.OrdinalIgnoreCase);
+        var mask = SelectedAffinityMask();
+        var sameMask = mask == 0 || mask == process.AffinityMask;
+        return !(samePriority && sameMask);
+    }
+
+    /// <summary>
+    /// Guarda una regla para el proceso seleccionado con la prioridad elegida y los núcleos
+    /// marcados. Se aplica ahora y cada vez que el programa se abra.
+    /// </summary>
+    public void SaveProcessRule()
+    {
+        if (SelectedProcess is not { } process) { StatusText = "Selecciona un proceso."; return; }
+        if (process.IsSystem)
+        {
+            StatusText = "No se pueden crear reglas para procesos del sistema o críticos.";
+            AppendLog("[REGLAS] " + StatusText, LogLevel.Warning);
+            return;
+        }
+
+        var mask = SelectedAffinityMask();
+
+        var rule = new ProcessRule
+        {
+            ProcessName = process.Name,
+            Priority = SelectedPriority,
+            AffinityMask = mask
+        };
+
+        // Una regla que no cambia nada solo añadiría ruido a la lista.
+        var samePriority = string.Equals(process.Priority, rule.Priority, StringComparison.OrdinalIgnoreCase);
+        var sameMask = mask == 0 || mask == process.AffinityMask;
+        if (samePriority && sameMask)
+        {
+            StatusText = "Elige otra prioridad o marca menos núcleos: esta regla no cambiaría nada.";
+            AppendLog("[REGLAS] " + StatusText, LogLevel.Warning);
+            return;
+        }
+
+        var existing = ProcessRules.FirstOrDefault(r =>
+            string.Equals(r.ProcessName, rule.ProcessName, StringComparison.OrdinalIgnoreCase));
+        if (existing is not null) ProcessRules.Remove(existing);
+        ProcessRules.Add(rule);
+        PersistProcessRules();
+
+        var ok = _processRules.ApplyTo(process.Id, rule, _processService);
+        AppendLog($"[REGLAS] {rule.ProcessName}: {rule.DetailText}{(ok ? "" : " (no se pudo aplicar ahora)")}",
+            ok ? LogLevel.Success : LogLevel.Warning);
+        StatusText = ok
+            ? $"Regla guardada: se aplicará cada vez que {rule.ProcessName} se abra."
+            : "Regla guardada, pero no se pudo aplicar a este proceso ahora.";
+        RefreshProcesses();
+    }
+
+    public void RemoveProcessRule(ProcessRule rule)
+    {
+        if (!ProcessRules.Remove(rule)) return;
+        PersistProcessRules();
+        AppendLog($"[REGLAS] {rule.ProcessName}: regla eliminada. "
+            + "Los procesos ya abiertos conservan la prioridad que recibieron.", LogLevel.Info);
+        StatusText = $"Regla de {rule.ProcessName} eliminada.";
+    }
+
+    private void PersistProcessRules()
+    {
+        Settings.ProcessRules = ProcessRules.ToList();
+        _settingsService.ScheduleSave();
+        // El motor vuelve a revisar todas las reglas en el próximo ciclo.
+        _processRules.Reset();
+        OnPropertyChanged(nameof(HasProcessRules));
+        NotifyRuleState();
+        var ruleNames = ProcessRules.Select(r => r.ProcessName).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var process in Processes)
+            process.HasRule = ruleNames.Contains(process.Name);
+    }
+
+    // ---------- Perfiles de GPU ----------
+    public ObservableCollection<GpuProfile> GpuProfiles { get; } = new();
+    public bool HasGpuProfiles => GpuProfiles.Count > 0;
+
+    private GpuProfile? _selectedGpuProfile;
+    public GpuProfile? SelectedGpuProfile
+    {
+        get => _selectedGpuProfile;
+        set
+        {
+            if (ReferenceEquals(_selectedGpuProfile, value)) return;
+            _selectedGpuProfile = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(HasSelectedGpuProfile));
+            OnPropertyChanged(nameof(SelectedGpuProfileDetail));
+        }
+    }
+
+    public bool HasSelectedGpuProfile => _selectedGpuProfile is not null;
+    public string SelectedGpuProfileDetail => _selectedGpuProfile?.DetailText ?? "";
+
+    /// <summary>El botón de guardar solo se activa con un nombre escrito.</summary>
+    public bool CanSaveGpuProfile => !string.IsNullOrWhiteSpace(GpuProfileName);
+
+    private string _gpuProfileName = "";
+    public string GpuProfileName
+    {
+        get => _gpuProfileName;
+        set
+        {
+            if (_gpuProfileName == value) return;
+            _gpuProfileName = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(CanSaveGpuProfile));
+        }
+    }
+
+    /// <summary>Guarda los valores actuales (curva y relojes) con el nombre escrito.</summary>
+    public void SaveGpuProfile()
+    {
+        var name = GpuProfileName.Trim();
+        if (name.Length == 0)
+        {
+            GpuResultText = "Escribe un nombre para guardar el perfil.";
+            return;
+        }
+        if (name.Length > 32) name = name[..32];
+
+        SyncFanPoints();
+        var profile = new GpuProfile
+        {
+            Name = name,
+            FanCurveEnabled = _gpuFanCurveEnabled,
+            FanPoints = GpuFanPoints.Select(p => new GpuFanPoint(p.TemperatureC, p.FanPercent)).ToList(),
+            CoreOffsetMhz = _gpuCoreOffsetMhz,
+            MemoryOffsetMhz = _gpuMemoryOffsetMhz,
+            VoltageOffsetMv = _gpuVoltageOffsetMv
+        };
+
+        var existing = GpuProfiles.FirstOrDefault(p =>
+            string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
+        var index = existing is null ? -1 : GpuProfiles.IndexOf(existing);
+        if (existing is not null) GpuProfiles.Remove(existing);
+        if (index >= 0) GpuProfiles.Insert(index, profile);
+        else GpuProfiles.Add(profile);
+
+        SelectedGpuProfile = profile;
+        GpuProfileName = "";
+        PersistGpuProfiles();
+        GpuResultText = $"Perfil «{name}» guardado: {profile.DetailText}.";
+        AppendLog("[GPU] " + GpuResultText, LogLevel.Success);
+    }
+
+    public void RemoveGpuProfile(GpuProfile profile)
+    {
+        if (!GpuProfiles.Remove(profile)) return;
+        if (ReferenceEquals(SelectedGpuProfile, profile))
+            SelectedGpuProfile = GpuProfiles.FirstOrDefault();
+        PersistGpuProfiles();
+        GpuResultText = $"Perfil «{profile.Name}» eliminado. Los ajustes activos no cambian.";
+        AppendLog("[GPU] " + GpuResultText, LogLevel.Info);
+    }
+
+    private void PersistGpuProfiles()
+    {
+        Settings.GpuProfiles = GpuProfiles.ToList();
+        _settingsService.ScheduleSave();
+        OnPropertyChanged(nameof(HasGpuProfiles));
+    }
+
+    /// <summary>
+    /// Carga un perfil en el editor y lo aplica con las mismas rutinas que los botones de
+    /// «Aplicar», de modo que el motor lo reaplica al iniciar Windows.
+    /// </summary>
+    public async Task ApplyGpuProfileAsync(GpuProfile profile)
+    {
+        if (IsBusy) return;
+
+        GpuFanPoints.Clear();
+        foreach (var point in profile.FanPoints)
+            GpuFanPoints.Add(new GpuFanPoint(point.TemperatureC, point.FanPercent));
+        GpuCoreOffsetMhz = profile.CoreOffsetMhz;
+        GpuMemoryOffsetMhz = profile.MemoryOffsetMhz;
+        GpuVoltageOffsetMv = profile.VoltageOffsetMv;
+
+        AppendLog($"[GPU] Aplicando el perfil «{profile.Name}»: {profile.DetailText}.", LogLevel.Info);
+        GpuResultText = $"Aplicando el perfil «{profile.Name}»...";
+
+        if (profile.FanCurveEnabled && GpuFanPoints.Count >= 2 && GpuFanControlAvailable)
+        {
+            if (!_gpuFanCurveEnabled) GpuFanCurveEnabled = true;
+            await ApplyFanCurveNowAsync();
+        }
+        else if (_gpuFanCurveEnabled)
+        {
+            await RevertGpuFanCurveAsync();
+        }
+
+        if (profile.CoreOffsetMhz != 0 || profile.MemoryOffsetMhz != 0 || profile.VoltageOffsetMv != 0)
+            await ApplyGpuSettingsAsync();
+        else if (Settings.GpuTuningApplied)
+            await RevertGpuClockSettingsAsync();
+
+        StatusText = $"Perfil «{profile.Name}» aplicado.";
+        GpuResultText = StatusText;
+        OnPropertyChanged(nameof(SelectedGpuProfileDetail));
+    }
+
     // ---------- Configuración ----------
     public void SaveSettings(bool silent = false)
     {
@@ -1889,6 +2417,10 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             GpuStatus = snapshot ?? new GpuSnapshot();
             AppendLog($"[GPU] NVAPI detectó {GpuStatus.Name}. Temperatura {GpuStatus.TemperatureC} °C.",
                 LogLevel.Success);
+
+            // Si el usuario dejó la curva V/F en modo manual, se lee para que la página
+            // muestre los puntos reales sin tener que pulsar «Cargar curva» otra vez.
+            if (_gpuVfEnabled) await LoadGpuVfCurveAsync();
         }
         catch (Exception ex)
         {
@@ -2110,7 +2642,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         foreach (var point in curve) GpuVfPoints.Add(point);
         GpuVfStatusText = curve.Count > 0
             ? $"Curva lista: {curve.Count} puntos. Arrastra un punto o usa el editor preciso; se guarda al aplicar."
-            : "La GPU o el controlador no exponen la curva V/F.";
+            : "No se pudo leer la curva V/F. " + _gpuControl.VfCurveReadStatus;
         GpuVfCurveUpdated?.Invoke();
     }
 
@@ -2142,7 +2674,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             var points = curve ?? Array.Empty<GpuVfPoint>();
             if (points.Count == 0)
             {
-                GpuVfStatusText = "La GPU o el controlador no exponen la curva V/F.";
+                GpuVfStatusText = "No se pudo leer la curva V/F. " + _gpuControl.VfCurveReadStatus;
+                AppendLog("[GPU] " + GpuVfStatusText, LogLevel.Warning);
                 return;
             }
 
@@ -2157,6 +2690,21 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             AppendLog("[GPU] " + GpuVfStatusText, LogLevel.Warning);
         }
         finally { Volatile.Write(ref _vfReadRunning, 0); }
+    }
+
+    /// <summary>
+    /// Relee la curva V/F y la refleja en la interfaz sin alterar el mensaje de estado
+    /// (se usa después de aplicar para mostrar las frecuencias realmente aceptadas).
+    /// </summary>
+    public async Task RefreshGpuVfCurveAsync()
+    {
+        var (read, curve) = await WaitWithTimeout(
+            Task.Run(ReadGpuVfCurve), GpuReadTimeoutMs);
+        if (!read || curve is null || curve.Count == 0) return;
+
+        var status = GpuVfStatusText;
+        SetGpuVfCurve(curve);
+        GpuVfStatusText = status;
     }
 
     /// <summary>
@@ -2407,10 +2955,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     {
         if (IsBusy) return;
         IsBusy = true;
-        StatusText = "Aplicando ajustes de GPU...";
+        StatusText = "Aplicando relojes y voltaje...";
         try
         {
-            SyncFanPoints();
             var offsets = new GpuClockSettings
             {
                 CoreOffsetMhz = _gpuCoreOffsetMhz,
@@ -2436,42 +2983,6 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
                 ShowGpuConfirmation("Relojes y voltaje aplicados");
             }
 
-            if (result.Success && _gpuFanCurveEnabled)
-            {
-                // La temperatura puede no estar todavía en caché. Se refresca en segundo plano;
-                // nunca se llama a GetSnapshot() directamente desde el hilo de interfaz.
-                if (GpuStatus.TemperatureC <= 0) await RefreshGpuAsync();
-                var temperature = GpuStatus.TemperatureC;
-                if (temperature > 0 && Interlocked.Exchange(ref _fanApplyRunning, 1) == 0)
-                {
-                    var releaseNow = true;
-                    try
-                    {
-                        var (fanDone, fanResult) = await WaitWithTimeout(
-                            Task.Run(() => _gpuControl.ApplyFanCurve(BuildFanCurve(), temperature)), 2500);
-                        if (!fanDone)
-                        {
-                            releaseNow = false;
-                            GpuResultText += " El controlador no respondió al aplicar la curva del ventilador.";
-                        }
-                        else
-                        {
-                            GpuResultText += " " + fanResult?.Message;
-                            AppendLog("[GPU] " + fanResult?.Message,
-                                fanResult?.Success == true ? LogLevel.Info : LogLevel.Warning);
-                        }
-                    }
-                    finally
-                    {
-                        if (releaseNow) Volatile.Write(ref _fanApplyRunning, 0);
-                    }
-                }
-                else if (temperature <= 0)
-                {
-                    GpuResultText += " No se pudo leer la temperatura; la curva se aplicará en el próximo ciclo.";
-                }
-            }
-
             await RefreshGpuAsync();
             StatusText = GpuResultText;
         }
@@ -2484,22 +2995,198 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         finally { IsBusy = false; }
     }
 
-    public async Task ResetGpuDefaultsAsync()
+    /// <summary>Devuelve el ventilador al control automático sin alterar la curva V/F.</summary>
+    public async Task<bool> RevertGpuFanCurveAsync()
     {
-        if (IsBusy) return;
+        if (IsBusy) return false;
+        IsBusy = true;
+        StatusText = "Restaurando el ventilador...";
+        try
+        {
+            var (completed, result) = await WaitWithTimeout(
+                Task.Run(_gpuControl.SetFanAuto), GpuWriteTimeoutMs);
+            if (!completed)
+            {
+                MarkGpuFault("El controlador no respondió al restaurar el ventilador.");
+                GpuResultText = _gpuControl.FaultMessage;
+                AppendLog("[GPU] " + GpuResultText, LogLevel.Error);
+                StatusText = GpuResultText;
+                return false;
+            }
+            if (result is not { Success: true })
+            {
+                GpuResultText = result?.Message ?? "No se pudo restaurar el ventilador.";
+                AppendLog("[GPU] " + GpuResultText, LogLevel.Warning);
+                StatusText = GpuResultText;
+                return false;
+            }
+
+            _gpuFanCurveEnabled = false;
+            Settings.GpuFanCurveEnabled = false;
+            Settings.GpuFanManualActive = false;
+            Settings.GpuFanCurveToken++;
+            GpuRuntimeState.ClearFanCurveSuspension();
+            _settingsService.ScheduleSave();
+            OnPropertyChanged(nameof(GpuFanCurveEnabled));
+            OnPropertyChanged(nameof(GpuFanCurveEditorVisible));
+            OnPropertyChanged(nameof(GpuFanCurveAutoVisible));
+            OnPropertyChanged(nameof(GpuCurveStateText));
+            GpuResultText = result.Message;
+            StatusText = GpuResultText;
+            ShowGpuConfirmation("Curva del ventilador revertida");
+            AppendLog("[GPU] " + result.Message, LogLevel.Success);
+            await RefreshGpuAsync();
+            return true;
+        }
+        catch (Exception ex)
+        {
+            GpuResultText = "Error al restaurar el ventilador: " + ex.Message;
+            AppendLog("[GPU] " + GpuResultText, LogLevel.Error);
+            StatusText = GpuResultText;
+            return false;
+        }
+        finally { IsBusy = false; }
+    }
+
+    /// <summary>Restituye la curva V/F sin modificar ventilador, clocks ni voltaje.</summary>
+    public async Task<bool> RevertGpuVfCurveAsync()
+    {
+        if (IsBusy) return false;
+        IsBusy = true;
+        StatusText = "Restaurando la curva V/F...";
+        try
+        {
+            var (completed, result) = await WaitWithTimeout(
+                Task.Run(_gpuControl.RestoreVfCurve), GpuWriteTimeoutMs);
+            if (!completed)
+            {
+                MarkGpuFault("El controlador no respondió al restaurar la curva V/F.");
+                GpuResultText = _gpuControl.FaultMessage;
+                AppendLog("[GPU] " + GpuResultText, LogLevel.Error);
+                StatusText = GpuResultText;
+                return false;
+            }
+            if (result is not { Success: true })
+            {
+                GpuResultText = result?.Message ?? "No se pudo restaurar la curva V/F.";
+                AppendLog("[GPU] " + GpuResultText, LogLevel.Warning);
+                StatusText = GpuResultText;
+                return false;
+            }
+
+            _gpuVfEnabled = false;
+            Settings.GpuVfEnabled = false;
+            Settings.GpuVfApplied = false;
+            Settings.GpuVfTargets.Clear();
+            Settings.GpuVfDeltas.Clear();
+            Settings.GpuVfManualEdited = false;
+            GpuVfFrequencyOffsetMhz = 0;
+            _settingsService.ScheduleSave();
+            OnPropertyChanged(nameof(GpuVfEnabled));
+            OnPropertyChanged(nameof(GpuVfCurveVisible));
+
+            var (read, curve) = await WaitWithTimeout(Task.Run(ReadGpuVfCurve), GpuReadTimeoutMs);
+            if (read && curve is not null) SetGpuVfCurve(curve);
+            else GpuVfCurveUpdated?.Invoke();
+
+            GpuResultText = result.Message;
+            GpuVfStatusText = "Curva V/F revertida. El ventilador y los relojes no se han modificado.";
+            StatusText = GpuResultText;
+            ShowGpuConfirmation("Curva V/F revertida");
+            AppendLog("[GPU] " + result.Message, LogLevel.Success);
+            await RefreshGpuAsync();
+            return true;
+        }
+        catch (Exception ex)
+        {
+            GpuResultText = "Error al restaurar la curva V/F: " + ex.Message;
+            AppendLog("[GPU] " + GpuResultText, LogLevel.Error);
+            StatusText = GpuResultText;
+            return false;
+        }
+        finally { IsBusy = false; }
+    }
+
+    /// <summary>Restituye clocks y voltaje sin modificar ninguna de las dos curvas.</summary>
+    public async Task<bool> RevertGpuClockSettingsAsync()
+    {
+        if (IsBusy) return false;
+        if (!Settings.GpuTuningApplied
+            && _gpuCoreOffsetMhz == 0 && _gpuMemoryOffsetMhz == 0 && _gpuVoltageOffsetMv == 0)
+        {
+            GpuResultText = "Los relojes y el voltaje ya están en sus valores de fábrica.";
+            StatusText = GpuResultText;
+            return true;
+        }
+
+        IsBusy = true;
+        StatusText = "Restaurando relojes y voltaje...";
+        try
+        {
+            var (completed, result) = await WaitWithTimeout(
+                Task.Run(_gpuControl.RestoreClockDefaults), GpuWriteTimeoutMs);
+            if (!completed)
+            {
+                MarkGpuFault("El controlador no respondió al restaurar los relojes.");
+                GpuResultText = _gpuControl.FaultMessage;
+                AppendLog("[GPU] " + GpuResultText, LogLevel.Error);
+                StatusText = GpuResultText;
+                return false;
+            }
+            if (result is not { Success: true })
+            {
+                GpuResultText = result?.Message ?? "No se pudieron restaurar los relojes.";
+                AppendLog("[GPU] " + GpuResultText, LogLevel.Warning);
+                StatusText = GpuResultText;
+                return false;
+            }
+
+            GpuCoreOffsetMhz = 0;
+            GpuMemoryOffsetMhz = 0;
+            GpuVoltageOffsetMv = 0;
+            Settings.GpuTuningApplied = false;
+            Settings.GpuAppliedCoreOffsetMhz = 0;
+            Settings.GpuAppliedMemoryOffsetMhz = 0;
+            Settings.GpuAppliedVoltageOffsetMv = 0;
+            _settingsService.ScheduleSave();
+            GpuResultText = result.Message;
+            StatusText = GpuResultText;
+            ShowGpuConfirmation("Relojes y voltaje revertidos");
+            AppendLog("[GPU] " + result.Message, LogLevel.Success);
+            await RefreshGpuAsync();
+            return true;
+        }
+        catch (Exception ex)
+        {
+            GpuResultText = "Error al restaurar los relojes: " + ex.Message;
+            AppendLog("[GPU] " + GpuResultText, LogLevel.Error);
+            StatusText = GpuResultText;
+            return false;
+        }
+        finally { IsBusy = false; }
+    }
+
+    public async Task<GpuUndoOutcome> ResetGpuDefaultsAsync()
+    {
+        if (IsBusy) return GpuUndoOutcome.Failed;
         IsBusy = true;
         StatusText = "Restaurando valores predeterminados de la GPU...";
         try
         {
-            var needsBaseline = Settings.GpuFanCurveEnabled || Settings.GpuTuningApplied
-                || Settings.GpuVfEnabled || Settings.GpuVfApplied;
-            if (needsBaseline && !_gpuControl.HasRestoreData())
+            var hasBaseline = _gpuControl.HasRestoreData();
+            if (!HasGpuChanges && !hasBaseline)
             {
-                GpuResultText = "No hay una línea base válida para esta GPU. "
+                GpuResultText = "La GPU no tiene valores aplicados ni línea base guardada.";
+                StatusText = GpuResultText;
+                return GpuUndoOutcome.Nothing;
+            }
+            if (HasGpuChanges && !hasBaseline)
+            {
+                GpuResultText = "No hay una línea base válida para esta GPU: los ajustes aplicados no se pueden restaurar. "
                     + "No se borrará el estado persistente ni se afirmará que se restauró.";
                 AppendLog("[GPU] " + GpuResultText, LogLevel.Warning);
                 StatusText = GpuResultText;
-                return;
+                return GpuUndoOutcome.NoBaseline;
             }
 
             var (completed, result) = await WaitWithTimeout(
@@ -2510,7 +3197,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
                 GpuResultText = _gpuControl.FaultMessage;
                 AppendLog("[GPU] " + GpuResultText, LogLevel.Error);
                 StatusText = GpuResultText;
-                return;
+                return GpuUndoOutcome.Failed;
             }
             if (result is not { Success: true })
             {
@@ -2520,13 +3207,14 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
                 GpuVfStatusText = GpuResultText;
                 AppendLog("[GPU] " + GpuResultText, LogLevel.Warning);
                 StatusText = GpuResultText;
-                return;
+                return GpuUndoOutcome.Failed;
             }
             GpuCoreOffsetMhz = 0;
             GpuMemoryOffsetMhz = 0;
             GpuVoltageOffsetMv = 0;
             _gpuFanCurveEnabled = false;
             Settings.GpuFanCurveEnabled = false;
+            Settings.GpuFanManualActive = false;
             Settings.GpuFanCurveToken++;
             GpuRuntimeState.ClearFanCurveSuspension();
             _gpuVfEnabled = false;
@@ -2551,12 +3239,14 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             AppendLog("[GPU] Restauración: " + result.Message, LogLevel.Success);
             await RefreshGpuAsync();
             StatusText = GpuResultText;
+            return GpuUndoOutcome.Restored;
         }
         catch (Exception ex)
         {
             GpuResultText = "Error al restaurar la GPU: " + ex.Message;
             AppendLog("[GPU] " + GpuResultText, LogLevel.Error);
             StatusText = GpuResultText;
+            return GpuUndoOutcome.Failed;
         }
         finally { IsBusy = false; }
     }

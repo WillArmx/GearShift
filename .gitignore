@@ -7,9 +7,10 @@ TestResults/
 out/
 .artifacts/
 
-# IDE and user-specific files
+# IDE, agent and user-specific files
 .vs/
 .pi/
+.freebuff/
 *.user
 *.suo
 *.userosscache

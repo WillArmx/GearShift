@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using GearShift.Models;
 using GearShift.ViewModels;
 
 namespace GearShift.Views;
@@ -54,6 +55,14 @@ public partial class ControlCenterView : UserControl, IPageActions
     private void ApplyPriority_Click(object sender, RoutedEventArgs e) => Vm?.ApplyPriority();
 
     private void ApplyAffinity_Click(object sender, RoutedEventArgs e) => Vm?.ApplyAffinity();
+
+    private void SaveRule_Click(object sender, RoutedEventArgs e) => Vm?.SaveProcessRule();
+
+    private void RemoveRule_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: ProcessRule rule } || Vm is not { } vm) return;
+        vm.RemoveProcessRule(rule);
+    }
 
     private void Suspend_Click(object sender, RoutedEventArgs e)
     {

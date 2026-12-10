@@ -38,6 +38,7 @@ public sealed partial class CurveGraph : UserControl
 
     private readonly List<GraphPoint> _points = new();
     private List<GraphPoint> _background = new();
+    private List<GraphPoint> _preview = new();
     private readonly List<Ellipse> _handles = new();
     private Polyline? _curveLine;
     private Polygon? _areaShape;
@@ -118,6 +119,14 @@ public sealed partial class CurveGraph : UserControl
 
     public void SetBackground(IEnumerable<GraphPoint>? points)
         => _background = points?.ToList() ?? new List<GraphPoint>();
+
+    /// <summary>
+    /// Curva que se dibuja en trazo continuo por encima de la de referencia. Permite mostrar
+    /// la curva realmente aplicada (por ejemplo, la curva V/F con sus deltas interpolados)
+    /// mientras los tiradores siguen siendo solo los puntos de control editables.
+    /// </summary>
+    public void SetPreviewCurve(IEnumerable<GraphPoint>? points)
+        => _preview = points?.ToList() ?? new List<GraphPoint>();
 
     public void SetPoints(IEnumerable<GraphPoint> points)
     {
@@ -211,7 +220,7 @@ public sealed partial class CurveGraph : UserControl
         if (_background.Count > 1) DrawPolyline(_background, "CurveBaseBrush", 1.5, true);
         if (_points.Count == 0) return;
 
-        DrawPolyline(DrawablePoints(), IsAutomatic ? "CurveIdleLineBrush" : "CurveLineBrush", 2.5, false);
+        DrawPolyline(CurveLinePoints(), IsAutomatic ? "CurveIdleLineBrush" : "CurveLineBrush", 2.5, false);
         DrawHandles();
         DrawPointGuides();
     }
@@ -220,11 +229,11 @@ public sealed partial class CurveGraph : UserControl
     {
         // La unidad X va en la esquina superior derecha: abajo se solaparía
         // con la primera etiqueta de la rejilla cuando el rango empieza lejos de cero.
-        AddText(XTitle, LeftPad + PlotWidth - 36, 0, 11, "CurveTextBrush");
+        AddText(XTitle, LeftPad + PlotWidth - 36, 0, 12, "CurveTextBrush");
         var yTitle = new TextBlock
         {
             Text = YTitle,
-            FontSize = 11,
+            FontSize = 12,
             Foreground = ResourceBrush("CurveTextBrush")
         };
         yTitle.SetResourceReference(TextBlock.ForegroundProperty, "CurveTextBrush");
@@ -241,7 +250,7 @@ public sealed partial class CurveGraph : UserControl
         {
             var sx = ToScreenX(x);
             AddLine(sx, TopPad, sx, TopPad + PlotHeight, "CurveGridBrush", 1);
-            AddText(Math.Round(x).ToString("0"), sx - 18, TopPad + PlotHeight + 5, 11, "CurveTextBrush", 36);
+            AddText(Math.Round(x).ToString("0"), sx - 18, TopPad + PlotHeight + 5, 12, "CurveTextBrush", 36);
         }
 
         var yStep = EffectiveStep(YMin, YMax, YStep, PlotHeight, 26);
@@ -249,7 +258,7 @@ public sealed partial class CurveGraph : UserControl
         {
             var sy = ToScreenY(y);
             AddLine(LeftPad, sy, LeftPad + PlotWidth, sy, "CurveGridBrush", 1);
-            AddText(Math.Round(y).ToString("0"), 2, sy - 7, 11, "CurveTextBrush", 38);
+            AddText(Math.Round(y).ToString("0"), 2, sy - 7, 12, "CurveTextBrush", 38);
         }
 
         AddLine(LeftPad, TopPad, LeftPad, TopPad + PlotHeight, "CurveGridBrush", 1);
@@ -270,7 +279,7 @@ public sealed partial class CurveGraph : UserControl
 
     private void DrawArea()
     {
-        var points = DrawablePoints();
+        var points = CurveLinePoints();
         var areaKey = IsAutomatic ? "CurveIdleAreaBrush" : "CurveAreaBrush";
         var polygon = new Polygon
         {
@@ -284,6 +293,17 @@ public sealed partial class CurveGraph : UserControl
         polygon.Points.Add(new Point(ToScreenX(points[0].X), ToScreenY(YMin)));
         Surface.Children.Add(polygon);
         _areaShape = polygon;
+    }
+
+    /// <summary>
+    /// Puntos del trazo principal. Si hay una curva de vista previa se usa esa (la que se
+    /// aplicará realmente); durante un arrastre se usan los tiradores para que la línea
+    /// siga al puntero sin parpadeos.
+    /// </summary>
+    private List<GraphPoint> CurveLinePoints()
+    {
+        if (_dragIndex < 0 && _preview.Count > 1) return _preview;
+        return DrawablePoints();
     }
 
     /// <summary>
@@ -389,7 +409,7 @@ public sealed partial class CurveGraph : UserControl
     {
         var text = new TextBlock
         {
-            FontSize = 11,
+            FontSize = 12,
             FontWeight = FontWeights.SemiBold,
             TextAlignment = TextAlignment.Center,
             IsHitTestVisible = false
@@ -470,7 +490,7 @@ public sealed partial class CurveGraph : UserControl
             return;
         }
 
-        var drawable = DrawablePoints();
+        var drawable = CurveLinePoints();
         _curveLine.Points.Clear();
         foreach (var p in drawable)
             _curveLine.Points.Add(new Point(ToScreenX(p.X), ToScreenY(p.Y)));

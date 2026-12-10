@@ -44,7 +44,7 @@ public partial class TweaksView : UserControl, IPageActions
 
     private void Profile_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is Button { CommandParameter: string name }
+        if (sender is RadioButton { CommandParameter: string name }
             && Enum.TryParse<ProfileKind>(name, ignoreCase: true, out var kind))
             Vm?.ApplyProfile(kind);
     }

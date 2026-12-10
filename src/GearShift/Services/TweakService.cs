@@ -96,6 +96,15 @@ public sealed class TweakService
         }
     }
 
+    /// <summary>El cambio se ve en la interfaz: se aplica siempre en el hilo de UI.</summary>
+    private static void SetAppliedOnUi(Tweak tweak, bool applied)
+    {
+        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        Action update = () => tweak.IsApplied = applied;
+        if (dispatcher is null || dispatcher.CheckAccess()) update();
+        else dispatcher.BeginInvoke(update);
+    }
+
     private bool HasRestoreData(Tweak tweak)
     {
         try
@@ -118,10 +127,7 @@ public sealed class TweakService
             var res = tweak.Apply(ctx);
             if (res.Success)
             {
-                var d = System.Windows.Application.Current?.Dispatcher;
-                Action update = () => tweak.IsApplied = true;
-                if (d is null || d.CheckAccess()) update();
-                else d.BeginInvoke(update);
+                SetAppliedOnUi(tweak, true);
                 _backup.SetTweakState(tweak.Id, true);
             }
             return res;
@@ -150,10 +156,7 @@ public sealed class TweakService
             }
             if (res.Success)
             {
-                var d = System.Windows.Application.Current?.Dispatcher;
-                Action update = () => tweak.IsApplied = false;
-                if (d is null || d.CheckAccess()) update();
-                else d.BeginInvoke(update);
+                SetAppliedOnUi(tweak, false);
                 _backup.SetTweakState(tweak.Id, false);
             }
             return res;
@@ -161,6 +164,40 @@ public sealed class TweakService
         catch (Exception ex)
         {
             return new(false, ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Restaura el ajuste de ubicación retirado en versiones anteriores. Solo actúa si
+    /// GearShift conserva un respaldo creado por su propio tweak; nunca cambia una
+    /// preferencia que el usuario haya establecido por otra vía.
+    /// </summary>
+    public bool RestoreRemovedLocationTweak(out string message)
+    {
+        const string id = "privacy.location";
+        if (!_backup.HasRestoreData(id, 1))
+        {
+            _backup.ForgetTweakState(id);
+            message = "";
+            return true;
+        }
+
+        try
+        {
+            if (!_backup.RestoreRegistryForTweak(id))
+            {
+                message = "No se pudo restaurar el permiso de ubicación aplicado por una versión anterior.";
+                return false;
+            }
+
+            _backup.ForgetTweakState(id);
+            message = "Permiso de ubicación restaurado: el tweak retirado ya no afecta al sistema.";
+            return true;
+        }
+        catch (Exception ex)
+        {
+            message = "No se pudo restaurar el permiso de ubicación anterior: " + ex.Message;
+            return false;
         }
     }
 

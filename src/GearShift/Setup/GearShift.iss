@@ -39,8 +39,16 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 Name: "quicklaunchicon"; Description: "{cm:CreateQuickLaunchIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
+[InstallDelete]
+; Una instalación anterior incluía por error el marcador de la publicación portátil.
+; Se retira antes de instalar el marcador explícito del paquete instalado.
+Type: files; Name: "{app}\.portable"
+
 [Files]
-Source: "..\..\..\publish\win-x64\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
+; La publicación del instalador y la publicación portátil deben mantenerse separadas.
+; «.portable» solo se añade a la entrega portátil, nunca a esta carpeta.
+Source: "..\..\..\publish\win-x64\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs; Excludes: "\.portable,\.installed"
+Source: "GearShift.installed"; DestDir: "{app}"; DestName: ".installed"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"

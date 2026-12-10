@@ -15,9 +15,9 @@
         </Border.Effect>
         <StackPanel>
             <TextBlock Text="Atajos de teclado" FontFamily="{StaticResource DisplayFont}"
-                       FontSize="19" FontWeight="SemiBold"/>
+                       FontSize="21" FontWeight="SemiBold"/>
             <TextBlock Text="Todo se puede manejar sin ratón." Style="{StaticResource MutedText}"
-                       FontSize="12" Margin="0,4,0,14"/>
+                       FontSize="12.5" Margin="0,5,0,14"/>
 
             <ItemsControl ItemsSource="{x:Static models:Shortcuts.All}">
                 <ItemsControl.ItemTemplate>
@@ -30,9 +30,9 @@
                             <Border Background="{DynamicResource Surface2Brush}" CornerRadius="7"
                                     Padding="9,4" HorizontalAlignment="Left">
                                 <TextBlock Text="{Binding Keys}" FontFamily="{StaticResource MonoFont}"
-                                           FontSize="12" FontWeight="SemiBold"/>
+                                           FontSize="12.5" FontWeight="SemiBold"/>
                             </Border>
-                            <TextBlock Grid.Column="1" Text="{Binding Action}" FontSize="12"
+                            <TextBlock Grid.Column="1" Text="{Binding Action}" FontSize="13"
                                        Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"
                                        Margin="10,0,0,0" TextWrapping="Wrap"/>
                         </Grid>
@@ -42,8 +42,8 @@
 
             <Border Height="1" Background="{DynamicResource HairlineBrush}" Margin="0,16,0,12"/>
 
-            <TextBlock Text="Sobre GearShift" FontSize="13" FontWeight="SemiBold"/>
-            <TextBlock x:Name="AboutText" Style="{StaticResource MutedText}" FontSize="12" Margin="0,5,0,0"/>
+            <TextBlock Text="Sobre GearShift" FontSize="14" FontWeight="SemiBold"/>
+            <TextBlock x:Name="AboutText" Style="{StaticResource MutedText}" FontSize="12.5" Margin="0,5,0,0"/>
 
             <Button Content="Cerrar" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Right"
                     Margin="0,18,0,0" Click="Close_Click" IsDefault="True" IsCancel="True"

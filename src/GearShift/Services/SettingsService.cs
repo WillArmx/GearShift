@@ -345,17 +345,21 @@ public sealed class SettingsService
         // La curva V/F se conserva entre sesiones: el motor la reaplica al iniciar Windows.
         // La interfaz sigue sin leerla hasta que el usuario abre el editor o la activa.
         settings.GpuVfControlPoints = GpuVfCurveMath.Normalize(settings.GpuVfControlPoints);
+        settings.GpuVfPointCount = Math.Clamp(settings.GpuVfPointCount, 2, GpuVfCurveMath.MaxControlPoints);
         settings.GpuVfFrequencyOffsetMhz = Math.Clamp(settings.GpuVfFrequencyOffsetMhz, -300, 300);
         settings.GpuVfTargets ??= new Dictionary<int, int>();
         foreach (var key in settings.GpuVfTargets.Keys.ToArray())
         {
-            if (key is < 0 or >= 128) settings.GpuVfTargets.Remove(key);
-            else settings.GpuVfTargets[key] = Math.Clamp(settings.GpuVfTargets[key], 400, 3000);
+            if (key is < 0 or >= 255) settings.GpuVfTargets.Remove(key);
+            else settings.GpuVfTargets[key] = Math.Clamp(
+                settings.GpuVfTargets[key],
+                GpuVfCurveMath.AbsoluteMinFrequencyMhz,
+                GpuVfCurveMath.AbsoluteMaxFrequencyMhz);
         }
         settings.GpuVfDeltas ??= new Dictionary<int, int>();
         foreach (var key in settings.GpuVfDeltas.Keys.ToArray())
         {
-            if (key is < 0 or >= 128) settings.GpuVfDeltas.Remove(key);
+            if (key is < 0 or >= 255) settings.GpuVfDeltas.Remove(key);
             else settings.GpuVfDeltas[key] = Math.Clamp(settings.GpuVfDeltas[key], -1_000_000, 1_000_000);
         }
         // El interruptor es la fuente de verdad. Con Auto, la UI ya restauró la curva.

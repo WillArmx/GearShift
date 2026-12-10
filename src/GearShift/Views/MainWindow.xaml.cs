@@ -52,6 +52,12 @@ public partial class MainWindow : Window
         if (startEngine) _ = _vm.StartEngineAsync();
     }
 
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        WindowIntegration.AttachMaximizedBoundsFix(this);
+    }
+
     // ---------- Ubicación de la ventana ----------
 
     private void RestorePlacement()
@@ -143,6 +149,7 @@ public partial class MainWindow : Window
                 7 => new SettingsView(),
                 8 => new RevertView(),
                 9 => new LogView(),
+                10 => new StartupView(),
                 _ => new HomeView()
             };
             page.DataContext = _vm;
@@ -184,6 +191,9 @@ public partial class MainWindow : Window
             case 5:
                 await _vm.RefreshGpuAsync();
                 break;
+            case 10:
+                await _vm.RefreshStartupAsync();
+                break;
         }
     }
 
@@ -212,6 +222,7 @@ public partial class MainWindow : Window
             7 => ("Ajustes", "Apariencia, motor y preferencias."),
             8 => ("Revertir", "Cambios con restauración disponible."),
             9 => ("Registro", "Historial de esta sesión."),
+            10 => ("Arranque", "Programas que se abren al iniciar sesión, con reversión."),
             _ => (WindowTitle, "Rendimiento y control de Windows.")
         };
 

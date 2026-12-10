@@ -61,6 +61,17 @@ public sealed class MemoryService
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool CloseHandle(IntPtr handle);
 
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+
+    // Solo se vacían procesos que ocupen una cantidad apreciable de memoria. Vaciar el
+    // working set de todos los procesos provoca recargas de página y tirones en el juego o
+    // en la app que el usuario está usando; por debajo de este umbral no compensa.
+    private const long TrimMinimumWorkingSetMb = 96;
+
     private const int SystemMemoryListInformation = 0x50;
     private const int MemoryPurgeStandbyList = 4;
     private const uint TokenAdjustPrivileges = 0x0020;
@@ -95,6 +106,9 @@ public sealed class MemoryService
         var previousThreadPriority = cleanerThread.Priority;
         try { cleanerThread.Priority = ThreadPriority.BelowNormal; } catch { }
 
+        var foregroundId = GetForegroundProcessId();
+        var selfId = Environment.ProcessId;
+
         try
         {
             if (!protection.DetectionFailed)
@@ -103,8 +117,11 @@ public sealed class MemoryService
                 {
                     try
                     {
+                        if (process.Id == selfId || process.Id == foregroundId) continue;
                         if (!ProcessProtection.CanTrimProcess(
                             process.Id, process.ProcessName, protection.ProtectedProcessIds)) continue;
+
+                        if (process.WorkingSet64 < TrimMinimumWorkingSetMb * 1024 * 1024) continue;
 
                         if (EmptyWorkingSet(process.Handle))
                             trimmed++;
@@ -166,6 +183,18 @@ public sealed class MemoryService
         var purged = PurgeStandbyList();
         var after = GetStatus();
         return (after, Math.Max(0, after.AvailableMb - before.AvailableMb), purged, false, false);
+    }
+
+    private static int GetForegroundProcessId()
+    {
+        try
+        {
+            var window = GetForegroundWindow();
+            if (window == IntPtr.Zero) return -1;
+            GetWindowThreadProcessId(window, out var pid);
+            return (int)pid;
+        }
+        catch { return -1; }
     }
 
     private static bool PurgeStandbyList()

@@ -11,7 +11,7 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock Text="PANEL GENERAL" Style="{StaticResource PageEyebrow}" Margin="0,0,0,6"/>
-                    <TextBlock Text="Estado del equipo" Style="{StaticResource PageTitle}" FontSize="26"/>
+                    <TextBlock Text="Estado del equipo" Style="{StaticResource PageTitle}" FontSize="30"/>
                     <TextBlock Text="Supervisa los recursos y entra directamente en la tarea que necesitas."
                                Style="{StaticResource PageSubtitle}" Margin="0,6,0,0"/>
                 </StackPanel>
@@ -21,7 +21,9 @@
                 </WrapPanel>
             </Grid>
 
-            <!-- One instrument strip, rather than four disconnected dashboard cards. -->
+            <!-- One instrument strip, rather than four disconnected dashboard cards. El Grid la
+                 limita al ancho visible: las cuatro columnas se reparten y no desbordan. -->
+            <Grid>
             <Border Style="{StaticResource Card}" Padding="0">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -36,14 +38,14 @@
                     <StackPanel Grid.Column="0" Margin="16,14">
                         <TextBlock Text="CPU DEL SISTEMA" Style="{StaticResource MetricLabel}"/>
                         <TextBlock Text="{Binding SystemCpuText}" Style="{StaticResource DataValue}" Margin="0,6,0,0"/>
-                        <TextBlock Text="Carga actual del procesador" Style="{StaticResource MutedText}" FontSize="11" Margin="0,4,0,0"/>
+                        <TextBlock Text="Carga actual del procesador" Style="{StaticResource MutedText}" FontSize="12" Margin="0,4,0,0"/>
                     </StackPanel>
                     <Border Grid.Column="1" Background="{DynamicResource HairlineBrush}" Margin="0,14"/>
                     <StackPanel Grid.Column="2" Margin="16,14">
                         <TextBlock Text="MEMORIA EN USO" Style="{StaticResource MetricLabel}"/>
                         <TextBlock Text="{Binding MemoryUsedPercent, StringFormat={}{0:0.#}%}" Style="{StaticResource DataValue}" Margin="0,6,0,0"/>
                         <ProgressBar Value="{Binding MemoryUsedPercent, Mode=OneWay}" Maximum="100" Height="4" Margin="0,8,0,5"/>
-                        <TextBlock Text="{Binding MemorySummary}" Style="{StaticResource MutedText}" FontSize="10.5"
+                        <TextBlock Text="{Binding MemoryCompactText}" Style="{StaticResource MutedText}" FontSize="11.5"
                                    TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
                     </StackPanel>
                     <Border Grid.Column="3" Background="{DynamicResource HairlineBrush}" Margin="0,14"/>
@@ -51,12 +53,13 @@
                         <TextBlock Text="CONFIGURACIÓN" Style="{StaticResource MetricLabel}"/>
                         <TextBlock Text="{Binding TweakSummaryShort}" FontSize="15" FontWeight="SemiBold" Margin="0,9,0,0"
                                    TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
-                        <TextBlock Text="Estado verificado en este equipo" Style="{StaticResource MutedText}" FontSize="11" Margin="0,6,0,0"/>
+                        <TextBlock Text="Estado verificado en este equipo" Style="{StaticResource MutedText}" FontSize="12" Margin="0,6,0,0"/>
                     </StackPanel>
                     <Border Grid.Column="5" Background="{DynamicResource HairlineBrush}" Margin="0,14"/>
                     <StackPanel Grid.Column="6" Margin="16,14">
                         <TextBlock Text="AUTOMATIZACIÓN" Style="{StaticResource MetricLabel}"/>
-                        <StackPanel Orientation="Horizontal" Margin="0,9,0,0">
+                        <Grid Margin="0,9,0,0">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                             <Ellipse Width="7" Height="7" VerticalAlignment="Center">
                                 <Ellipse.Style>
                                     <Style TargetType="Ellipse">
@@ -69,13 +72,15 @@
                                     </Style>
                                 </Ellipse.Style>
                             </Ellipse>
-                            <TextBlock Text="{Binding EngineStatusText}" FontSize="13" FontWeight="SemiBold"
-                                       Margin="7,0,0,0" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
-                        </StackPanel>
-                        <TextBlock Text="Motor independiente en segundo plano" Style="{StaticResource MutedText}" FontSize="11" Margin="0,6,0,0"/>
+                            <TextBlock Grid.Column="1" Text="{Binding EngineStatusText}" FontSize="14" FontWeight="SemiBold"
+                                       Margin="7,0,0,0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"/>
+                        </Grid>
+                        <TextBlock Text="En segundo plano" Style="{StaticResource MutedText}" FontSize="12" Margin="0,6,0,0"
+                                   TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
                     </StackPanel>
                 </Grid>
             </Border>
+            </Grid>
 
             <Grid Margin="0,16,0,0">
                 <Grid.ColumnDefinitions>
@@ -87,7 +92,7 @@
                     <StackPanel>
                         <TextBlock Text="Herramientas principales" Style="{StaticResource SectionTitle}"/>
                         <TextBlock Text="Una entrada clara para cada flujo de trabajo." Style="{StaticResource MutedText}"
-                                   FontSize="12" Margin="0,4,0,10"/>
+                                   FontSize="12.5" Margin="0,5,0,10"/>
 
                         <Button Style="{StaticResource ActionRowButton}" Click="GoTweaks_Click">
                             <Grid>
@@ -97,8 +102,8 @@
                                           Stroke="{DynamicResource AccentTextBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"/>
                                 </Border>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="9,0,10,0">
-                                    <TextBlock Text="Optimizar Windows" FontSize="13" FontWeight="SemiBold"/>
-                                    <TextBlock Text="Privacidad, rendimiento, red y gaming." Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,2,0,0"/>
+                                    <TextBlock Text="Optimizar Windows" FontSize="14" FontWeight="SemiBold"/>
+                                    <TextBlock Text="Privacidad, rendimiento, red y gaming." Style="{StaticResource MutedText}" FontSize="12.5" Margin="0,3,0,0"/>
                                 </StackPanel>
                                 <TextBlock Grid.Column="2" Text="›" FontSize="20" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
                             </Grid>
@@ -112,8 +117,8 @@
                                           Stroke="{DynamicResource MutedBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"/>
                                 </Border>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="9,0,10,0">
-                                    <TextBlock Text="Revisar aplicaciones" FontSize="13" FontWeight="SemiBold"/>
-                                    <TextBlock Text="Selecciona componentes opcionales antes de desinstalar." Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,2,0,0"/>
+                                    <TextBlock Text="Revisar aplicaciones" FontSize="14" FontWeight="SemiBold"/>
+                                    <TextBlock Text="Selecciona componentes opcionales antes de desinstalar." Style="{StaticResource MutedText}" FontSize="12.5" Margin="0,3,0,0"/>
                                 </StackPanel>
                                 <TextBlock Grid.Column="2" Text="›" FontSize="20" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
                             </Grid>
@@ -127,8 +132,8 @@
                                           Stroke="{DynamicResource MutedBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"/>
                                 </Border>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="9,0,10,0">
-                                    <TextBlock Text="Revertir cambios" FontSize="13" FontWeight="SemiBold"/>
-                                    <TextBlock Text="Restaura únicamente los cambios con respaldo." Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,2,0,0"/>
+                                    <TextBlock Text="Revertir cambios" FontSize="14" FontWeight="SemiBold"/>
+                                    <TextBlock Text="Restaura únicamente los cambios con respaldo." Style="{StaticResource MutedText}" FontSize="12.5" Margin="0,3,0,0"/>
                                 </StackPanel>
                                 <TextBlock Grid.Column="2" Text="›" FontSize="20" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
                             </Grid>
@@ -142,8 +147,8 @@
                                           Stroke="{DynamicResource MutedBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"/>
                                 </Border>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="9,0,10,0">
-                                    <TextBlock Text="Registro de actividad" FontSize="13" FontWeight="SemiBold"/>
-                                    <TextBlock Text="Consulta las acciones y avisos de esta sesión." Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,2,0,0"/>
+                                    <TextBlock Text="Registro de actividad" FontSize="14" FontWeight="SemiBold"/>
+                                    <TextBlock Text="Consulta las acciones y avisos de esta sesión." Style="{StaticResource MutedText}" FontSize="12.5" Margin="0,3,0,0"/>
                                 </StackPanel>
                                 <TextBlock Grid.Column="2" Text="›" FontSize="20" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
                             </Grid>
@@ -156,18 +161,23 @@
                         <StackPanel>
                             <TextBlock Text="Mantenimiento" Style="{StaticResource SectionTitle}"/>
                             <TextBlock Text="Protege el equipo antes de aplicar cambios importantes."
-                                       Style="{StaticResource MutedText}" FontSize="12" Margin="0,4,0,12"/>
+                                       Style="{StaticResource MutedText}" FontSize="12.5" Margin="0,5,0,12"/>
                             <WrapPanel>
                                 <Button Content="Crear punto de restauración" Click="QuickRestore_Click" Style="{StaticResource ToolbarButton}" Margin="0,0,7,7"/>
                                 <Button Content="Limpiar temporales" Click="QuickCleanup_Click" Style="{StaticResource ToolbarButton}" Margin="0,0,0,7"/>
                             </WrapPanel>
                             <Border Height="1" Background="{DynamicResource HairlineBrush}" Margin="0,9,0,10"/>
+                            <Button Content="Deshacer todo" Click="UndoAll_Click" Style="{StaticResource DangerButton}"
+                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="0,7"/>
+                            <TextBlock Text="Revierte los ajustes con respaldo, la GPU y el inicio, y detiene el motor."
+                                       Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                            <Border Height="1" Background="{DynamicResource HairlineBrush}" Margin="0,10,0,10"/>
                             <Grid>
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                <TextBlock Text="Última limpieza" Style="{StaticResource MutedText}" FontSize="11.5"/>
-                                <TextBlock Grid.Column="1" Text="{Binding LastCleanText}" FontSize="11.5" FontWeight="Medium"/>
+                                <TextBlock Text="Última limpieza" Style="{StaticResource MutedText}" FontSize="12.5"/>
+                                <TextBlock Grid.Column="1" Text="{Binding LastCleanText}" FontSize="12.5" FontWeight="Medium"/>
                             </Grid>
-                            <TextBlock Text="{Binding StatusText}" Style="{StaticResource MutedText}" FontSize="11" Margin="0,7,0,0"
+                            <TextBlock Text="{Binding StatusText}" Style="{StaticResource MutedText}" FontSize="12" Margin="0,7,0,0"
                                        TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
                         </StackPanel>
                     </Border>
@@ -177,31 +187,36 @@
                             <Grid>
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                 <TextBlock Text="Este equipo" Style="{StaticResource SectionTitle}"/>
-                                <TextBlock Grid.Column="1" Text="{Binding System.DeviceType}" Style="{StaticResource MutedText}" FontSize="11" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="1" Text="{Binding System.DeviceType}" Style="{StaticResource MutedText}" FontSize="12" VerticalAlignment="Center"/>
                             </Grid>
-                            <TextBlock Text="{Binding System.ProductName}" FontSize="13" FontWeight="SemiBold" Margin="0,5,0,0"/>
+                            <TextBlock Text="{Binding System.ProductName}" FontSize="14" FontWeight="SemiBold" Margin="0,6,0,0"/>
                             <Border Height="1" Background="{DynamicResource HairlineBrush}" Margin="0,12,0,10"/>
                             <Grid Margin="0,0,0,9">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="76"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                <TextBlock Text="Sistema" Style="{StaticResource MutedText}" FontSize="11.5"/>
-                                <TextBlock Grid.Column="1" Style="{StaticResource MutedText}" FontSize="11.5" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis">
+                                <TextBlock Text="Sistema" Style="{StaticResource MutedText}" FontSize="12.5"/>
+                                <TextBlock Grid.Column="1" Style="{StaticResource MutedText}" FontSize="12.5" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis">
                                     <Run Text="{Binding System.DisplayVersion}"/><Run Text="  ·  build "/><Run Text="{Binding System.Build}"/>
                                 </TextBlock>
                             </Grid>
                             <Grid Margin="0,0,0,9">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="76"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                <TextBlock Text="Procesador" Style="{StaticResource MutedText}" FontSize="11.5"/>
-                                <TextBlock Grid.Column="1" Text="{Binding System.Cpu}" FontSize="11.5" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="Soporte" Style="{StaticResource MutedText}" FontSize="12.5"/>
+                                <TextBlock Grid.Column="1" Text="{Binding System.SupportNote}" FontSize="12.5"/>
                             </Grid>
                             <Grid Margin="0,0,0,9">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="76"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                <TextBlock Text="Gráficos" Style="{StaticResource MutedText}" FontSize="11.5"/>
-                                <TextBlock Grid.Column="1" Text="{Binding System.Gpu}" FontSize="11.5" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="Procesador" Style="{StaticResource MutedText}" FontSize="12.5"/>
+                                <TextBlock Grid.Column="1" Text="{Binding System.Cpu}" FontSize="12.5" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                            </Grid>
+                            <Grid Margin="0,0,0,9">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="76"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="Gráficos" Style="{StaticResource MutedText}" FontSize="12.5"/>
+                                <TextBlock Grid.Column="1" Text="{Binding System.Gpu}" FontSize="12.5" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
                             </Grid>
                             <Grid>
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="76"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                <TextBlock Text="Red" Style="{StaticResource MutedText}" FontSize="11.5"/>
-                                <TextBlock Grid.Column="1" Text="{Binding NetworkSummary}" FontSize="11.5" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="Red" Style="{StaticResource MutedText}" FontSize="12.5"/>
+                                <TextBlock Grid.Column="1" Text="{Binding NetworkSummary}" FontSize="12.5" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
                             </Grid>
                         </StackPanel>
                     </Border>
@@ -211,13 +226,13 @@
                 <StackPanel>
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                        <StackPanel><TextBlock Text="Actividad reciente" Style="{StaticResource SectionTitle}"/><TextBlock Text="{Binding LogSummary}" Style="{StaticResource MutedText}" FontSize="11" Margin="0,3,0,0"/></StackPanel>
+                        <StackPanel><TextBlock Text="Actividad reciente" Style="{StaticResource SectionTitle}"/><TextBlock Text="{Binding LogSummary}" Style="{StaticResource MutedText}" FontSize="12" Margin="0,3,0,0"/></StackPanel>
                         <Button Grid.Column="1" Content="Abrir registro" Click="GoLog_Click" Style="{StaticResource ToolbarButton}" VerticalAlignment="Center"/>
                     </Grid>
                     <Border Height="1" Background="{DynamicResource HairlineBrush}" Margin="0,11,0,5"/>
                     <ScrollViewer MaxHeight="150" VerticalScrollBarVisibility="Auto">
                         <ItemsControl ItemsSource="{Binding LogEntries}">
-                            <ItemsControl.ItemTemplate><DataTemplate><Grid Margin="0,5"><Grid.ColumnDefinitions><ColumnDefinition Width="62"/><ColumnDefinition Width="48"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="{Binding TimeText}" FontFamily="{StaticResource MonoFont}" FontSize="10.5" Foreground="{DynamicResource MutedBrush}"/><TextBlock Grid.Column="1" Text="{Binding LevelText}" FontSize="10" Foreground="{DynamicResource MutedBrush}"/><TextBlock Grid.Column="2" Text="{Binding Message}" FontSize="11.5" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/></Grid></DataTemplate></ItemsControl.ItemTemplate>
+                            <ItemsControl.ItemTemplate><DataTemplate><Grid Margin="0,5"><Grid.ColumnDefinitions><ColumnDefinition Width="62"/><ColumnDefinition Width="48"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="{Binding TimeText}" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{DynamicResource MutedBrush}"/><TextBlock Grid.Column="1" Text="{Binding LevelText}" FontSize="11" Foreground="{DynamicResource MutedBrush}"/><TextBlock Grid.Column="2" Text="{Binding Message}" FontSize="12.5" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/></Grid></DataTemplate></ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </ScrollViewer>
                     <TextBlock Text="Las acciones que ejecutes aparecerán aquí." FontSize="11.5" Margin="0,8,0,0">

@@ -31,7 +31,7 @@ public static class TweakCatalog
             (RegistryHive.CurrentUser, "64", @"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager", "SubscribedContent-338389Enabled", 0, RegistryValueKind.DWord, 1),
             (RegistryHive.CurrentUser, "64", @"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager", "SubscribedContent-338393Enabled", 0, RegistryValueKind.DWord, 1),
             (RegistryHive.CurrentUser, "64", @"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager", "SoftLandingEnabled", 0, RegistryValueKind.DWord, 1)),
-        RegToggle("privacy.start_suggestions", "Desactivar recomendaciones en Inicio (Win11)", "Reduce elementos recomendados en el menú Inicio de Windows 11.", TweakCategory.Privacidad, RiskLevel.Seguro, false, WindowsTarget.Windows11Only,
+        RegToggle("privacy.start_suggestions", "Desactivar recomendaciones en Inicio (Win11)", "Reduce elementos recomendados en el menú Inicio de Windows 11. Requiere 22H2 o posterior.", TweakCategory.Privacidad, RiskLevel.Seguro, false, 22621,
             (RegistryHive.CurrentUser, "64", @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "Start_IrisRecommendations", 0, RegistryValueKind.DWord, 1),
             (RegistryHive.LocalMachine, "64", @"SOFTWARE\Policies\Microsoft\Windows\Explorer", "HideRecommendedSection", 1, RegistryValueKind.DWord, 0)),
         RegToggle("privacy.search_highlights", "Desactivar aspectos destacados de búsqueda", "Desactiva contenido destacado/dinámico en el cuadro de búsqueda.", TweakCategory.Privacidad, RiskLevel.Seguro, false,
@@ -40,9 +40,7 @@ public static class TweakCatalog
             (RegistryHive.CurrentUser, "64", @"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager", "RotatingLockScreenOverlayEnabled", 0, RegistryValueKind.DWord, 1),
             (RegistryHive.CurrentUser, "64", @"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager", "SubscribedContent-338387Enabled", 0, RegistryValueKind.DWord, 1)),
         DeliveryOptimizationTweak(),
-        RegToggle("privacy.location", "Desactivar ubicación del dispositivo", "Deshabilita el permiso de ubicación a nivel de sistema (reversible). Puede afectar apps que dependan de ubicación.", TweakCategory.Privacidad, RiskLevel.Moderado, false,
-            (RegistryHive.LocalMachine, "64", @"SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location", "Value", "Deny", RegistryValueKind.String, "Allow")),
-        RegToggle("privacy.windows_ai", "Desactivar Copilot y Click to Do (Win11)", "Desactiva Copilot y las acciones de Click to Do mediante directiva. No afecta a otras funciones de Windows.", TweakCategory.Privacidad, RiskLevel.Seguro, false, WindowsTarget.Windows11Only,
+        RegToggle("privacy.windows_ai", "Desactivar Copilot y Click to Do (Win11)", "Desactiva Copilot y las acciones de Click to Do mediante directiva. No afecta a otras funciones de Windows. Requiere 23H2 o posterior.", TweakCategory.Privacidad, RiskLevel.Seguro, false, 22631,
             (RegistryHive.LocalMachine, "64", @"SOFTWARE\Policies\Microsoft\Windows\WindowsCopilot", "TurnOffWindowsCopilot", 1, RegistryValueKind.DWord, null),
             (RegistryHive.LocalMachine, "64", @"SOFTWARE\Policies\Microsoft\Windows\WindowsAI", "DisableClickToDo", 1, RegistryValueKind.DWord, null)),
 
@@ -91,9 +89,9 @@ public static class TweakCatalog
             (RegistryHive.CurrentUser, "64", @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "HideFileExt", 0, RegistryValueKind.DWord, 1)),
         RegToggle("ui.show_hidden", "Mostrar archivos ocultos", "Muestra archivos y carpetas ocultos en el Explorador.", TweakCategory.Apariencia, RiskLevel.Seguro, false,
             (RegistryHive.CurrentUser, "64", @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "Hidden", 1, RegistryValueKind.DWord, 2)),
-        RegToggle("ui.classic_context_menu", "Menú contextual clásico (Windows 11)", "Restaura el menú clásico de clic derecho en Windows 11. No aplica en Windows 10.", TweakCategory.Apariencia, RiskLevel.Seguro, false, WindowsTarget.Windows11Only,
+        RegToggle("ui.classic_context_menu", "Menú contextual clásico (Windows 11)", "Restaura el menú clásico de clic derecho en Windows 11. No aplica en Windows 10.", TweakCategory.Apariencia, RiskLevel.Seguro, false, 22000,
             (RegistryHive.CurrentUser, "64", @"Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32", "", "__DEFAULT__", RegistryValueKind.String, null)),
-        RegToggle("ui.end_task_taskbar", "Habilitar 'Finalizar tarea' en la barra de tareas (Win11)", "Añade la opción Finalizar tarea al menú contextual de apps en la barra de tareas.", TweakCategory.Apariencia, RiskLevel.Seguro, false, WindowsTarget.Windows11Only,
+        RegToggle("ui.end_task_taskbar", "Habilitar 'Finalizar tarea' en la barra de tareas (Win11)", "Añade la opción Finalizar tarea al menú contextual de apps en la barra de tareas. Requiere 22H2 o posterior.", TweakCategory.Apariencia, RiskLevel.Seguro, false, 22621,
             (RegistryHive.CurrentUser, "64", @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\TaskbarDeveloperSettings", "TaskbarEndTask", 1, RegistryValueKind.DWord, 0)),
         RegToggle("ui.disable_sticky_keys", "Desactivar acceso rápido de Teclas especiales (Sticky Keys)", "Evita la activación accidental de Sticky Keys al pulsar Shift repetidamente.", TweakCategory.Apariencia, RiskLevel.Seguro, true,
             (RegistryHive.CurrentUser, "64", @"Control Panel\Accessibility\StickyKeys", "Flags", "506", RegistryValueKind.String, "510")),
@@ -114,8 +112,8 @@ public static class TweakCatalog
         RemoveAppxTweak("debloat.getstarted", "Desinstalar Tips / Introducción", "Sugerencias y guía inicial.", "Microsoft.Getstarted"),
         RemoveAppxTweak("debloat.todos", "Desinstalar Microsoft To Do", "Tarea personal; reinstalable desde Store.", "Microsoft.Todos"),
         RemoveAppxTweak("debloat.powerautomate", "Desinstalar Power Automate", "Cliente preinstalado; la mayoría de usuarios no lo necesita.", "Microsoft.PowerAutomateDesktop"),
-        RemoveAppxTweak("debloat.devhome", "Desinstalar Dev Home (si existe)", "Herramienta para desarrolladores preinstalada en algunos equipos.", "Microsoft.Windows.DevHome"),
-        RemoveAppxTweak("debloat.copilot_consumer", "Desinstalar app Copilot (consumidor, si existe)", "Desinstala el paquete de app Copilot cuando está presente; no elimina componentes core del sistema.", "Microsoft.Copilot"),
+        RemoveAppxTweak("debloat.devhome", "Desinstalar Dev Home (si existe)", "Herramienta para desarrolladores preinstalada en algunos equipos. Requiere 23H2 o posterior.", "Microsoft.Windows.DevHome", RiskLevel.Seguro, 22631),
+        RemoveAppxTweak("debloat.copilot_consumer", "Desinstalar app Copilot (consumidor, si existe)", "Desinstala el paquete de app Copilot cuando está presente; no elimina componentes core del sistema. Requiere 22H2 o posterior.", "Microsoft.Copilot", RiskLevel.Seguro, 22621),
         RemoveAppxTweak("debloat.3dviewer", "Desinstalar Visor 3D", "App de visualización 3D preinstalada.", "Microsoft.Microsoft3DViewer"),
         RemoveAppxTweak("debloat.3dbuilder", "Desinstalar 3D Builder", "Editor de objetos 3D heredado; innecesario sin impresión 3D.", "Microsoft.3DBuilder"),
         RemoveAppxTweak("debloat.mixed_reality", "Desinstalar Portal de Realidad Mixta", "Portal de Mixed Reality; innecesario sin visor MR.", "Microsoft.MixedReality.Portal"),
@@ -144,16 +142,22 @@ public static class TweakCatalog
         RemoveAppxTweak("debloat.mail_calendar", "Desinstalar Correo y Calendario", "Cliente heredado; el Outlook nuevo lo sustituye. Exporta tus cuentas antes de eliminarlo.", "Microsoft.WindowsCommunicationsApps", RiskLevel.Moderado),
         RemoveAppxTweak("debloat.teams_new", "Desinstalar Microsoft Teams (nuevo)", "Cliente Teams instalado por el usuario o el sistema. No lo elimines si lo usas para trabajo o estudios.", "MSTeams", RiskLevel.Moderado),
         WidgetsRemovalTweak(),
-        // Nuevos tweaks de optimización y red
-        RegToggle("perf.large_system_cache_off", "Desactivar LargeSystemCache", "Mejor para gaming, evita caché de archivos grande.", TweakCategory.Rendimiento, RiskLevel.Seguro, true,
+        // Nuevos tweaks de optimación y red
+        // LargeSystemCache ya vale 0 en Windows de escritorio: el ajuste solo corrige equipos
+        // configurados como servidor de archivos y por eso no se marca en los perfiles.
+        RegToggle("perf.large_system_cache_off", "Forzar LargeSystemCache en 0", "Windows de escritorio ya usa caché de archivos normal; este ajuste revierte la caché grande que algunos ajustes de servidor activan. No cambia nada si el valor ya es 0.", TweakCategory.Rendimiento, RiskLevel.Seguro, false,
             (RegistryHive.LocalMachine, "64", @"SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management", "LargeSystemCache", 0, RegistryValueKind.DWord, 1)),
         RegToggle("privacy.allow_telemetry_1", "Limitar telemetría AllowTelemetry", "Reduce nivel de datos enviados a Microsoft.", TweakCategory.Privacidad, RiskLevel.Seguro, true,
             (RegistryHive.LocalMachine, "64", @"SOFTWARE\Policies\Microsoft\Windows\DataCollection", "AllowTelemetry", 1, RegistryValueKind.DWord, null)),
         XboxAppsTweak(),
         XboxServicesTweak(),
         OneDriveRemovalTweak(),
-        RemoveAppxTweak("debloat.teams_consumer", "Desinstalar Teams consumidor", "Elimina bloat de Teams en inicio.", "MicrosoftTeams"),
-        RegToggle("system.storage_sense_aggressive", "Activar Storage Sense agresivo", "Limpieza automática de temporales sin impacto.", TweakCategory.Sistema, RiskLevel.Seguro, true,
+        RemoveAppxTweak("debloat.teams_consumer", "Desinstalar Teams consumidor", "Elimina el cliente Teams preinstalado en Inicio. No afecta a Teams de escritorio ni a Teams del trabajo.", "MicrosoftTeams"),
+        RemoveAppxTweak("debloat.microsoft_family", "Desinstalar Microsoft Family", "App de control parental preinstalada. Si usas límites de tiempo o filtros familiares, no la elimines.", "MicrosoftCorporationII.MicrosoftFamily"),
+        // Storage Sense usa la programación y las categorías que ya tenga el usuario; aquí solo
+        // se enciende. No borra Descargas ni la Papelera salvo que el usuario lo haya marcado.
+        // El identificador se conserva por compatibilidad con los respaldos ya creados.
+        RegToggle("system.storage_sense_aggressive", "Activar Storage Sense (limpieza automática)", "Enciende la limpieza automática de Windows con la programación actual del equipo. No activa el borrado de Descargas ni de la Papelera.", TweakCategory.Sistema, RiskLevel.Seguro, true,
             (RegistryHive.CurrentUser, "64", @"SOFTWARE\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy", "01", 1, RegistryValueKind.DWord, 0)),
         RegToggle("perf.disable_memory_compression", "Desactivar compresión de memoria", "Reduce uso de CPU en sistemas con RAM suficiente.", TweakCategory.Rendimiento, RiskLevel.Moderado, false,
             (RegistryHive.LocalMachine, "64", @"SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management", "DisableMemoryCompression", 1, RegistryValueKind.DWord, 0)),
@@ -163,12 +167,33 @@ public static class TweakCatalog
             (RegistryHive.LocalMachine, "64", @"SOFTWARE\Policies\Google\Chrome", "BackgroundModeEnabled", 0, RegistryValueKind.DWord, null)),
         MemoryIntegrityTweak(),
         SearchIndexingTweak(),
+
+        // ===================== Privacidad, sistema y gaming (ampliación) =====================
+        RegToggle("privacy.recall", "Desactivar Recuerdos (Recall) de Windows", "Impide que Windows guarde capturas periódicas de la pantalla para Recall. No afecta a Copilot, al historial del portapapeles ni a la búsqueda. Requiere 24H2 o posterior.", TweakCategory.Privacidad, RiskLevel.Seguro, true, 26100,
+            (RegistryHive.LocalMachine, "64", @"SOFTWARE\Policies\Microsoft\Windows\WindowsAI", "DisableAIDataAnalysis", 1, RegistryValueKind.DWord, null)),
+        RegToggle("privacy.oobe", "Omitir pantallas de privacidad en cuentas nuevas", "Evita las pantallas de configuración de privacidad al crear una cuenta local o al pasar por la experiencia inicial de este equipo.", TweakCategory.Privacidad, RiskLevel.Seguro, false,
+            (RegistryHive.LocalMachine, "64", @"SOFTWARE\Policies\Microsoft\Windows\OOBE", "DisablePrivacyExperience", 1, RegistryValueKind.DWord, null)),
+        RegToggle("system.driver_updates_manual", "Instalar controladores solo a mano (Windows Update)", "Evita que Windows Update sustituya los controladores de GPU, audio y red. Los controladores se instalan desde el fabricante o desde el Administrador de dispositivos.", TweakCategory.Sistema, RiskLevel.Moderado, false,
+            (RegistryHive.LocalMachine, "64", @"SOFTWARE\Microsoft\Windows\CurrentVersion\DriverSearching", "SearchOrderConfig", 0, RegistryValueKind.DWord, null)),
+        RegToggle("system.ntfs_last_access_off", "Desactivar registro de último acceso (NTFS)", "Evita una escritura por cada lectura de archivo. Windows 11 ya lo trae desactivado; el ajuste corrige equipos con el valor heredado activado.", TweakCategory.Sistema, RiskLevel.Seguro, false,
+            (RegistryHive.LocalMachine, "64", @"SYSTEM\CurrentControlSet\Control\FileSystem", "NtfsDisableLastAccessUpdate", unchecked((int)0x80000003), RegistryValueKind.DWord, 0)),
+        RegToggle("gaming.fse_off", "Desactivar optimizaciones de pantalla completa (FSE)", "Fuerza el modo exclusivo real en juegos que lo soportan. Puede reducir latencia y tirones, pero rompe la superposición de algunos juegos y capturas.", TweakCategory.Gaming, RiskLevel.Avanzado, false,
+            (RegistryHive.CurrentUser, "64", @"System\GameConfigStore", "GameDVR_FSEBehaviorMode", 2, RegistryValueKind.DWord, 0),
+            (RegistryHive.CurrentUser, "64", @"System\GameConfigStore", "GameDVR_HonorUserFSEBehaviorMode", 1, RegistryValueKind.DWord, 0),
+            (RegistryHive.CurrentUser, "64", @"System\GameConfigStore", "GameDVR_DXGIHonorFSEWindowsCompatible", 1, RegistryValueKind.DWord, 0)),
     };
 
     private static Tweak RegToggle(string id, string name, string desc, TweakCategory cat, RiskLevel risk, bool recommended, params (RegistryHive hive, string view, string subKey, string valueName, object onValue, RegistryValueKind kind, object? offValue)[] entries)
-        => RegToggle(id, name, desc, cat, risk, recommended, WindowsTarget.Windows10And11, entries);
+        => RegToggle(id, name, desc, cat, risk, recommended, WindowsTarget.Windows10And11, 0, entries);
 
     private static Tweak RegToggle(string id, string name, string desc, TweakCategory cat, RiskLevel risk, bool recommended, WindowsTarget target, params (RegistryHive hive, string view, string subKey, string valueName, object onValue, RegistryValueKind kind, object? offValue)[] entries)
+        => RegToggle(id, name, desc, cat, risk, recommended, target, 0, entries);
+
+    /// <summary>Ajuste de Windows 11 que solo aparece desde la build indicada.</summary>
+    private static Tweak RegToggle(string id, string name, string desc, TweakCategory cat, RiskLevel risk, bool recommended, int minBuild, params (RegistryHive hive, string view, string subKey, string valueName, object onValue, RegistryValueKind kind, object? offValue)[] entries)
+        => RegToggle(id, name, desc, cat, risk, recommended, WindowsTarget.Windows11Only, minBuild, entries);
+
+    private static Tweak RegToggle(string id, string name, string desc, TweakCategory cat, RiskLevel risk, bool recommended, WindowsTarget target, int minBuild, params (RegistryHive hive, string view, string subKey, string valueName, object onValue, RegistryValueKind kind, object? offValue)[] entries)
     {
         return new Tweak
         {
@@ -179,6 +204,7 @@ public static class TweakCatalog
             Risk = risk,
             Recommended = recommended,
             Target = target,
+            MinBuild = minBuild,
             Reversible = true,
             RequiredRestoreEntries = entries.Length,
             Apply = ctx =>
@@ -647,6 +673,7 @@ public static class TweakCatalog
         Risk = RiskLevel.Seguro,
         Recommended = false,
         Target = WindowsTarget.Windows11Only,
+        MinBuild = 22000,
         Notes = "Requiere reiniciar el juego. Auto HDR fuerza esta opción. Algunos juegos antiguos pueden comportarse peor; revierte el ajuste en ese caso.",
         Apply = ctx =>
         {
@@ -991,6 +1018,7 @@ public static class TweakCatalog
         Recommended = false,
         Reversible = false,
         Target = WindowsTarget.Windows11Only,
+        MinBuild = 22000,
         Notes = "Los paquetes se eliminan para todos los usuarios y no se restauran automáticamente. Windows Update o Microsoft Store podrían reinstalar componentes; las directivas mantienen el panel bloqueado. Puede afectar al panel de Widgets y a superficies web del shell que compartan el paquete.",
         Apply = ctx =>
         {
@@ -1415,7 +1443,8 @@ public static class TweakCatalog
         return bool.TryParse(result.stdout.Trim(), out var value) ? value : null;
     }
 
-    private static Tweak RemoveAppxTweak(string id, string name, string desc, string packageName, RiskLevel risk = RiskLevel.Seguro)
+    private static Tweak RemoveAppxTweak(string id, string name, string desc, string packageName,
+        RiskLevel risk = RiskLevel.Seguro, int minBuild = 0)
     {
         return new Tweak
         {
@@ -1426,6 +1455,7 @@ public static class TweakCatalog
             Risk = risk,
             Recommended = false,
             Reversible = false,
+            MinBuild = minBuild,
             Notes = "No se restaura automáticamente. Reinstala la app desde Microsoft Store si la necesitas.",
             Apply = ctx =>
             {

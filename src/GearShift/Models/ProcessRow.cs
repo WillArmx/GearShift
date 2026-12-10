@@ -9,6 +9,7 @@ public sealed class ProcessRow : INotifyPropertyChanged
     private double _memoryMb;
     private string _priority = "Normal";
     private bool _isSuspended;
+    private bool _hasRule;
 
     public int Id { get; init; }
     public string Name { get; init; } = "";
@@ -30,6 +31,18 @@ public sealed class ProcessRow : INotifyPropertyChanged
         }
     }
     public string StateText => IsSuspended ? "Suspendido" : "Activo";
+
+    /// <summary>Indica si hay una regla permanente guardada para este nombre de proceso.</summary>
+    public bool HasRule
+    {
+        get => _hasRule;
+        set
+        {
+            if (_hasRule == value) return;
+            _hasRule = value;
+            OnPropertyChanged();
+        }
+    }
 
     public event PropertyChangedEventHandler? PropertyChanged;
     private void OnPropertyChanged([CallerMemberName] string? name = null)

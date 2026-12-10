@@ -4,7 +4,7 @@ namespace GearShift.Models;
 
 public sealed record MemoryStatus(long TotalMb, long AvailableMb, long UsedMb, double UsedPercent)
 {
-    public static MemoryStatus Empty => new(0, 0, 0, 0);
+    public static MemoryStatus Empty { get; } = new(0, 0, 0, 0);
 }
 
 public sealed record CleanResult(int Items, long Bytes, string Details)

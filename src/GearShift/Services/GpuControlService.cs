@@ -33,6 +33,8 @@ public sealed class GpuControlService : IDisposable
     private const int ThermalThrottleC = 83;
     private const int ThermalEmergencyC = 90;
     private const int VoltageToleranceUv = 1000;
+    // Número máximo de escalones V/F que expone el controlador (índices 0..126).
+    private const int VfPointCount = 255;
 
     // Rangos del modo avanzado. El controlador sigue imponiendo sus propios límites y toda
     // escritura se verifica, pero la interfaz ya no se queda en los antiguos valores conservadores.
@@ -103,6 +105,9 @@ public sealed class GpuControlService : IDisposable
     public bool CurveSuspended => _curveSuspended;
     public bool IsFaulted => _faulted;
     public string FaultMessage => _faultMessage;
+
+    /// <summary>Detalle de la última lectura de la curva V/F para diagnóstico de compatibilidad.</summary>
+    public string VfCurveReadStatus { get; private set; } = "Sin lectura.";
 
     /// <summary>Indica si el adaptador seleccionado tiene una línea base válida para restaurar.</summary>
     public bool HasRestoreData()
@@ -380,15 +385,105 @@ public sealed class GpuControlService : IDisposable
         try
         {
             if (_gpu == IntPtr.Zero) return Array.Empty<GpuVfPoint>();
-            var status = NvApi.GetVfpCurve(_gpu, out var points, out _);
-            return status == NvApi.Ok ? points : Array.Empty<GpuVfPoint>();
+            var state = ReadVfState(out var error);
+            VfCurveReadStatus = error ?? $"{state.Points.Count} puntos válidos.";
+            return state.Points;
         }
         finally { Exit(); }
     }
 
+    /// <summary>Estado completo de la curva V/F en un momento dado.</summary>
+    private sealed class VfState
+    {
+        public List<GpuVfPoint> Points { get; init; } = new();
+        public List<int> ValidIndices { get; init; } = new();
+        public int[] OffsetsKhz { get; init; } = Array.Empty<int>();
+        public int[] BaseKhz { get; init; } = Array.Empty<int>();
+    }
+
     /// <summary>
-    /// Aplica frecuencias objetivo punto a punto en la curva V/F. Cada delta se comprueba
-    /// leyendo la curva de nuevo; si algún punto no coincide se restaura la tabla anterior.
+    /// Lee puntos, línea base y deltas actuales. Se usa la familia moderna de puntos V/F
+    /// (información, estado y control) y, si el controlador no la expone, se recurre a la
+    /// lectura clásica de la curva.
+    /// </summary>
+    private VfState ReadVfState(out string? error)
+    {
+        error = null;
+        var points = new List<GpuVfPoint>();
+        var validIndices = new List<int>();
+
+        var infoStatus = NvApi.GetVfInfo(_gpu, out validIndices, out _);
+        if (infoStatus == NvApi.Ok && validIndices.Count > 0)
+        {
+            var status = NvApi.GetVfStatus(_gpu, validIndices, out points);
+            if (status == NvApi.Ok && points.Count > 0) infoStatus = NvApi.Ok;
+            else
+            {
+                points.Clear();
+                infoStatus = status;
+            }
+        }
+
+        if (points.Count == 0)
+        {
+            // Método clásico: la tabla de 127 escalones que publica el controlador.
+            var legacyStatus = NvApi.GetVfpCurve(_gpu, out var legacy);
+            if (legacyStatus != NvApi.Ok || legacy.Count == 0)
+            {
+                error = infoStatus != NvApi.Ok
+                    ? $"NVAPI devolvió {infoStatus} ({NvApi.StatusText(infoStatus)})."
+                    : $"NVAPI devolvió {legacyStatus} ({NvApi.StatusText(legacyStatus)}).";
+                return new VfState();
+            }
+            points = legacy;
+            validIndices = legacy.Select(p => p.Index).ToList();
+        }
+
+        var offsets = new int[VfPointCount];
+        var controlStatus = NvApi.GetVfControl(_gpu, validIndices, out var readOffsets);
+        if (controlStatus == NvApi.Ok && readOffsets.Length >= VfPointCount)
+            offsets = readOffsets;
+
+        // La línea base es la curva de fábrica: la referencia sobre la que el controlador
+        // aplica los deltas. Se conserva la capturada en el respaldo porque el controlador
+        // puede ajustar (recortar) el valor solicitado y el cálculo "actual - delta" no
+        // siempre coincide con la fábrica real.
+        var baseKhz = new int[VfPointCount];
+        var storedBase = LoadBackup()?.VfBaseFrequencies;
+        foreach (var point in points)
+        {
+            var factory = 0;
+            if (storedBase is { Length: > 0 } && point.Index < storedBase.Length)
+                factory = storedBase[point.Index];
+            if (factory <= 0 && offsets[point.Index] == 0) factory = point.BaseFrequencyKhz;
+            if (factory <= 0) factory = point.TargetFrequencyMhz * 1000 - offsets[point.Index];
+            baseKhz[point.Index] = factory;
+        }
+
+        var result = new List<GpuVfPoint>(points.Count);
+        foreach (var point in points)
+        {
+            result.Add(new GpuVfPoint(point.Index, point.VoltageMv, baseKhz[point.Index] / 1000)
+            {
+                TargetFrequencyMhz = point.TargetFrequencyMhz,
+                BaseFrequencyKhz = baseKhz[point.Index],
+                BaseVoltageUv = point.BaseVoltageUv
+            });
+        }
+
+        return new VfState
+        {
+            Points = result,
+            ValidIndices = validIndices,
+            OffsetsKhz = offsets,
+            BaseKhz = baseKhz
+        };
+    }
+
+    /// <summary>
+    /// Aplica frecuencias objetivo punto a punto en la curva V/F. El resultado se comprueba
+    /// leyendo el control y la curva de nuevo; si algo no coincide se restaura el estado
+    /// anterior.
     /// </summary>
     public GpuControlResult SetVfCurveTargets(IReadOnlyDictionary<int, int> targetMhzByIndex)
     {
@@ -401,27 +496,30 @@ public sealed class GpuControlService : IDisposable
 
         try
         {
-            var status = NvApi.GetVfpCurve(_gpu, out var points, out var originalDeltas);
-            if (status != NvApi.Ok)
-                return GpuControlResult.Fail($"No se pudo leer la curva V/F ({NvApi.StatusText(status)}).");
+            var state = ReadVfState(out var error);
+            if (state.Points.Count == 0)
+                return GpuControlResult.Fail("No se pudo leer la curva V/F. " + (error ?? ""));
 
-            var desired = (int[])originalDeltas.Clone();
-            var changedPoints = 0;
+            var table = BuildVfTable(state);
+            var changed = 0;
+            var expected = new Dictionary<int, int>();
             foreach (var (index, targetMhz) in targetMhzByIndex)
             {
-                if (index < 0 || index >= desired.Length) continue;
-                var point = points.FirstOrDefault(p => p.Index == index);
+                if (index < 0 || index >= VfPointCount) continue;
+                var point = state.Points.FirstOrDefault(p => p.Index == index);
                 if (point is null) continue;
-                desired[index] = Math.Clamp((targetMhz - point.BaseFrequencyMhz) * 1000, -1_000_000, 1_000_000);
-                changedPoints++;
+                var deltaKhz = (targetMhz - state.BaseKhz[index] / 1000) * 1000;
+                table[index] = Math.Clamp(deltaKhz, -1_000_000, 1_000_000);
+                expected[index] = targetMhz;
+                changed++;
             }
 
-            if (changedPoints == 0)
+            if (changed == 0)
                 return GpuControlResult.Fail("Ningún punto de la curva coincide con la GPU detectada.");
 
-            if (!EnsureBackup(null, 0, originalDeltas))
+            if (!EnsureBackup(null, 0, state.OffsetsKhz, state.BaseKhz))
                 return GpuControlResult.Fail("No se pudo guardar o validar el respaldo V/F. No se aplicó ningún cambio.");
-            return WriteVfDeltas(desired, originalDeltas, changedPoints);
+            return ApplyVfOffsets(state, table, changed, null, expected);
         }
         finally { Exit(); }
     }
@@ -437,28 +535,29 @@ public sealed class GpuControlService : IDisposable
 
         try
         {
-            var status = NvApi.GetVfpCurve(_gpu, out _, out var originalDeltas);
-            if (status != NvApi.Ok)
-                return GpuControlResult.Fail($"No se pudo leer la curva V/F ({NvApi.StatusText(status)}).");
+            var state = ReadVfState(out var error);
+            if (state.Points.Count == 0)
+                return GpuControlResult.Fail("No se pudo leer la curva V/F. " + (error ?? ""));
 
-            var desired = (int[])originalDeltas.Clone();
-            var changedPoints = 0;
+            var table = BuildVfTable(state);
+            var changed = 0;
             foreach (var (index, delta) in deltasKhz)
             {
-                if (index < 0 || index >= desired.Length) continue;
-                desired[index] = Math.Clamp(delta, -1_000_000, 1_000_000);
-                changedPoints++;
+                if (index < 0 || index >= VfPointCount) continue;
+                if (state.Points.All(p => p.Index != index)) continue;
+                table[index] = Math.Clamp(delta, -1_000_000, 1_000_000);
+                changed++;
             }
-            if (changedPoints == 0) return GpuControlResult.Fail("La curva guardada no coincide con esta GPU.");
+            if (changed == 0) return GpuControlResult.Fail("La curva guardada no coincide con esta GPU.");
 
-            if (!EnsureBackup(null, 0, originalDeltas))
+            if (!EnsureBackup(null, 0, state.OffsetsKhz, state.BaseKhz))
                 return GpuControlResult.Fail("No se pudo guardar o validar el respaldo V/F. No se aplicó ningún cambio.");
-            return WriteVfDeltas(desired, originalDeltas, changedPoints);
+            return ApplyVfOffsets(state, table, changed);
         }
         finally { Exit(); }
     }
 
-    /// <summary>Devuelve la curva V/F a los deltas originales guardados en el backup.</summary>
+    /// <summary>Devuelve la curva V/F al estado anterior a los cambios de GearShift.</summary>
     public GpuControlResult RestoreVfCurve()
     {
         if (!Initialize()) return GpuControlResult.Fail(_faulted ? _faultMessage : _lastStatus);
@@ -468,46 +567,138 @@ public sealed class GpuControlService : IDisposable
 
         try
         {
-            var status = NvApi.GetVfpCurve(_gpu, out _, out var currentDeltas);
-            if (status != NvApi.Ok)
-                return GpuControlResult.Fail($"No se pudo leer la curva V/F ({NvApi.StatusText(status)}).");
+            var state = ReadVfState(out var error);
+            if (state.Points.Count == 0)
+                return GpuControlResult.Fail("No se pudo leer la curva V/F. " + (error ?? ""));
 
+            // Estado previo a la primera modificación de GearShift (deltas originales).
             var backup = LoadBackup();
-            var baseline = backup?.VfDeltas.Length > 0 ? backup.VfDeltas : null;
-            if (baseline is null || baseline.Length == 0)
-                return GpuControlResult.Ok("La curva V/F ya estaba en su estado automático.");
+            var stored = backup?.VfDeltas;
+            var table = new Dictionary<int, int>();
+            var changed = 0;
+            foreach (var index in state.ValidIndices)
+            {
+                var offset = stored is { Length: > 0 } && index < stored.Length ? stored[index] : 0;
+                if (offset != state.OffsetsKhz[index]) changed++;
+                table[index] = offset;
+            }
 
-            return WriteVfDeltas(baseline, currentDeltas, baseline.Length);
+            if (changed == 0)
+                return GpuControlResult.Ok("La curva V/F ya está en su estado original.");
+
+            return ApplyVfOffsets(state, table, changed, "Curva V/F restaurada.");
         }
         finally { Exit(); }
     }
 
-    private GpuControlResult WriteVfDeltas(int[] desired, int[] rollback, int changedPoints)
+    /// <summary>Tabla completa de deltas: los actuales más los puntos válidos.</summary>
+    private static Dictionary<int, int> BuildVfTable(VfState state)
     {
-        var status = NvApi.SetClockBoostDeltas(_gpu, desired);
-        if (status != NvApi.Ok)
+        var table = new Dictionary<int, int>();
+        foreach (var index in state.ValidIndices) table[index] = state.OffsetsKhz[index];
+        return table;
+    }
+
+    /// <summary>
+    /// Escribe los deltas de cada punto y comprueba el resultado leyendo el control y la
+    /// curva de nuevo. Si el controlador no aplica el cambio se restaura el estado anterior.
+    /// <para>
+    /// El controlador puede ajustar por su cuenta un valor que no admite para ese escalón
+    /// (lo redondea a su rejilla o lo recorta). En ese caso se corrige el desplazamiento
+    /// con la diferencia observada y se reintenta, hasta tres rondas, para acabar con la
+    /// curva pedida o con el valor más cercano que el hardware permite.
+    /// </para>
+    /// </summary>
+    private GpuControlResult ApplyVfOffsets(
+        VfState state,
+        IReadOnlyDictionary<int, int> table,
+        int changedPoints,
+        string? successMessage = null,
+        IReadOnlyDictionary<int, int>? expectedTargetsMhz = null)
+    {
+        var current = new Dictionary<int, int>(table);
+        var pending = 0;
+
+        for (var round = 0; round < 3; round++)
         {
-            var message = $"No se pudo escribir la curva V/F ({NvApi.StatusText(status)}). "
-                + "Comprueba que no hay otra herramienta de OC controlando la GPU.";
-            SetStatus(message);
-            return GpuControlResult.Fail(message);
+            // Lectura-modificación-escritura: el controlador espera que el búfer de control
+            // conserve los campos que publica (tipo de punto, campos reservados).
+            var status = NvApi.SetVfControlPreserving(_gpu, state.ValidIndices, current);
+
+            if (status != NvApi.Ok)
+            {
+                var message = $"No se pudo escribir la curva V/F ({NvApi.StatusText(status)}). "
+                    + "Comprueba que no hay otra herramienta de OC controlando la GPU.";
+                SetStatus(message);
+                RaiseLog(GpuLogLevel.Warning, "[GPU] " + message);
+                return GpuControlResult.Fail(message);
+            }
+
+            if (!VfOffsetsVerified(state, current))
+            {
+                var rollback = new Dictionary<int, int>();
+                foreach (var index in state.ValidIndices) rollback[index] = state.OffsetsKhz[index];
+                NvApi.SetVfControlPreserving(_gpu, state.ValidIndices, rollback);
+                var message = "NVAPI aceptó la curva pero el controlador no la aplicó. Se ha restaurado la curva anterior.";
+                SetStatus(message);
+                RaiseLog(GpuLogLevel.Warning, "[GPU] " + message);
+                return GpuControlResult.Fail(message);
+            }
+
+            if (expectedTargetsMhz is not { Count: > 0 }) break;
+
+            var after = ReadVfState(out _);
+            pending = 0;
+            foreach (var (index, targetMhz) in expectedTargetsMhz)
+            {
+                var point = after.Points.FirstOrDefault(p => p.Index == index);
+                if (point is null) continue;
+                var difference = targetMhz - point.TargetFrequencyMhz;
+                if (difference == 0) continue;
+                pending++;
+                var corrected = current[index] + difference * 1000;
+                current[index] = Math.Clamp(corrected, -1_000_000, 1_000_000);
+            }
+            if (pending == 0) break;
         }
 
-        status = NvApi.GetVfpCurve(_gpu, out _, out var readbackDeltas);
-        if (status != NvApi.Ok || !DeltasMatch(desired, readbackDeltas))
+        var summary = successMessage
+            ?? $"Curva V/F aplicada y verificada: {changedPoints} punto(s) modificados.";
+
+        // Si el controlador no admite algún valor, se informa con el detalle real en lugar
+        // de dar la curva por buena.
+        if (pending > 0)
         {
-            NvApi.SetClockBoostDeltas(_gpu, rollback);
-            var message = status == NvApi.Ok
-                ? "NVAPI aceptó la curva pero el controlador no la aplicó. Se ha restaurado la curva anterior."
-                : $"No se pudo verificar la curva V/F ({NvApi.StatusText(status)}). Se ha restaurado la curva anterior.";
-            SetStatus(message);
-            return GpuControlResult.Fail(message);
+            summary = $"Curva V/F aplicada: {pending} punto(s) quedaron en la frecuencia "
+                + "válida más cercana que permite el controlador.";
         }
 
-        var summary = $"Curva V/F aplicada y verificada: {changedPoints} punto(s) modificados.";
         SetStatus(summary);
         RaiseLog(GpuLogLevel.Info, "[GPU] " + summary);
         return GpuControlResult.Ok(summary);
+    }
+
+    /// <summary>Comprueba que el controlador ha guardado los deltas solicitados.</summary>
+    private bool VfOffsetsVerified(VfState state, IReadOnlyDictionary<int, int> table)
+    {
+        var status = NvApi.GetVfControl(_gpu, state.ValidIndices, out var readback);
+        if (status == NvApi.Ok)
+        {
+            foreach (var (index, delta) in table)
+                if (Math.Abs(readback[index] - delta) > 1000) return false;
+            return true;
+        }
+
+        // Si el control no se puede leer se comprueba con la curva resultante.
+        var verification = ReadVfState(out _);
+        foreach (var (index, delta) in table)
+        {
+            var point = verification.Points.FirstOrDefault(p => p.Index == index);
+            if (point is null) return false;
+            var expectedMhz = state.BaseKhz[index] / 1000 + delta / 1000.0;
+            if (Math.Abs(point.TargetFrequencyMhz - expectedMhz) > 15) return false;
+        }
+        return true;
     }
 
     private GpuControlResult? RequireAdmin(string action)
@@ -516,14 +707,6 @@ public sealed class GpuControlService : IDisposable
         var message = $"Se necesitan permisos de administrador para {action}.";
         SetStatus(message);
         return GpuControlResult.Fail(message);
-    }
-
-    private static bool DeltasMatch(int[] expected, int[] actual)
-    {
-        if (expected.Length != actual.Length) return false;
-        for (var i = 0; i < expected.Length; i++)
-            if (Math.Abs(expected[i] - actual[i]) > 1000) return false;
-        return true;
     }
 
     /// <summary>
@@ -903,6 +1086,32 @@ public sealed class GpuControlService : IDisposable
         return SetFanLevel(desired);
     }
 
+    /// <summary>
+    /// Restaura únicamente los relojes y el voltaje registrados en la línea base. La curva
+    /// V/F y el ventilador no se modifican y el respaldo se conserva para restaurarlos después.
+    /// </summary>
+    public GpuControlResult RestoreClockDefaults()
+    {
+        if (!Initialize()) return GpuControlResult.Fail(_faulted ? _faultMessage : _lastStatus);
+        if (!IsAdministrator())
+            return GpuControlResult.Fail("Se necesitan permisos de administrador para restaurar relojes y voltaje.");
+        if (!TryEnter()) return GpuControlResult.Fail(_faultMessage);
+
+        try
+        {
+            var backup = LoadBackup();
+            if (backup is null || backup.OriginalDeltas.Count == 0)
+                return GpuControlResult.Fail("No hay una línea base válida para restaurar los relojes.");
+
+            var result = RestoreClockValues(backup);
+            SetStatus(result.Message);
+            RaiseLog(result.Success ? GpuLogLevel.Info : GpuLogLevel.Warning,
+                "[GPU] Restauración de relojes: " + result.Message);
+            return result;
+        }
+        finally { Exit(); }
+    }
+
     /// <summary>Restaura relojes, riel de voltaje y ventilador usando el backup previo.</summary>
     public GpuControlResult RestoreDefaults()
     {
@@ -923,63 +1132,14 @@ public sealed class GpuControlService : IDisposable
 
             if (backup is not null)
             {
-                var getStatus = NvApi.GetPstates20(_gpu, out var info);
-                if (getStatus == NvApi.Ok)
-                {
-                    var coreOriginal = backup.OriginalDeltas.TryGetValue("C:0:0", out var c) ? c : 0;
-                    var memoryOriginal = backup.OriginalDeltas.TryGetValue("C:0:1", out var m) ? m : 0;
-                    // Si el orden de dominios cambiara, busca el índice real en la lectura actual.
-                    if (info.Pstates.Length > 0)
-                    {
-                        var state = info.Pstates[0];
-                        for (var i = 0; i < state.Clocks.Length && i < info.ClockCount; i++)
-                        {
-                            if (state.Clocks[i].DomainId == ClockDomainGraphics
-                                && backup.OriginalDeltas.TryGetValue($"C:0:{i}", out var coreValue))
-                                coreOriginal = coreValue;
-                            if (state.Clocks[i].DomainId is ClockDomainMemory or ClockDomainMemoryLegacy
-                                && backup.OriginalDeltas.TryGetValue($"C:0:{i}", out var memoryValue))
-                                memoryOriginal = memoryValue;
-                        }
-                    }
-
-                    var setStatus = WriteClockOffsets(coreOriginal, memoryOriginal);
-                    var verified = setStatus == NvApi.Ok && VerifyClockOffsets(coreOriginal, memoryOriginal);
-                    clockResult = verified
-                        ? GpuControlResult.Ok("Relojes restaurados al estado guardado.")
-                        : GpuControlResult.Fail($"No se pudieron restaurar los relojes ({NvApi.StatusText(setStatus)}).");
-                }
-                else
-                {
-                    clockResult = GpuControlResult.Fail($"No se pudieron leer los Pstates20 ({NvApi.StatusText(getStatus)}).");
-                }
-
-                if (backup.VoltageRailMask != 0)
-                {
-                    var slot = FirstRailSlot(backup.VoltageRailMask);
-                    var voltageStatus = NvApi.SetVoltageRailOffsetMicroVolts(
-                        _gpu, backup.VoltageRailMask, slot, backup.VoltageRailOffsetUv, out var readbackUv);
-                    if (voltageStatus != NvApi.Ok
-                        || Math.Abs(readbackUv - backup.VoltageRailOffsetUv) > VoltageToleranceUv)
-                    {
-                        var detail = voltageStatus == NvApi.Ok
-                            ? $"lectura {readbackUv} µV, esperado {backup.VoltageRailOffsetUv} µV"
-                            : NvApi.StatusText(voltageStatus);
-                        clockResult = GpuControlResult.Fail($"No se pudo restaurar el voltaje ({detail}).");
-                    }
-                }
+                clockResult = RestoreClockValues(backup);
 
                 if (backup.VfDeltas.Length > 0)
                 {
-                    var vfStatus = NvApi.SetClockBoostDeltas(_gpu, backup.VfDeltas);
-                    var vfReadback = Array.Empty<int>();
-                    var vfReadbackStatus = vfStatus == NvApi.Ok
-                        ? NvApi.GetVfpCurve(_gpu, out _, out vfReadback)
-                        : vfStatus;
-                    if (vfReadbackStatus != NvApi.Ok || !DeltasMatch(backup.VfDeltas, vfReadback))
+                    var vfRestore = RestoreVfCurve();
+                    if (!vfRestore.Success)
                     {
-                        clockResult = GpuControlResult.Fail(
-                            $"No se pudo restaurar la curva V/F ({NvApi.StatusText(vfReadbackStatus)}).");
+                        clockResult = GpuControlResult.Fail(vfRestore.Message);
                     }
                     else if (clockResult?.Success == true)
                     {
@@ -1012,6 +1172,53 @@ public sealed class GpuControlService : IDisposable
         finally { Exit(); }
     }
 
+    /// <summary>Restaura los dominios de reloj y el riel de voltaje desde una línea base válida.</summary>
+    private GpuControlResult RestoreClockValues(GpuBackup backup)
+    {
+        var getStatus = NvApi.GetPstates20(_gpu, out var info);
+        if (getStatus != NvApi.Ok)
+            return GpuControlResult.Fail($"No se pudieron leer los Pstates20 ({NvApi.StatusText(getStatus)}).");
+
+        var coreOriginal = backup.OriginalDeltas.TryGetValue("C:0:0", out var c) ? c : 0;
+        var memoryOriginal = backup.OriginalDeltas.TryGetValue("C:0:1", out var m) ? m : 0;
+        // Si el orden de dominios cambiara, busca el índice real en la lectura actual.
+        if (info.Pstates.Length > 0)
+        {
+            var state = info.Pstates[0];
+            for (var i = 0; i < state.Clocks.Length && i < info.ClockCount; i++)
+            {
+                if (state.Clocks[i].DomainId == ClockDomainGraphics
+                    && backup.OriginalDeltas.TryGetValue($"C:0:{i}", out var coreValue))
+                    coreOriginal = coreValue;
+                if (state.Clocks[i].DomainId is ClockDomainMemory or ClockDomainMemoryLegacy
+                    && backup.OriginalDeltas.TryGetValue($"C:0:{i}", out var memoryValue))
+                    memoryOriginal = memoryValue;
+            }
+        }
+
+        var setStatus = WriteClockOffsets(coreOriginal, memoryOriginal);
+        var verified = setStatus == NvApi.Ok && VerifyClockOffsets(coreOriginal, memoryOriginal);
+        if (!verified)
+            return GpuControlResult.Fail($"No se pudieron restaurar los relojes ({NvApi.StatusText(setStatus)}).");
+
+        if (backup.VoltageRailMask != 0)
+        {
+            var slot = FirstRailSlot(backup.VoltageRailMask);
+            var voltageStatus = NvApi.SetVoltageRailOffsetMicroVolts(
+                _gpu, backup.VoltageRailMask, slot, backup.VoltageRailOffsetUv, out var readbackUv);
+            if (voltageStatus != NvApi.Ok
+                || Math.Abs(readbackUv - backup.VoltageRailOffsetUv) > VoltageToleranceUv)
+            {
+                var detail = voltageStatus == NvApi.Ok
+                    ? $"lectura {readbackUv} µV, esperado {backup.VoltageRailOffsetUv} µV"
+                    : NvApi.StatusText(voltageStatus);
+                return GpuControlResult.Fail($"No se pudo restaurar el voltaje ({detail}).");
+            }
+        }
+
+        return GpuControlResult.Ok("Relojes y voltaje restaurados al estado guardado.");
+    }
+
     public void Dispose()
     {
         if (_disposed) return;
@@ -1036,7 +1243,11 @@ public sealed class GpuControlService : IDisposable
         return desired;
     }
 
-    private bool EnsureBackup(NvApi.PstatesInfo? info, uint railMask, int[]? vfDeltas = null)
+    private bool EnsureBackup(
+        NvApi.PstatesInfo? info,
+        uint railMask,
+        int[]? vfDeltas = null,
+        int[]? vfBaseFrequencies = null)
     {
         GpuBackup backup;
         var existed = File.Exists(EffectiveBackupPath);
@@ -1075,6 +1286,11 @@ public sealed class GpuControlService : IDisposable
         if (vfDeltas is not null && backup.VfDeltas.Length == 0)
         {
             backup.VfDeltas = vfDeltas;
+            changed = true;
+        }
+        if (vfBaseFrequencies is not null && backup.VfBaseFrequencies.Length == 0)
+        {
+            backup.VfBaseFrequencies = vfBaseFrequencies;
             changed = true;
         }
 

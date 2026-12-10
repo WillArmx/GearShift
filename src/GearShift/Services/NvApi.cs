@@ -41,8 +41,10 @@ internal static class NvApi
     private const uint IdGetVoltageRailControl = 0xA3070DB0;
     private const uint IdSetVoltageRailControl = 0x87C55C8A;
     private const uint IdGetVfpCurve = 0x21537AD4;
-    private const uint IdGetClockBoostTable = 0x23F1B133;
-    private const uint IdSetClockBoostTable = 0x0733E009;
+    // Familia de puntos V/F del controlador de relojes: información, control y escritura.
+    private const uint IdGetVfInfo = 0x507B4B59;
+    private const uint IdGetVfControl = 0x23F1B133;
+    private const uint IdSetVfPointControl = 0x0733E009;
     private const uint IdClientFanCoolersGetInfo = 0xFB85B01E;
     private const uint IdClientFanCoolersGetStatus = 0x35AED5E8;
     private const uint IdClientFanCoolersGetControl = 0x814B209F;
@@ -91,8 +93,9 @@ internal static class NvApi
         Fn<RawStructFn>(IdGetVoltageRailControl);
         Fn<RawStructFn>(IdSetVoltageRailControl);
         Fn<RawStructFn>(IdGetVfpCurve);
-        Fn<RawStructFn>(IdGetClockBoostTable);
-        Fn<RawStructFn>(IdSetClockBoostTable);
+        Fn<RawStructFn>(IdGetVfInfo);
+        Fn<RawStructFn>(IdGetVfControl);
+        Fn<RawStructFn>(IdSetVfPointControl);
     }
 
     private static void EnsureLoaded()
@@ -328,75 +331,228 @@ internal static class NvApi
         return Ok;
     }
 
-    private const int CurveHeaderBytes = 68;
-    private const int CurveEntryBytes = 28;
-    // El controlador solo acepta el tamaño "103 entradas + cola": los 25 puntos restantes
-    // se leen desde la cola del buffer, no desde entradas adicionales de la estructura.
-    private const int CurveStructEntries = 103;
-    private const int CurvePoints = 128;
-    private const int CurveTailUints = 1064;
-    private const int DeltaStructEntries = 80;
-    private const int DeltaEntryBytes = 36;
-    private const int DeltaFieldOffset = 20;
-    private const int DeltaTailBytes = 23 * 4 + 23 * 4 + 1529 * 4;
+    // Estructura de la curva V/F (API privada 0x21537AD4). El controlador expone hasta
+    // 127 puntos reales; cada entrada ocupa 28 bytes con la frecuencia en kHz y el
+    // voltaje en µV en las dos primeras posiciones.
+    private const int VfpCurveBufferBytes = 0x1C28;
+    private const int VfpCurveEntriesOffset = 0x48;
+    private const int VfpCurveEntryBytes = 0x1C;
+    private const int VfpCurveNumClocksOffset = 0x14;
+    private const int VfpCurvePointCount = 127;
+
+    // Familia moderna de puntos V/F del controlador de relojes:
+    //   0x507B4B59 → información de los puntos válidos (máscara y tipo de cada punto)
+    //   0x21537AD4 → estado de cada punto (frecuencia y voltaje actuales y de fábrica)
+    //   0x23F1B133 → control actual de cada punto (delta de frecuencia en kHz)
+    //   0x0733E009 → escribe el control de cada punto
+    // Todas comparten una máscara de 8 palabras (255 puntos) a partir del byte 4.
+    private const int VfPointCapacity = 255;
+    private const int VfMaskOffset = 4;
+    private const int VfMaskWords = 8;
+
+    private const int VfInfoBytes = 4 + 32 + 32 + VfPointCapacity * 24;
+    private const int VfInfoEntriesOffset = 68;
+    private const int VfInfoEntryBytes = 24;
+
+    private const int VfStatusBytes = 4 + 32 + 1 + 64 + VfPointCapacity * 348;
+    private const int VfStatusEntriesOffset = 101;
+    private const int VfStatusEntryBytes = 348;
+
+    private const int VfControlBytes = 4 + 32 + 32 + VfPointCapacity * 36;
+    private const int VfControlEntriesOffset = 68;
+    private const int VfControlEntryBytes = 36;
+    private const int VfControlOffsetField = 20;
 
     private static void WriteFullMask(byte[] buffer)
     {
         for (var i = 0; i < 4; i++) WriteU32(buffer, 4 + i * 4, 0xFFFFFFFF);
     }
 
-    /// <summary>Lee la curva V/F y los deltas actuales para dibujar y editar punto a punto.</summary>
-    public static int GetVfpCurve(IntPtr gpu, out List<GpuVfPoint> points, out int[] deltasKhz)
+    /// <summary>Escribe una máscara de puntos (8 palabras) en una estructura V/F.</summary>
+    private static void WriteVfMask(byte[] buffer, IReadOnlyList<int> indices)
+    {
+        var words = new uint[VfMaskWords];
+        foreach (var index in indices)
+        {
+            if (index < 0 || index >= VfPointCapacity) continue;
+            words[index / 32] |= 1u << (index % 32);
+        }
+        for (var i = 0; i < VfMaskWords; i++) WriteU32(buffer, VfMaskOffset + i * 4, words[i]);
+    }
+
+    /// <summary>Devuelve los índices de los puntos marcados en una máscara V/F.</summary>
+    private static List<int> ReadVfMask(byte[] buffer)
+    {
+        var indices = new List<int>();
+        for (var word = 0; word < VfMaskWords; word++)
+        {
+            var value = BitConverter.ToUInt32(buffer, VfMaskOffset + word * 4);
+            for (var bit = 0; bit < 32; bit++)
+                if ((value & (1u << bit)) != 0) indices.Add(word * 32 + bit);
+        }
+        return indices;
+    }
+
+    /// <summary>Lee la curva V/F real de la GPU con la frecuencia y el voltaje de cada escalón.</summary>
+    public static int GetVfpCurve(IntPtr gpu, out List<GpuVfPoint> points)
     {
         points = new List<GpuVfPoint>();
-        deltasKhz = new int[CurvePoints];
 
-        var curve = new byte[CurveHeaderBytes + CurveStructEntries * CurveEntryBytes + CurveTailUints * 4];
+        var curve = new byte[VfpCurveBufferBytes];
         WriteVersion(curve, 1);
         WriteFullMask(curve);
+        // El controlador espera el número de relojes que se quieren devolver.
+        WriteI32(curve, VfpCurveNumClocksOffset, 15);
         var status = CallRaw(gpu, IdGetVfpCurve, curve);
         if (status != Ok) return status;
 
-        var table = new byte[CurveHeaderBytes + DeltaStructEntries * DeltaEntryBytes + DeltaTailBytes];
-        WriteVersion(table, 1);
-        WriteFullMask(table);
-        // Una tabla vacía es válida: el estado puede ser cero en todos los puntos.
-        CallRaw(gpu, IdGetClockBoostTable, table);
-
-        for (var i = 0; i < CurvePoints; i++)
+        for (var i = 0; i < VfpCurvePointCount; i++)
         {
-            var at = CurveHeaderBytes + i * CurveEntryBytes;
-            var voltageUv = BitConverter.ToInt32(curve, at + 8);
-            var frequencyKhz = BitConverter.ToInt32(curve, at + 4);
-            if (voltageUv <= 0 || frequencyKhz <= 0) continue;
+            var at = VfpCurveEntriesOffset + i * VfpCurveEntryBytes;
+            var frequencyKhz = BitConverter.ToInt32(curve, at);
+            var voltageUv = BitConverter.ToInt32(curve, at + 4);
+            if (frequencyKhz <= 0 || voltageUv <= 0) continue;
 
-            var delta = BitConverter.ToInt32(table, CurveHeaderBytes + i * DeltaEntryBytes + DeltaFieldOffset);
-            deltasKhz[i] = delta;
-            points.Add(new GpuVfPoint(i, voltageUv / 1000, (frequencyKhz - delta) / 1000)
-            {
-                TargetFrequencyMhz = frequencyKhz / 1000
-            });
+            points.Add(new GpuVfPoint(i, voltageUv / 1000, frequencyKhz / 1000));
         }
 
         return Ok;
     }
 
     /// <summary>
-    /// Escribe los deltas de frecuencia (kHz) de la curva V/F mediante SetClockBoostTable.
-    /// Se comprueba leyendo la curva de nuevo; el estado de la llamada por sí solo no basta.
+    /// Información de los puntos V/F válidos: máscara de puntos y tipo de cada escalón.
     /// </summary>
-    public static int SetClockBoostDeltas(IntPtr gpu, int[] deltasKhz)
+    public static int GetVfInfo(IntPtr gpu, out List<int> validIndices, out Dictionary<int, int> pointTypes)
     {
-        if (deltasKhz.Length != CurvePoints) return -5;
+        validIndices = new List<int>();
+        pointTypes = new Dictionary<int, int>();
 
-        var table = new byte[CurveHeaderBytes + DeltaStructEntries * DeltaEntryBytes + DeltaTailBytes];
-        WriteVersion(table, 1);
-        WriteFullMask(table);
-        // Lectura-modificación-escritura: conserva los campos reservados que devuelve el controlador.
-        CallRaw(gpu, IdGetClockBoostTable, table);
-        for (var i = 0; i < CurvePoints; i++)
-            WriteI32(table, CurveHeaderBytes + i * DeltaEntryBytes + DeltaFieldOffset, deltasKhz[i]);
-        return CallRaw(gpu, IdSetClockBoostTable, table);
+        var info = new byte[VfInfoBytes];
+        WriteVersion(info, 1);
+        var status = CallRaw(gpu, IdGetVfInfo, info);
+        if (status != Ok) return status;
+
+        validIndices = ReadVfMask(info);
+        foreach (var index in validIndices)
+        {
+            var at = VfInfoEntriesOffset + index * VfInfoEntryBytes;
+            pointTypes[index] = BitConverter.ToInt32(info, at);
+        }
+        return Ok;
+    }
+
+    /// <summary>
+    /// Estado de cada punto V/F: frecuencia y voltaje actuales y, si el controlador los
+    /// publica, los valores de fábrica (línea base) de cada escalón.
+    /// </summary>
+    public static int GetVfStatus(IntPtr gpu, IReadOnlyList<int> indices, out List<GpuVfPoint> points)
+    {
+        points = new List<GpuVfPoint>();
+
+        var status = new byte[VfStatusBytes];
+        WriteVersion(status, 3);
+        WriteVfMask(status, indices);
+        var result = CallRaw(gpu, IdGetVfpCurve, status);
+        if (result != Ok) return result;
+
+        foreach (var index in indices)
+        {
+            var at = VfStatusEntriesOffset + index * VfStatusEntryBytes;
+            var frequencyKhz = BitConverter.ToInt32(status, at + 4);
+            var voltageUv = BitConverter.ToInt32(status, at + 8);
+            if (frequencyKhz <= 0 || voltageUv <= 0) continue;
+
+            // La tupla de fábrica solo existe en Some GPUs; si está vacía se usa la actual.
+            var baseFrequencyKhz = BitConverter.ToInt32(status, at + 12);
+            var baseVoltageUv = BitConverter.ToInt32(status, at + 16);
+            if (baseFrequencyKhz <= 0) baseFrequencyKhz = frequencyKhz;
+            if (baseVoltageUv <= 0) baseVoltageUv = voltageUv;
+
+            var point = new GpuVfPoint(index, voltageUv / 1000, baseFrequencyKhz / 1000)
+            {
+                TargetFrequencyMhz = frequencyKhz / 1000,
+                BaseFrequencyKhz = baseFrequencyKhz,
+                BaseVoltageUv = baseVoltageUv
+            };
+            points.Add(point);
+        }
+        return Ok;
+    }
+
+    /// <summary>Lee el delta de frecuencia (kHz) aplicado a cada punto V/F.</summary>
+    public static int GetVfControl(IntPtr gpu, IReadOnlyList<int> indices, out int[] offsetsKhz)
+    {
+        offsetsKhz = new int[VfPointCapacity];
+
+        var control = new byte[VfControlBytes];
+        WriteVersion(control, 1);
+        WriteVfMask(control, indices);
+        var status = CallRaw(gpu, IdGetVfControl, control);
+        if (status != Ok) return status;
+
+        foreach (var index in indices)
+        {
+            var at = VfControlEntriesOffset + index * VfControlEntryBytes;
+            offsetsKhz[index] = BitConverter.ToInt32(control, at + VfControlOffsetField);
+        }
+        return Ok;
+    }
+
+    /// <summary>
+    /// Escribe el delta de frecuencia (kHz) de cada punto V/F. El controlador aplica el
+    /// valor respecto a la curva de fábrica; el voltaje de cada escalón no se modifica.
+    /// </summary>
+    public static int SetVfControl(IntPtr gpu, IReadOnlyList<int> indices, IReadOnlyDictionary<int, int> offsetsKhz)
+    {
+        var control = new byte[VfControlBytes];
+        WriteVersion(control, 1);
+        WriteVfMask(control, indices);
+        foreach (var (index, delta) in offsetsKhz)
+        {
+            if (index < 0 || index >= VfPointCapacity) continue;
+            var at = VfControlEntriesOffset + index * VfControlEntryBytes;
+            WriteI32(control, at + VfControlOffsetField, delta);
+        }
+        return CallRaw(gpu, IdSetVfPointControl, control);
+    }
+
+    /// <summary>
+    /// Lee el búfer de control V/F tal cual lo publica el controlador. Permite reescribir
+    /// solo los campos de desplazamiento y devolver el resto intactos (lectura-modificación-
+    /// escritura), que es lo que espera el controlador.
+    /// </summary>
+    public static int GetVfControlBuffer(IntPtr gpu, IReadOnlyList<int> indices, out byte[] buffer)
+    {
+        buffer = new byte[VfControlBytes];
+        WriteVersion(buffer, 1);
+        WriteVfMask(buffer, indices);
+        return CallRaw(gpu, IdGetVfControl, buffer);
+    }
+
+    /// <summary>Escribe un búfer de control V/F previamente leído y modificado.</summary>
+    public static int SetVfControlBuffer(IntPtr gpu, byte[] buffer)
+        => CallRaw(gpu, IdSetVfPointControl, buffer);
+
+    /// <summary>
+    /// Escribe los deltas conservando el resto del búfer de control que publica el
+    /// controlador (lectura-modificación-escritura). Es la forma que espera el driver:
+    /// un búfer nuevo, con los campos de tipo vacíos, no siempre se aplica.
+    /// </summary>
+    public static int SetVfControlPreserving(
+        IntPtr gpu,
+        IReadOnlyList<int> indices,
+        IReadOnlyDictionary<int, int> offsetsKhz)
+    {
+        var readStatus = GetVfControlBuffer(gpu, indices, out var buffer);
+        if (readStatus != Ok) return SetVfControl(gpu, indices, offsetsKhz);
+
+        foreach (var (index, delta) in offsetsKhz)
+        {
+            if (index < 0 || index >= VfPointCapacity) continue;
+            var at = VfControlEntriesOffset + index * VfControlEntryBytes;
+            WriteI32(buffer, at + VfControlOffsetField, delta);
+        }
+        return SetVfControlBuffer(gpu, buffer);
     }
 
     private static void WriteVersion(byte[] buffer, int version)

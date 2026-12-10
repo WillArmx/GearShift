@@ -19,6 +19,9 @@ public sealed class EngineService : IDisposable
 
     // Modo Turbo: mantiene el juego por delante del sistema (CPU, hilo, E/S y EcoQoS).
     private readonly TurboService _turbo = new();
+
+    // Reglas por aplicación: prioridad y afinidad que el usuario guardó en el Centro de control.
+    private readonly ProcessRulesService _rules = new();
     private readonly SystemInfoService _systemInfo = new();
 
     private Semaphore? _instanceGate;
@@ -130,6 +133,10 @@ public sealed class EngineService : IDisposable
             // de la marca de bajo consumo. El motor lo reafirma cada ciclo y lo restaura al
             // detenerse. Sin juego detectado se mantiene el proceso en primer plano.
             try { _turbo.Apply(settings.TurboEnabled); } catch { }
+
+            // Las reglas se aplican una sola vez por proceso: un cambio manual posterior
+            // del usuario no se sobrescribe hasta que el programa vuelva a abrirse.
+            try { _rules.Apply(settings, _processes, EngineLog.Write); } catch { }
 
             double? cpuLoad = settings.RamAutoEnabled || settings.CleanerAutoEnabled
                 ? _processes.SampleSystemCpuUsage()
@@ -320,13 +327,18 @@ public sealed class EngineService : IDisposable
 
     private void ApplyStartupGpu(AppSettings settings)
     {
-        // Si el motor anterior terminó a la fuerza (por ejemplo, el programador de tareas
-        // lo detuvo), el ventilador pudo quedar fijado a un nivel manual. Sin curva activa,
-        // el control vuelve al controlador antes de nada.
-        if (!settings.GpuFanCurveEnabled)
+        // Solo se devuelve el ventilador al automático si la sesión anterior lo dejó fijado
+        // por GearShift y el motor no llegó a liberarlo. Sin esa marca no se toca: así no se
+        // pisan curvas de otras herramientas ni el control automático del driver.
+        if (!settings.GpuFanCurveEnabled && settings.GpuFanManualActive)
         {
             var auto = _gpu.SetFanAuto();
             EngineLog.Write("[GPU] Arranque · ventilador: " + auto.Message);
+            if (auto.Success)
+            {
+                settings.GpuFanManualActive = false;
+                try { _settings.Save(); } catch { }
+            }
         }
 
         if (settings.GpuTuningApplied)
@@ -379,6 +391,11 @@ public sealed class EngineService : IDisposable
             {
                 var auto = _gpu.SetFanAuto();
                 EngineLog.Write("[GPU] Curva de ventilador desactivada: " + auto.Message);
+                if (auto.Success && settings.GpuFanManualActive)
+                {
+                    settings.GpuFanManualActive = false;
+                    try { _settings.Save(); } catch { }
+                }
             }
             _fanCurveActive = false;
             _fanCurveSuspended = false;
@@ -446,6 +463,13 @@ public sealed class EngineService : IDisposable
         }
         _fanCurveActive = true;
         _lastFanMessage = "";
+        // El ventilador queda en control manual: el próximo arranque debe poder liberarlo
+        // aunque el motor termine a la fuerza.
+        if (!settings.GpuFanManualActive)
+        {
+            settings.GpuFanManualActive = true;
+            try { _settings.Save(); } catch { }
+        }
     }
 
     /// <summary>La curva se evalúa cada 3 s: un fallo repetido no debe llenar el registro.</summary>

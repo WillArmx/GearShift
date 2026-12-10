@@ -11,15 +11,15 @@
                     <StackPanel>
                         <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                             <TextBlock Text="MEMORIA DISPONIBLE" Style="{StaticResource MetricLabel}"/>
-                            <Border Grid.Column="1" Style="{StaticResource StatusChip}" Padding="8,3"><StackPanel Orientation="Horizontal"><TextBlock Text="Presión " Style="{StaticResource MutedText}" FontSize="10.5"/><TextBlock Text="{Binding MemoryPressureText}" FontSize="10.5" FontWeight="SemiBold"/></StackPanel></Border>
+                            <Border Grid.Column="1" Style="{StaticResource StatusChip}" Padding="8,3"><StackPanel Orientation="Horizontal"><TextBlock Text="Presión " Style="{StaticResource MutedText}" FontSize="11.5"/><TextBlock Text="{Binding MemoryPressureText}" FontSize="11.5" FontWeight="SemiBold"/></StackPanel></Border>
                         </Grid>
                         <StackPanel Orientation="Horizontal" Margin="0,7,0,0">
                             <TextBlock Text="{Binding MemoryAvailableMb, StringFormat={}{0:N0}}" FontFamily="{StaticResource DataFont}" FontSize="35" FontWeight="SemiBold"/>
                             <TextBlock Text=" MB" FontSize="14" VerticalAlignment="Bottom" Margin="5,0,0,8" Foreground="{DynamicResource MutedBrush}"/>
                         </StackPanel>
-                        <TextBlock Text="{Binding MemorySummary}" Style="{StaticResource MutedText}" FontSize="12" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="{Binding MemorySummary}" Style="{StaticResource MutedText}" FontSize="13" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
                         <ProgressBar Value="{Binding MemoryUsedPercent, Mode=OneWay}" Maximum="100" Height="8" Margin="0,15,0,0"/>
-                        <TextBlock Text="{Binding MemoryUsedPercent, StringFormat={}{0:0.#}% en uso}" Style="{StaticResource MutedText}" FontSize="11" Margin="0,5,0,0"/>
+                        <TextBlock Text="{Binding MemoryUsedPercent, StringFormat={}{0:0.#}% en uso}" Style="{StaticResource MutedText}" FontSize="12" Margin="0,5,0,0"/>
                         <WrapPanel Margin="0,15,0,0">
                             <Button Content="Limpiar memoria ahora" Style="{StaticResource PrimaryButton}" Click="CleanNow_Click" Margin="0,0,7,7"/>
                             <Button Content="Purgar solo Standby" Click="PurgeStandby_Click" Style="{StaticResource ToolbarButton}" Margin="0,0,0,7" ToolTip="Vacía la lista Standby y la caché de archivos sin tocar los working sets de las apps."/>
@@ -29,28 +29,28 @@
 
                 <Border Style="{StaticResource Card}" Margin="0,0,0,10">
                     <StackPanel>
-                        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Historial de uso" Style="{StaticResource SectionTitle}"/><TextBlock Grid.Column="1" Text="{Binding MemoryHistorySummary}" Style="{StaticResource MutedText}" FontSize="10.5" VerticalAlignment="Center"/></Grid>
+                        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Historial de uso" Style="{StaticResource SectionTitle}"/><TextBlock Grid.Column="1" Text="{Binding MemoryHistorySummary}" Style="{StaticResource MutedText}" FontSize="12" VerticalAlignment="Center"/></Grid>
                         <Grid Height="142" Margin="0,12,0,0">
                             <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="*"/><RowDefinition Height="*"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                             <Border Grid.Row="0" Height="1" Background="{DynamicResource ChartGridBrush}" VerticalAlignment="Top"/><Border Grid.Row="1" Height="1" Background="{DynamicResource ChartGridBrush}" VerticalAlignment="Top"/><Border Grid.Row="2" Height="1" Background="{DynamicResource ChartGridBrush}" VerticalAlignment="Top"/><Border Grid.Row="3" Height="1" Background="{DynamicResource ChartGridBrush}" VerticalAlignment="Top"/>
                             <Viewbox Grid.RowSpan="4" Stretch="Fill" Margin="0,10,0,0"><Grid Width="560" Height="120"><Polygon Points="{Binding MemoryHistoryAreaPoints}"><Polygon.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="{DynamicResource AccentAreaColor}" Offset="0"/><GradientStop Color="Transparent" Offset="1"/></LinearGradientBrush></Polygon.Fill></Polygon><Polyline Points="{Binding MemoryHistoryPoints}" Stroke="{DynamicResource AccentBrush}" StrokeThickness="2.2" StrokeLineJoin="Round"/></Grid></Viewbox>
                         </Grid>
-                        <TextBlock Text="Últimas lecturas · actualización automática" Style="{StaticResource MutedText}" FontSize="10.5" Margin="0,5,0,0"/>
+                        <TextBlock Text="Últimas lecturas · actualización automática" Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,5,0,0"/>
                     </StackPanel>
                 </Border>
 
                 <Border Style="{StaticResource Card}" Margin="0,0,0,10">
                     <StackPanel>
                         <TextBlock Text="Resultado de la última limpieza" Style="{StaticResource SectionTitle}"/>
-                        <TextBlock Text="{Binding RamCleanResultText}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"/>
-                        <TextBlock Style="{StaticResource MutedText}" FontSize="11" TextWrapping="Wrap" Margin="0,7,0,0" Text="La limpieza completa protege los juegos detectados y sus procesos descendientes. Sin juegos abiertos también vacía la caché de archivos y purga Standby; con un juego abierto Standby se conserva."/>
+                        <TextBlock Text="{Binding RamCleanResultText}" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                        <TextBlock Style="{StaticResource MutedText}" FontSize="12.5" TextWrapping="Wrap" Margin="0,7,0,0" Text="La limpieza completa protege los juegos detectados y sus procesos descendientes, nunca toca la ventana en uso y solo vacía apps de 96 MB o más. Sin juegos abiertos también vacía la caché de archivos y purga Standby; con un juego abierto Standby se conserva."/>
                     </StackPanel>
                 </Border>
 
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
-                        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Procesos que más RAM usan" Style="{StaticResource SectionTitle}"/><TextBlock Grid.Column="1" Text="Top 5 · cada 15 s" Style="{StaticResource MutedText}" FontSize="10.5" VerticalAlignment="Center"/></Grid>
-                        <ItemsControl ItemsSource="{Binding TopMemoryProcesses}" Margin="0,9,0,0"><ItemsControl.ItemTemplate><DataTemplate><Grid Margin="0,6"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel Orientation="Horizontal"><TextBlock Text="{Binding Name}" FontSize="12" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding Id, StringFormat={}  ·  PID {0}}" Style="{StaticResource MutedText}" FontSize="10.5"/></StackPanel><TextBlock Grid.Column="1" Text="{Binding MemoryMb, StringFormat={}{0:0.0} MB}" FontFamily="{StaticResource DataFont}" FontSize="11" FontWeight="SemiBold"/></Grid></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+                        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Procesos que más RAM usan" Style="{StaticResource SectionTitle}"/><TextBlock Grid.Column="1" Text="Top 5 · cada 15 s" Style="{StaticResource MutedText}" FontSize="11.5" VerticalAlignment="Center"/></Grid>
+                        <ItemsControl ItemsSource="{Binding TopMemoryProcesses}" Margin="0,9,0,0"><ItemsControl.ItemTemplate><DataTemplate><Grid Margin="0,6"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel Orientation="Horizontal"><TextBlock Text="{Binding Name}" FontSize="13" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding Id, StringFormat={}  ·  PID {0}}" Style="{StaticResource MutedText}" FontSize="11.5"/></StackPanel><TextBlock Grid.Column="1" Text="{Binding MemoryMb, StringFormat={}{0:0.0} MB}" FontFamily="{StaticResource DataFont}" FontSize="12" FontWeight="SemiBold"/></Grid></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
                     </StackPanel>
                 </Border>
             </StackPanel>
@@ -61,7 +61,7 @@
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
                         <TextBlock Text="Limpieza automática" Style="{StaticResource SectionTitle}"/>
-                        <TextBlock Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,4,0,0" Text="La ejecuta el motor independiente, incluso con esta ventana cerrada."/>
+                        <TextBlock Style="{StaticResource MutedText}" FontSize="12.5" Margin="0,5,0,0" Text="La ejecuta el motor independiente, incluso con esta ventana cerrada."/>
                         <CheckBox Content="Activar limpieza automática" IsChecked="{Binding RamAutoEnabled, Mode=TwoWay}" Margin="0,14,0,0"/>
                         <TextBlock Text="Memoria disponible mínima (MB)" Style="{StaticResource FieldLabel}"/>
                         <TextBox Text="{Binding RamMinAvailableMb, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"/>
@@ -70,11 +70,11 @@
                         <TextBlock Text="Intervalo mínimo (segundos)" Style="{StaticResource FieldLabel}"/>
                         <TextBox Text="{Binding RamIntervalSeconds, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"/>
                         <Button Content="Guardar configuración" Click="Save_Click" Style="{StaticResource PrimaryButton}" Margin="0,16,0,0"/>
-                        <TextBlock Text="{Binding StatusText}" Style="{StaticResource MutedText}" FontSize="11" TextWrapping="Wrap" Margin="0,9,0,0"/>
+                        <TextBlock Text="{Binding StatusText}" Style="{StaticResource MutedText}" FontSize="12" TextWrapping="Wrap" Margin="0,9,0,0"/>
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource Card}" Margin="0,10,0,0">
-                    <StackPanel><TextBlock Text="Cómo se comporta" Style="{StaticResource SectionTitle}"/><TextBlock Style="{StaticResource MutedText}" FontSize="11.5" TextWrapping="Wrap" Margin="0,7,0,0" Text="La limpieza automática espera a que la CPU total baje del 82% y solo actúa si se supera el umbral de uso o baja la memoria disponible mínima."/><Border Height="1" Background="{DynamicResource HairlineBrush}" Margin="0,12,0,10"/><TextBlock Style="{StaticResource MutedText}" FontSize="11.5" TextWrapping="Wrap" Text="Purgar solo Standby es una alternativa conservadora: libera memoria en caché sin vaciar las apps abiertas."/></StackPanel>
+                    <StackPanel><TextBlock Text="Cómo se comporta" Style="{StaticResource SectionTitle}"/><TextBlock Style="{StaticResource MutedText}" FontSize="12.5" TextWrapping="Wrap" Margin="0,7,0,0" Text="La limpieza automática espera a que la CPU total baje del 82% y solo actúa si se supera el umbral de uso o baja la memoria disponible mínima."/><Border Height="1" Background="{DynamicResource HairlineBrush}" Margin="0,12,0,10"/><TextBlock Style="{StaticResource MutedText}" FontSize="12.5" TextWrapping="Wrap" Text="Purgar solo Standby es una alternativa conservadora: libera memoria en caché sin vaciar las apps abiertas."/></StackPanel>
                 </Border>
             </StackPanel>
         </ScrollViewer>

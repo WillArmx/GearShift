@@ -42,7 +42,7 @@ public partial class DebloatView : UserControl, IPageActions
 
     private void Profile_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is Button { CommandParameter: string name }
+        if (sender is RadioButton { CommandParameter: string name }
             && Enum.TryParse<DebloatProfileKind>(name, ignoreCase: true, out var kind))
             Vm?.ApplyDebloatProfile(kind);
     }

@@ -6,12 +6,16 @@ INSTALACION Y DESINSTALACION
 ----------------------------
 
 Ejecuta el instalador. GearShift se instala en Program Files\GearShift.
+Esta entrega permite activar el motor en segundo plano, el arranque automatico
+con Windows y las limpiezas automaticas. La version portable no incluye esas
+funciones porque no instala tareas programadas ni procesos residentes.
 
 Durante la desinstalacion eliges entre:
 
   * Eliminar todo (Full Remove): detiene el motor, retira el arranque y
-    restaura los ajustes que tienen respaldo, incluidos ventilador, relojes
-    y curva V/F compatibles. Despues elimina configuracion y datos.
+    restaura los ajustes que tienen respaldo, incluidos ventilador, relojes,
+    curva V/F y la localizacion del sistema si GearShift la habia cambiado.
+    Despues elimina configuracion y datos.
 
     Si una restauracion necesaria falla, puedes reintentar o cancelar; no se
     borran los respaldos para ocultar el error. Las aplicaciones que ya se
@@ -25,7 +29,8 @@ Durante la desinstalacion eliges entre:
 VERSION PORTATIL
 ----------------
 
-Descomprime publish/win-x64 en cualquier sitio y ejecuta GearShift.exe.
+Descomprime el paquete portatil (publish/portable-win-x64 en el origen) en
+cualquier sitio y ejecuta GearShift.exe.
 Manten todas las DLL junto al ejecutable.
 
 - No instala el motor ni crea tareas programadas.

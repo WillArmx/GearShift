@@ -41,7 +41,9 @@ public static class StartupService
         }
 
         var executable = exePath;
-        var arguments = "--engine";
+        // El arranque pertenece exclusivamente a la instalación. El marcador explícito
+        // evita que el motor creado por Windows se interprete como una copia portátil.
+        var arguments = "--engine --installed";
         if (string.IsNullOrWhiteSpace(executable))
         {
             if (!EngineLauncher.TryGetEngineCommand(out executable, out arguments)) return false;

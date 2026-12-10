@@ -11,7 +11,11 @@ namespace GearShift.Views;
 
 public partial class SettingsView : UserControl, IPageActions
 {
-    public SettingsView() => InitializeComponent();
+    public SettingsView()
+    {
+        InitializeComponent();
+        Loaded += (_, _) => SyncThemeSelection();
+    }
 
     private MainViewModel? Vm => DataContext as MainViewModel;
 
@@ -21,8 +25,16 @@ public partial class SettingsView : UserControl, IPageActions
 
     private void Theme_Click(object sender, RoutedEventArgs e)
     {
-        if (Vm is { } vm && sender is Button { CommandParameter: string mode })
+        if (Vm is { } vm && sender is RadioButton { CommandParameter: string mode })
             vm.SetTheme(ThemeService.ParseMode(mode));
+    }
+
+    private void SyncThemeSelection()
+    {
+        var theme = Vm?.Settings.Theme ?? "Dark";
+        SystemThemeRadio.IsChecked = theme is not ("Light" or "Dark");
+        DarkThemeRadio.IsChecked = theme == "Dark";
+        LightThemeRadio.IsChecked = theme == "Light";
     }
 
     private async void StartEngine_Click(object sender, RoutedEventArgs e)

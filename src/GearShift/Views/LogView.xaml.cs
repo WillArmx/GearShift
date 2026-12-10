@@ -16,7 +16,11 @@ public partial class LogView : UserControl, IPageActions
     {
         InitializeComponent();
         DataContextChanged += (_, _) => HookAutoScroll();
-        Loaded += (_, _) => ScrollToEnd();
+        Loaded += (_, _) =>
+        {
+            SyncLevelSelection();
+            ScrollToEnd();
+        };
     }
 
     private MainViewModel? Vm => DataContext as MainViewModel;
@@ -51,6 +55,7 @@ public partial class LogView : UserControl, IPageActions
         var hadFilter = !string.IsNullOrWhiteSpace(vm.LogSearchText) || vm.LogLevelFilter != "Todos";
         vm.LogSearchText = "";
         vm.LogLevelFilter = "Todos";
+        TodosLevelRadio.IsChecked = true;
         return hadFilter;
     }
 
@@ -63,8 +68,17 @@ public partial class LogView : UserControl, IPageActions
 
     private void Level_Click(object sender, RoutedEventArgs e)
     {
-        if (Vm is not null && sender is Button { CommandParameter: string level })
+        if (Vm is not null && sender is RadioButton { CommandParameter: string level })
             Vm.LogLevelFilter = level;
+    }
+
+    private void SyncLevelSelection()
+    {
+        var level = Vm?.LogLevelFilter ?? "Todos";
+        TodosLevelRadio.IsChecked = level == "Todos";
+        InfoLevelRadio.IsChecked = level == "Información";
+        WarningLevelRadio.IsChecked = level == "Avisos";
+        ErrorLevelRadio.IsChecked = level == "Errores";
     }
 
     private void ClearSearch_Click(object sender, RoutedEventArgs e) => ClearFilters();

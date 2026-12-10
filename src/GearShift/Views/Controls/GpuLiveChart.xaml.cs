@@ -54,17 +54,17 @@ public partial class GpuLiveChart : UserControl
         {
             var y = ToY(value, height);
             AddLine(LeftPad, y, LeftPad + width, y, "ChartGridBrush", 1);
-            AddText(value.ToString(), 0, y - 7, 24, 10, TextAlignment.Right);
+            AddText(value.ToString(), 0, y - 7, 24, 11, TextAlignment.Right);
         }
-        AddText("Anterior", LeftPad, TopPad + height + 4, 60, 10, TextAlignment.Left);
-        AddText("Ahora", LeftPad + width - 52, TopPad + height + 4, 52, 10, TextAlignment.Right);
+        AddText("Anterior", LeftPad, TopPad + height + 4, 60, 11, TextAlignment.Left);
+        AddText("Ahora", LeftPad + width - 52, TopPad + height + 4, 52, 11, TextAlignment.Right);
 
         if (_temperature.Count == 0)
         {
             var empty = new TextBlock
             {
                 Text = "Esperando telemetría de NVAPI…",
-                FontSize = 12,
+                FontSize = 13,
                 TextAlignment = TextAlignment.Center,
                 Width = width,
                 IsHitTestVisible = false

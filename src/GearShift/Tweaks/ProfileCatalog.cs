@@ -14,8 +14,13 @@ public static class ProfileCatalog
 
     private static bool GamingPerformance(Tweak tweak, SystemSnapshot system)
     {
-        if (tweak.Category is TweakCategory.Gaming or TweakCategory.Red)
+        if (tweak.Category == TweakCategory.Gaming)
             return true;
+
+        // En red solo entran los ajustes moderados. Los avanzados (por ejemplo el de la NIC)
+        // dependen del adaptador y no deben marcarse solos en un perfil general.
+        if (tweak.Category == TweakCategory.Red)
+            return tweak.Risk != RiskLevel.Avanzado;
 
         if (tweak.Category != TweakCategory.Rendimiento)
             return false;
@@ -26,7 +31,6 @@ public static class ProfileCatalog
             "perf.background_apps" => true,
             "perf.power_throttling" => true,
             "perf.win32_priority" => true,
-            "perf.large_system_cache_off" => true,
             "perf.disable_memory_compression" => HasEnoughRam(system),
             "perf.power_plan_high" => !system.IsLaptop,
             _ => false
@@ -119,7 +123,8 @@ public static class DebloatProfileCatalog
         "debloat.sound_recorder",
         "debloat.alarms",
         "debloat.mail_calendar",
-        "debloat.teams_new"
+        "debloat.teams_new",
+        "debloat.microsoft_family"
     };
 
     public static IReadOnlyList<DebloatProfileDefinition> All { get; } = new List<DebloatProfileDefinition>

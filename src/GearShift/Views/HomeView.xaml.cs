@@ -1,6 +1,8 @@
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using GearShift.Models;
 using GearShift.ViewModels;
 
 namespace GearShift.Views;
@@ -60,5 +62,38 @@ public partial class HomeView : UserControl, IPageActions
     private async void QuickCleanup_Click(object sender, RoutedEventArgs e)
     {
         if (Vm is { } vm) await vm.RunBusyAsync(x => x.ExecuteSystemAction("system.cleanup_temp"));
+    }
+
+    private async void UndoAll_Click(object sender, RoutedEventArgs e)
+    {
+        if (Vm is not { IsBusy: false } vm) return;
+
+        var parts = new List<string>();
+        if (vm.RevertibleCount > 0) parts.Add($"{vm.RevertibleCount} ajustes con respaldo");
+        if (vm.HasGpuChanges) parts.Add("los ajustes de GPU");
+        if (vm.HasStartupBackup) parts.Add("las entradas de inicio");
+
+        if (parts.Count == 0)
+        {
+            vm.AppendLog("No hay cambios que deshacer.", LogLevel.Warning);
+            return;
+        }
+
+        var answer = MessageBox.Show(
+            "Se restaurará el estado anterior de " + string.Join(", ", parts) + ".\n\n"
+                + "El motor en segundo plano se detendrá. Las aplicaciones desinstaladas desde "
+                + "Debloat no se recuperan aquí.\n\n¿Deshacer todo?",
+            "Deshacer todos los cambios",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning,
+            MessageBoxResult.No);
+
+        if (answer != MessageBoxResult.Yes) return;
+
+        var (summary, complete) = await vm.UndoEverythingAsync();
+        MessageBox.Show(summary,
+            complete ? "Deshacer completado" : "Deshacer incompleto",
+            MessageBoxButton.OK,
+            complete ? MessageBoxImage.Information : MessageBoxImage.Warning);
     }
 }

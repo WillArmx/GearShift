@@ -52,7 +52,7 @@ public static class ThemeService
 {
     private const string PersonalizeKey = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
     private const string AccentKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\Accent";
-    private static readonly Color FallbackAccent = Color.FromRgb(0xF2, 0xA6, 0x5A);
+    private static readonly Color FallbackAccent = Color.FromRgb(0xF4, 0xA2, 0x61);
 
     private static System.Threading.Timer? _watcher;
     private static ThemeMode _mode = ThemeMode.Auto;
@@ -189,43 +189,43 @@ public static class ThemeService
     private static ThemePalette BuildDark(Color accent) => new()
     {
         IsLight = false,
-        Bg = Rgb(0x0B0E12),
-        Sidebar = Rgb(0x101419),
-        Surface = Rgb(0x14181D),
-        Surface2 = Rgb(0x1B2129),
-        Surface3 = Rgb(0x252E39),
-        Border = Rgb(0x35404D),
-        Text = Rgb(0xF1F3F6),
-        Muted = Rgb(0xA1ACBA),
+        Bg = Rgb(0x0A0D11),
+        Sidebar = Rgb(0x0E1217),
+        Surface = Rgb(0x14191F),
+        Surface2 = Rgb(0x1B2128),
+        Surface3 = Rgb(0x252D37),
+        Border = Rgb(0x2E3945),
+        Text = Rgb(0xF5F7FA),
+        Muted = Rgb(0xB5BECD),
         Accent = accent,
-        Accent2 = Blend(accent, Colors.White, 0.38),
-        AccentHover = Blend(accent, Colors.White, 0.16),
-        AccentSoft = WithAlpha(accent, 0x26),
+        Accent2 = Blend(accent, Colors.White, 0.42),
+        AccentHover = Blend(accent, Colors.White, 0.18),
+        AccentSoft = WithAlpha(accent, 0x24),
         AccentBorder = WithAlpha(accent, 0x66),
-        AccentText = Blend(accent, Colors.White, 0.22),
-        OnAccent = Luminance(accent) > 0.25 ? Rgb(0x17130E) : Colors.White,
-        Success = Rgb(0x55D6A5),
+        AccentText = Blend(accent, Colors.White, 0.28),
+        OnAccent = Luminance(accent) > 0.25 ? Rgb(0x17110B) : Colors.White,
+        Success = Rgb(0x62D9AA),
         Warn = Rgb(0xF3C969),
-        Danger = Rgb(0xFF707D),
-        Hairline = WithAlpha(Colors.White, 0x22),
-        ControlBorder = WithAlpha(Colors.White, 0x33),
-        HoverBorder = WithAlpha(Colors.White, 0x52),
-        Thumb = WithAlpha(Colors.White, 0x44),
-        RowAlt = WithAlpha(Colors.White, 0x0D),
-        ChartGrid = WithAlpha(Colors.White, 0x20)
+        Danger = Rgb(0xFF7885),
+        Hairline = WithAlpha(Colors.White, 0x1F),
+        ControlBorder = WithAlpha(Colors.White, 0x30),
+        HoverBorder = WithAlpha(Colors.White, 0x4A),
+        Thumb = WithAlpha(Colors.White, 0x4D),
+        RowAlt = WithAlpha(Colors.White, 0x0B),
+        ChartGrid = WithAlpha(Colors.White, 0x24)
     };
 
     private static ThemePalette BuildLight(Color accent) => new()
     {
         IsLight = true,
-        Bg = Rgb(0xF4F6F8),
-        Sidebar = Rgb(0xEBEEF2),
+        Bg = Rgb(0xF5F6F8),
+        Sidebar = Rgb(0xECEFF3),
         Surface = Rgb(0xFFFFFF),
-        Surface2 = Rgb(0xF0F2F5),
-        Surface3 = Rgb(0xE2E7ED),
-        Border = Rgb(0xCBD3DD),
+        Surface2 = Rgb(0xF1F3F6),
+        Surface3 = Rgb(0xE3E8EE),
+        Border = Rgb(0xC9D1DB),
         Text = Rgb(0x171B21),
-        Muted = Rgb(0x5C6673),
+        Muted = Rgb(0x596573),
         Accent = accent,
         Accent2 = Blend(accent, Colors.Black, 0.25),
         AccentHover = Blend(accent, Colors.Black, 0.16),

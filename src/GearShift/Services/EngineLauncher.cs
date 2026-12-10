@@ -149,7 +149,9 @@ public sealed class EngineLauncher
     public static bool TryGetEngineCommand(out string executable, out string arguments)
     {
         executable = Environment.ProcessPath ?? "";
-        arguments = "--engine";
+        // El proceso hijo hereda explícitamente el modo instalado. Así el motor no puede
+        // degradarse a portátil por un marcador sobrante o una publicación contaminada.
+        arguments = AppMode.IsPortable ? "--engine" : "--engine --installed";
         if (string.IsNullOrWhiteSpace(executable)) return false;
 
         if (string.Equals(Path.GetFileNameWithoutExtension(executable), "dotnet", StringComparison.OrdinalIgnoreCase))
@@ -158,7 +160,7 @@ public sealed class EngineLauncher
             var assembly = Assembly.GetEntryAssembly()?.Location;
 #pragma warning restore IL3000
             if (string.IsNullOrWhiteSpace(assembly)) return false;
-            arguments = "\"" + assembly + "\" --engine";
+            arguments = "\"" + assembly + "\" " + arguments;
         }
         return true;
     }

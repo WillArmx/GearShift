@@ -33,6 +33,7 @@ public sealed class SystemInfoService
             ProductName = product,
             DisplayVersion = display,
             Build = build.ToString(),
+            BuildNumber = build,
             IsWindows11 = is11,
             IsWindows10 = is10,
             IsSupported = is10 || is11,

@@ -74,6 +74,17 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
+        // Los StringFormat de los bindings usan el idioma del XAML (en-US) y el código usa la
+        // cultura del sistema: los importes se veían con separadores distintos. Se unifican.
+        try
+        {
+            var culture = System.Globalization.CultureInfo.CurrentCulture;
+            FrameworkElement.LanguageProperty.OverrideMetadata(
+                typeof(FrameworkElement),
+                new FrameworkPropertyMetadata(System.Windows.Markup.XmlLanguage.GetLanguage(culture.IetfLanguageTag)));
+        }
+        catch { }
+
         // Detecta el modo de entrega (portátil / instalado) antes de cualquier servicio
         // que dependa de la ubicación de la configuración o del motor residente.
         AppMode.Initialize(e.Args);
@@ -132,9 +143,10 @@ public partial class App : Application
             ? ThemeService.ParseMode(settings.Theme)
             : overrideArg["--theme=".Length..].ToLowerInvariant() switch
             {
-                "light" or "claro" => ThemeMode.Light,
-                "dark" or "oscuro" => ThemeMode.Dark,
-                _ => ThemeMode.Auto
+                // Se califica el tipo: .NET 11 añade también System.Windows.Application.ThemeMode.
+                "light" or "claro" => GearShift.Services.ThemeMode.Light,
+                "dark" or "oscuro" => GearShift.Services.ThemeMode.Dark,
+                _ => GearShift.Services.ThemeMode.Auto
             };
         ThemeService.Apply(mode, settings.FollowSystemAccent);
     }
@@ -170,6 +182,7 @@ public partial class App : Application
                 || string.Equals(Environment.GetEnvironmentVariable("VERVANT_UI_SHOT_MAXIMIZED"), "1",
                     StringComparison.Ordinal);
             var window = new MainWindow(startEngine: false) { Width = width, Height = height };
+            if (maximize) window.WindowState = WindowState.Maximized;
             MainWindow = window;
             window.Show();
             if (maximize) window.WindowState = WindowState.Maximized;
@@ -187,7 +200,7 @@ public partial class App : Application
                     $"DPI={dpi.DpiScaleX:0.##}x{dpi.DpiScaleY:0.##}");
             }
 
-            for (int i = 0; i < 10; i++)
+            for (int i = 0; i < 11; i++)
             {
                 window.SelectPage(i);
                 await Task.Delay(400);
@@ -374,6 +387,9 @@ public partial class App : Application
         }
 
         var tweakService = new TweakService(new BackupService(), new SystemInfoService());
+        var locationRestored = tweakService.RestoreRemovedLocationTweak(out var locationMessage);
+        if (!string.IsNullOrWhiteSpace(locationMessage))
+            EngineLog.Write("[UNINSTALL] Ubicación: " + locationMessage);
         var summary = tweakService.RevertAllAvailable(GearShift.Tweaks.TweakCatalog.CreateAll(), EngineLog.Write);
         EngineLog.Write($"[UNINSTALL] Ajustes: {summary.Restored} restaurados, {summary.Failed} con error, "
             + $"{summary.Unavailable} sin restauración automática.");
@@ -395,7 +411,7 @@ public partial class App : Application
             }
         }
 
-        if (summary.Failed > 0 || !gpuRestored)
+        if (summary.Failed > 0 || !gpuRestored || !locationRestored)
         {
             EngineLog.Write("[UNINSTALL] Full Remove incompleto; se conservan los datos de recuperación.");
             return 6;

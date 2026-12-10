@@ -202,6 +202,16 @@ public sealed class BackupService
         lock (_lock) return _tweakState.TryGetValue(tweakId, out var value) && value;
     }
 
+    /// <summary>Elimina el estado guardado de un tweak que ya no forma parte del catálogo.</summary>
+    public bool ForgetTweakState(string tweakId)
+    {
+        lock (_lock)
+        {
+            if (!_tweakState.Remove(tweakId)) return true;
+            return RequestSave();
+        }
+    }
+
     public bool HasRestoreData(string tweakId, int requiredRegistryEntries = 0)
     {
         lock (_lock)

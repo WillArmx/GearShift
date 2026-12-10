@@ -43,6 +43,14 @@ public sealed class Tweak : INotifyPropertyChanged
     public required TweakCategory Category { get; init; }
     public RiskLevel Risk { get; init; } = RiskLevel.Seguro;
     public WindowsTarget Target { get; init; } = WindowsTarget.Windows10And11;
+    /// <summary>Build mínimo de Windows en el que el ajuste tiene efecto (0 = sin mínimo).</summary>
+    public int MinBuild { get; init; }
+    /// <summary>Build máximo en el que el ajuste sigue siendo válido (0 = sin máximo).</summary>
+    public int MaxBuild { get; init; }
+
+    /// <summary>true si este equipo, con su build, admite el ajuste.</summary>
+    public bool MatchesBuild(int build) => (MinBuild == 0 || build >= MinBuild)
+        && (MaxBuild == 0 || build <= MaxBuild);
     public bool Recommended { get; init; }
     public bool RequiresRestart { get; init; }
     public bool Reversible { get; init; } = true;
@@ -91,7 +99,13 @@ public sealed class Tweak : INotifyPropertyChanged
             OnPropertyChanged(nameof(CanRevert));
         }
     }
-    public bool CanApply => IsStateVerified && !IsApplied && !IsAction;
+    /// <summary>
+    /// Runtime: el equipo actual cumple la versión y la build del ajuste. Si no, el ajuste
+    /// sigue en la lista solo cuando está aplicado o tiene respaldo, para poder revertirlo.
+    /// </summary>
+    public bool IsSupported { get; set; } = true;
+
+    public bool CanApply => IsSupported && IsStateVerified && !IsApplied && !IsAction;
     public bool CanRevert => IsApplied && IsStateVerified && Reversible && HasRestoreData;
     public string StatusNote { get => _statusNote; set { _statusNote = value; OnPropertyChanged(); } }
 
