@@ -6,7 +6,7 @@
 #define MyAppPublisher "GearShift"
 #define MyAppURL "https://github.com/GearShift"
 #define MyAppExeName "GearShift.exe"
-#define MyAppVersion "1.1.0"
+#define MyAppVersion "1.2.5"
 
 [Setup]
 AppId={{E3F2A1B4-C7D9-4A1E-8F3B-6D2E9C1A5B7F}}

@@ -9,7 +9,7 @@
     <RootNamespace>GearShift</RootNamespace>
     <!-- Usa -p:SkipElevation=true para compilar sin pedir administrador (útil para pruebas locales y capturas de UI). -->
     <ApplicationManifest Condition="'$(SkipElevation)' != 'true'">app.manifest</ApplicationManifest>
-    <Version>1.1.0</Version>
+    <Version>1.2.5</Version>
     <Product>GearShift</Product>
     <AssemblyTitle>GearShift</AssemblyTitle>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>

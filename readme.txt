@@ -1,4 +1,4 @@
-GearShift 1.1.0 - Optimizador, limpieza y control de GPU para Windows 10/11
+GearShift 1.2.5 - Optimizador, limpieza y control de GPU para Windows 10/11
 ========================================================================
 
 INSTALACION Y DESINSTALACION

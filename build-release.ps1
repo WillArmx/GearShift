@@ -10,7 +10,7 @@ $project = Join-Path $root "src/GearShift/GearShift.csproj"
 $setupScript = Join-Path $root "src/GearShift/Setup/GearShift.iss"
 $installedPublish = Join-Path $root "publish/win-x64"
 $portablePublish = Join-Path $root "publish/portable-win-x64"
-$portableZip = Join-Path $root "publish/GearShift-Portable-1.1.0.zip"
+$portableZip = Join-Path $root "publish/GearShift-Portable-1.2.5.zip"
 
 Write-Host "[1/5] Limpiando las publicaciones anteriores..." -ForegroundColor Cyan
 foreach ($directory in @($installedPublish, $portablePublish)) {
@@ -84,5 +84,5 @@ finally {
 }
 
 Write-Host "Listo." -ForegroundColor Green
-Write-Host "Instalador: src/GearShift/Setup/Output/GearShift-Setup-1.1.0.exe"
-Write-Host "Portátil:   publish/GearShift-Portable-1.1.0.zip"
+Write-Host "Instalador: src/GearShift/Setup/Output/GearShift-Setup-1.2.5.exe"
+Write-Host "Portátil:   publish/GearShift-Portable-1.2.5.zip"
