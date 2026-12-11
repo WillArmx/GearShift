@@ -7,31 +7,9 @@ using System.Runtime.InteropServices;
 
 namespace GearShift.Services;
 
-/// <summary>
-/// Modo Turbo orientado a juegos y esports.
-///
-/// El motor llama a <see cref="Apply"/> en cada ciclo. El servicio detecta el juego en
-/// ejecución y lo mantiene por delante del resto del sistema con cuatro palancas de Windows:
-///
-/// <list type="bullet">
-/// <item>Prioridad de CPU del proceso: <c>AboveNormal</c> (nunca <c>High</c>: reserva el
-/// tiempo de audio y puede provocar cortes).</item>
-/// <item>Prioridad del hilo principal: <c>AboveNormal</c>, para que el hilo de render no
-/// compita con el resto del proceso.</item>
-/// <item>Prioridad de E/S: <c>High</c>, para que la carga de recursos y el streaming de
-/// texturas no se queden detrás de la paginación de memoria.</item>
-/// <item>Sin limitación de velocidad de ejecución (EcoQoS): Windows 11 ralentiza los procesos
-/// en segundo plano; el juego deja de estar sujeto a esa marca.</item>
-/// </list>
-///
-/// Todo lo que se toca queda guardado y se restaura al desactivar el Turbo o al detener el
-/// motor. Cada ciclo vuelve a aplicar las prioridades porque los juegos y los lanzadores
-///devuelven por su cuenta la prioridad a `Normal`.
-///
-/// Sin juego detectado se mantiene el comportamiento anterior: el proceso en primer plano sube
-/// a <c>AboveNormal</c>. Con juego detectado el primer plano no se toca, para que el juego no
-/// compita con el navegador, el chat o el grabador de pantalla.
-/// </summary>
+// Modo Turbo: prioriza el juego activo (CPU e hilo principal en AboveNormal para no
+// ahogar el audio, E/S en High y sin EcoQoS) y restaura todo al desactivar o parar el motor.
+// Si no hay juego detectado, sube solo la ventana en primer plano.
 public sealed class TurboService : IDisposable
 {
     private const uint ProcessQueryLimitedInformation = 0x1000;

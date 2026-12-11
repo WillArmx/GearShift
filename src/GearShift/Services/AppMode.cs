@@ -3,16 +3,7 @@ using System.IO;
 
 namespace GearShift.Services;
 
-/// <summary>
-/// Modo de entrega de la aplicación: instalado o portátil.
-/// <para>
-/// En modo instalado la app se ejecuta desde Program Files, guarda la configuración en
-/// %AppData%/%ProgramData%, registra una tarea programada y puede ejecutar el motor en
-/// segundo plano. En modo portátil se ejecuta desde una carpeta elegida por el usuario
-/// (por ejemplo, un .zip descomprimido), guarda la configuración junto al ejecutable y
-/// no instala tareas programadas ni motor residente.
-/// </para>
-/// </summary>
+// Detecta si la app corre en modo instalado (%AppData%, motor y arranque) o portátil (junto al exe).
 public static class AppMode
 {
     private const string PortableMarkerName = ".portable";
@@ -22,7 +13,6 @@ public static class AppMode
     private static string _exeDirectory = "";
     private static bool _isPortable;
 
-    /// <summary>Directorio que contiene el ejecutable actual.</summary>
     public static string ExeDirectory
     {
         get
@@ -32,7 +22,6 @@ public static class AppMode
         }
     }
 
-    /// <summary>true cuando la app se ejecuta como portátil (sin instalación).</summary>
     public static bool IsPortable
     {
         get
@@ -42,7 +31,7 @@ public static class AppMode
         }
     }
 
-    /// <summary>Garantiza que el modo se haya detectado antes de acceder a sus propiedades.</summary>
+    // Garantiza la detección antes de leer cualquier propiedad.
     private static void EnsureInitialized(string[] args)
     {
         if (_initialized) return;

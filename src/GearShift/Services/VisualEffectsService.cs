@@ -5,19 +5,10 @@ using Microsoft.Win32;
 
 namespace GearShift.Services;
 
-/// <summary>
-/// Efectos visuales de Windows (Sistema > Opciones de rendimiento > Efectos visuales).
-/// Reproduce el perfil "Personalizar" dejando activos solo los cuatro efectos que no
-/// sacrifican legibilidad: cuadros combinados, contenido al arrastrar, rectángulo de
-/// selección translúcido y suavizado de fuentes.
-/// </summary>
-/// <remarks>
-/// Correspondencia de bits de <c>UserPreferencesMask</c> verificada contra
-/// SystemParametersInfo en Windows 11: menús = byte0/0x02, cuadros combinados = byte0/0x04,
-/// desplazamiento suave = byte0/0x08, atenuar menús = byte1/0x02, atenuar tras hacer clic =
-/// byte1/0x04, tooltips = byte1/0x08 y 0x10, sombra del puntero = byte1/0x20,
-/// sombras bajo ventanas = byte2/0x04, animar controles = byte4/0x02.
-/// </remarks>
+// Efectos visuales de Windows: deja solo 4 opciones básicas (cuadros combinados,
+// contenido al arrastrar, rectángulo translúcido y suavizado de fuentes).
+// Bits de UserPreferencesMask en Win11: menús=b0/0x02, combo=b0/0x04, scroll=b0/0x08,
+// fade=b1/0x02+0x04, tooltips=b1/0x08+0x10, sombra puntero=b1/0x20, sombras ventanas=b2/0x04, animar=b4/0x02.
 public static class VisualEffectsService
 {
     public const string TweakId = "perf.visual_effects";

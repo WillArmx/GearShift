@@ -6,17 +6,8 @@ using GearShift.Models;
 
 namespace GearShift.Services;
 
-/// <summary>
-/// Enlace dinámico con nvapi64.dll mediante nvapi_QueryInterface.
-///
-/// Se carga en tiempo de ejecución (sin paquetes NuGet ni DLLs distribuidas) para que la
-/// aplicación siga funcionando en equipos sin GPU NVIDIA: todas las llamadas devuelven un
-/// código de estado y el servicio de más alto nivel decide cómo degradar.
-///
-/// Los identificadores de función, delegados y estructuras se han contrastado con el código
-/// público de NvAPIWrapper (falahati/NvAPIWrapper). Los campos "Unknown"/"Reserved" se
-/// conservan porque el controlador los lee en las llamadas de escritura.
-/// </summary>
+// Binding dinámico a nvapi64.dll vía nvapi_QueryInterface (sin NuGet ni DLLs extra).
+// Los IDs y structs siguen NvAPIWrapper; no quitar campos Reserved porque el driver los lee al escribir.
 internal static class NvApi
 {
     internal const int Ok = 0;

@@ -12,11 +12,7 @@ public sealed class SettingsService
 {
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 
-    /// <summary>
-    /// La interfaz y el motor son procesos distintos que guardan el mismo archivo. Este
-    /// mutex (por sesión de Windows) serializa esas escrituras para que una no pise el
-    /// cambio de la otra.
-    /// </summary>
+    // Mutex por sesión para que la UI y el motor no se pisen al guardar settings.json.
     private const string FileMutexName = @"Local\GearShiftSettings";
 
     private readonly string _path;

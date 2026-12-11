@@ -3,40 +3,22 @@ using System.IO;
 
 namespace GearShift.Services;
 
-/// <summary>
-/// Rutas de datos de la aplicación. La carpeta vigente es %AppData%\GearShift y
-/// %ProgramData%\GearShift. Si el equipo todavía conserva los datos de la anterior
-/// denominación («VervantOptimizer»), se copian una sola vez para que no se pierdan
-/// la configuración, los respaldos ni el estado del motor.
-/// </summary>
+// Rutas de datos: en portátil junto al exe; en instalado en %AppData%/%ProgramData%\GearShift.
+// Si aún existen datos de VervantOptimizer, se copian una sola vez para no perder respaldos ni ajustes.
 public static class AppDataPaths
 {
-    /// <summary>Nombre de la carpeta de datos con la denominación actual.</summary>
     public const string FolderName = "GearShift";
-
-    /// <summary>Nombre de la carpeta con la denominación anterior.</summary>
     public const string LegacyFolderName = "VervantOptimizer";
 
-    /// <summary>
-    /// Marca que deja constancia de que la copia heredada ya se hizo. La versión sube si
-    /// cambia el proceso de copia, para que la copia se repita con la lógica corregida.
-    /// </summary>
+    // Marcador de migración única (sube de versión si cambia la lógica de copia).
     private const string MigrationMarkerName = ".legacy-migration.v2";
 
     private static readonly object MigrationGate = new();
 
-    /// <summary>
-    /// Carpeta de datos por usuario. En modo portátil es el directorio del ejecutable
-    /// (configuración junto al exe). En modo instalado es %AppData%\GearShift.
-    /// </summary>
     public static string UserDirectory => AppMode.IsPortable
         ? AppMode.ExeDirectory
         : Resolve(Environment.SpecialFolder.ApplicationData);
 
-    /// <summary>
-    /// Carpeta de datos compartidos. En modo portátil es el directorio del ejecutable.
-    /// En modo instalado es %ProgramData%\GearShift.
-    /// </summary>
     public static string SharedDirectory => AppMode.IsPortable
         ? AppMode.ExeDirectory
         : Resolve(Environment.SpecialFolder.CommonApplicationData);

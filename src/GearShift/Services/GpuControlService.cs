@@ -9,14 +9,8 @@ using GearShift.Models;
 
 namespace GearShift.Services;
 
-/// <summary>
-/// Control de GPU NVIDIA basado exclusivamente en NVAPI oficial (nvapi64.dll cargado en
-/// tiempo de ejecución). Nunca usa NVML ni controladores de terceros.
-///
-/// Todas las operaciones de escritura son opcionales: si el controlador no expone una
-/// función, se devuelve un <see cref="GpuControlResult"/> de error y la aplicación sigue
-/// funcionando con telemetría de solo lectura.
-/// </summary>
+// Control de GPU NVIDIA usando solo NVAPI oficial (nvapi64.dll en tiempo de ejecución).
+// Si el driver no soporta alguna escritura, devuelve error y sigue con telemetría de solo lectura.
 public sealed class GpuControlService : IDisposable
 {
     private const uint ClockDomainGraphics = 0;
