@@ -79,7 +79,7 @@ public partial class HomeView : UserControl, IPageActions
             return;
         }
 
-        var answer = MessageBox.Show(
+        var answer = ThemedMessageBox.Show(
             "Se restaurará el estado anterior de " + string.Join(", ", parts) + ".\n\n"
                 + "El motor en segundo plano se detendrá. Las aplicaciones desinstaladas desde "
                 + "Debloat no se recuperan aquí.\n\n¿Deshacer todo?",
@@ -91,7 +91,7 @@ public partial class HomeView : UserControl, IPageActions
         if (answer != MessageBoxResult.Yes) return;
 
         var (summary, complete) = await vm.UndoEverythingAsync();
-        MessageBox.Show(summary,
+        ThemedMessageBox.Show(summary,
             complete ? "Deshacer completado" : "Deshacer incompleto",
             MessageBoxButton.OK,
             complete ? MessageBoxImage.Information : MessageBoxImage.Warning);

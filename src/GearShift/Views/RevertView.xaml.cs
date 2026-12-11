@@ -56,7 +56,7 @@ public partial class RevertView : UserControl, IPageActions
             return;
         }
 
-        var answer = MessageBox.Show(
+        var answer = ThemedMessageBox.Show(
             $"Se restaurará la configuración anterior de {count} cambios seleccionados. ¿Deseas continuar?",
             "Confirmar reversión",
             MessageBoxButton.YesNo,

@@ -664,7 +664,7 @@ public partial class GpuView : UserControl, IPageActions
     private async void RevertVf_Click(object sender, RoutedEventArgs e)
     {
         if (Vm is not { IsBusy: false } vm) return;
-        var confirm = MessageBox.Show(
+        var confirm = ThemedMessageBox.Show(
             "¿Revertir solo la curva V/F? El ventilador y los relojes no se modificarán.",
             "GearShift", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (confirm != MessageBoxResult.Yes) return;
@@ -675,7 +675,7 @@ public partial class GpuView : UserControl, IPageActions
     private async void RevertFan_Click(object sender, RoutedEventArgs e)
     {
         if (Vm is not { IsBusy: false } vm) return;
-        var confirm = MessageBox.Show(
+        var confirm = ThemedMessageBox.Show(
             "¿Revertir solo la curva del ventilador? La curva V/F y los relojes no se modificarán.",
             "GearShift", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (confirm != MessageBoxResult.Yes) return;
@@ -700,7 +700,7 @@ public partial class GpuView : UserControl, IPageActions
     private async void ApplyProfile_Click(object sender, RoutedEventArgs e)
     {
         if (Vm is not { IsBusy: false } vm || vm.SelectedGpuProfile is not { } profile) return;
-        var confirm = MessageBox.Show(
+        var confirm = ThemedMessageBox.Show(
             $"Se aplicará el perfil «{profile.Name}» a la GPU.\n\n{profile.DetailText}\n\n¿Deseas continuar?",
             "Aplicar perfil", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (confirm != MessageBoxResult.Yes) return;
@@ -712,7 +712,7 @@ public partial class GpuView : UserControl, IPageActions
     private void DeleteProfile_Click(object sender, RoutedEventArgs e)
     {
         if (Vm is not { } vm || vm.SelectedGpuProfile is not { } profile) return;
-        var confirm = MessageBox.Show(
+        var confirm = ThemedMessageBox.Show(
             $"Se quitará el perfil «{profile.Name}» de la lista. Los ajustes activos no cambian.\n\n¿Deseas continuar?",
             "Quitar perfil", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (confirm == MessageBoxResult.Yes) vm.RemoveGpuProfile(profile);

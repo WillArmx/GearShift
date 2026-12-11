@@ -27,7 +27,7 @@ public partial class CleanerView : UserControl, IPageActions
     {
         if (Vm is not { } vm) return;
         var selected = vm.CleanerCategories.Count;
-        var answer = MessageBox.Show(
+        var answer = ThemedMessageBox.Show(
             selected > 0
                 ? $"Se limpiarán las categorías del análisis actual. Los documentos personales no se tocan.\n\n¿Continuar?"
                 : "Se limpiarán las categorías marcadas. Analizar antes muestra el espacio real recuperable.\n\n¿Continuar?",

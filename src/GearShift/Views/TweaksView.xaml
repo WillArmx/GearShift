@@ -102,7 +102,33 @@
                                                     <TextBlock Text="Recomendado" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}"/>
                                                 </Border>
                                                 <TextBlock Style="{StaticResource ListMeta}" FontSize="11.5" VerticalAlignment="Center">
-                                                    <Run Text="  ·  "/><Run Text="{Binding Category}"/><Run Text="  ·  "/><Run Text="{Binding Risk}"/>
+                                                    <Run Text="  ·  "/><Run Text="{Binding Category}"/>
+                                                </TextBlock>
+                                                <Border CornerRadius="4" Padding="5,1" Margin="8,0,0,0" VerticalAlignment="Center" BorderThickness="1"
+                                                        BorderBrush="{DynamicResource WarnBrush}">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border"><Setter Property="Visibility" Value="Collapsed"/>
+                                                            <Style.Triggers><DataTrigger Binding="{Binding Risk}" Value="Moderado"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                    <TextBlock Text="Moderado" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource WarnBrush}"/>
+                                                </Border>
+                                                <Border CornerRadius="4" Padding="5,1" Margin="8,0,0,0" VerticalAlignment="Center" BorderThickness="1"
+                                                        BorderBrush="{DynamicResource DangerBrush}">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border"><Setter Property="Visibility" Value="Collapsed"/>
+                                                            <Style.Triggers><DataTrigger Binding="{Binding Risk}" Value="Avanzado"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                    <TextBlock Text="Avanzado" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource DangerBrush}"/>
+                                                </Border>
+                                                <TextBlock FontSize="11.5" VerticalAlignment="Center">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock" BasedOn="{StaticResource ListMeta}"><Setter Property="Visibility" Value="Collapsed"/>
+                                                            <Style.Triggers><DataTrigger Binding="{Binding Risk}" Value="Seguro"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                    <Run Text="  ·  Seguro"/>
                                                 </TextBlock>
                                             </StackPanel>
                                             <TextBlock Text="{Binding Description}" Style="{StaticResource MutedText}" FontSize="12.5" TextWrapping="NoWrap"

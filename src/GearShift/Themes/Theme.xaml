@@ -34,6 +34,8 @@
     <SolidColorBrush x:Key="SuccessBrush" Color="#FF55D6A5"/>
     <SolidColorBrush x:Key="WarnBrush" Color="#FFF3C969"/>
     <SolidColorBrush x:Key="DangerBrush" Color="#FFFF707D"/>
+    <SolidColorBrush x:Key="DangerSoftBrush" Color="#1FFF707D"/>
+    <SolidColorBrush x:Key="DangerBorderBrush" Color="#59FF707D"/>
     <SolidColorBrush x:Key="HairlineBrush" Color="#1FFFFFFF"/>
     <SolidColorBrush x:Key="ControlBorderBrush" Color="#30FFFFFF"/>
     <SolidColorBrush x:Key="HoverBorderBrush" Color="#4AFFFFFF"/>
@@ -59,8 +61,7 @@
     <SolidColorBrush x:Key="CurveGuideBrush" Color="#FF8E8E96"/>
     <SolidColorBrush x:Key="CurveGuideLabelBackgroundBrush" Color="#F2121214"/>
 
-    <!-- Modo del ventilador: rojo = curva manual, azul = control automático. -->
-    <SolidColorBrush x:Key="FanManualBrush" Color="#FFE10031"/>
+    <!-- Modo del ventilador / curva: azul = automático, acento = control manual. -->
     <SolidColorBrush x:Key="FanAutoBlueBrush" Color="#FF2F80ED"/>
 
     <FontFamily x:Key="AppFont">pack://application:,,,/Assets/Fonts/Inter/#Inter</FontFamily>
@@ -522,7 +523,7 @@
         <Setter Property="Padding" Value="0"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
-        <Setter Property="ToolTip" Value="Azul: automático · Rojo: curva manual"/>
+        <Setter Property="ToolTip" Value="Azul: automático · Acento: manual"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
@@ -543,7 +544,7 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="track" Property="Background" Value="{DynamicResource FanManualBrush}"/>
+                            <Setter TargetName="track" Property="Background" Value="{DynamicResource AccentBrush}"/>
                             <Setter TargetName="thumb" Property="RenderTransform">
                                 <Setter.Value>
                                     <TranslateTransform X="22"/>
@@ -563,16 +564,14 @@
         </Setter>
     </Style>
 
-    <!-- Etiquetas situadas debajo del toggle, con el color del modo correspondiente. -->
+    <!-- Etiquetas de modo junto al toggle; la vista resalta el estado activo. -->
     <Style x:Key="ModeAutoLabel" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="11"/>
-        <Setter Property="FontWeight" Value="SemiBold"/>
-        <Setter Property="Foreground" Value="{DynamicResource FanAutoBlueBrush}"/>
+        <Setter Property="FontSize" Value="11.5"/>
+        <Setter Property="FontWeight" Value="Medium"/>
+        <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
         <Setter Property="HorizontalAlignment" Value="Center"/>
     </Style>
-    <Style x:Key="ModeManualLabel" TargetType="TextBlock" BasedOn="{StaticResource ModeAutoLabel}">
-        <Setter Property="Foreground" Value="{DynamicResource FanManualBrush}"/>
-    </Style>
+    <Style x:Key="ModeManualLabel" TargetType="TextBlock" BasedOn="{StaticResource ModeAutoLabel}"/>
 
     <Style TargetType="ComboBox">
         <Setter Property="FontFamily" Value="{StaticResource AppFont}"/>
@@ -1108,6 +1107,44 @@
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource TextBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="bd" Property="Background" Value="{DynamicResource Surface2Brush}"/>
+                            <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+                            <Setter Property="Opacity" Value="0.42"/>
+                            <Setter Property="Cursor" Value="Arrow"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="SubtleDangerButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource DangerBorderBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="bd" Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
+                            CornerRadius="9" TextElement.Foreground="{TemplateBinding Foreground}">
+                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                          Margin="{TemplateBinding Padding}"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="bd" Property="Background" Value="{DynamicResource DangerSoftBrush}"/>
+                            <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource DangerBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="bd" Property="Opacity" Value="0.78"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource DangerBrush}"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="bd" Property="Background" Value="{DynamicResource Surface2Brush}"/>

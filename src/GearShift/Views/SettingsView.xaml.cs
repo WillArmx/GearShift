@@ -61,7 +61,7 @@ public partial class SettingsView : UserControl, IPageActions
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"No se pudo abrir el registro del motor: {ex.Message}", "Ajustes",
+            ThemedMessageBox.Show($"No se pudo abrir el registro del motor: {ex.Message}", "Ajustes",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
@@ -76,7 +76,7 @@ public partial class SettingsView : UserControl, IPageActions
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"No se pudo abrir la carpeta de datos: {ex.Message}", "Ajustes",
+            ThemedMessageBox.Show($"No se pudo abrir la carpeta de datos: {ex.Message}", "Ajustes",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
@@ -89,7 +89,7 @@ public partial class SettingsView : UserControl, IPageActions
             var resource = Application.GetResourceStream(new Uri("Assets/Fonts/Inter/LICENSE.txt", UriKind.Relative));
             if (resource is null)
             {
-                MessageBox.Show("No se pudo cargar la licencia de la tipografía.", "Ajustes",
+                ThemedMessageBox.Show("No se pudo cargar la licencia de la tipografía.", "Ajustes",
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
@@ -124,7 +124,7 @@ public partial class SettingsView : UserControl, IPageActions
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"No se pudo mostrar la licencia: {ex.Message}", "Ajustes",
+            ThemedMessageBox.Show($"No se pudo mostrar la licencia: {ex.Message}", "Ajustes",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }

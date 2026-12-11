@@ -220,6 +220,37 @@ public partial class App : Application
                 SaveWindow(window, Path.Combine(directory, $"page-{i}.png"));
             }
 
+            // Lista de Tweaks desplazada al final: ahí aparecen los ajustes Moderado y Avanzado.
+            window.SelectPage(1);
+            await Task.Delay(400);
+            window.UpdateLayout();
+            if (window.Content is DependencyObject tweaksRoot && FindScrollViewer(tweaksRoot) is { } tweaksScroller)
+            {
+                tweaksScroller.ScrollToVerticalOffset(tweaksScroller.ScrollableHeight * 0.6);
+                window.UpdateLayout();
+                await Task.Delay(250);
+                SaveWindow(window, Path.Combine(directory, "page-1-risk.png"));
+            }
+
+            // Diálogos con el tema propio: una confirmación destructiva y un aviso informativo.
+            var samples = new (string File, string Text, string Caption, MessageBoxButton Buttons, MessageBoxImage Image, MessageBoxResult Default)[]
+            {
+                ("dialog-confirm.png",
+                    "Se restaurará el estado anterior de 12 ajustes con respaldo y los ajustes de GPU.\n\nEl motor en segundo plano se detendrá. Las aplicaciones desinstaladas desde Debloat no se recuperan aquí.\n\n¿Deshacer todo?",
+                    "Deshacer todos los cambios", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No),
+                ("dialog-info.png", "Limpieza completada.", "GearShift", MessageBoxButton.OK, MessageBoxImage.Information, MessageBoxResult.OK)
+            };
+            foreach (var sample in samples)
+            {
+                var dialog = ThemedMessageBox.Create(sample.Text, sample.Caption, sample.Buttons, sample.Image, sample.Default);
+                dialog.Owner = window;
+                dialog.Show();
+                await Task.Delay(400);
+                dialog.UpdateLayout();
+                SaveWindow(dialog, Path.Combine(directory, sample.File));
+                dialog.Close();
+            }
+
             window.Close();
         }
         catch (Exception ex)

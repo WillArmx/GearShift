@@ -69,7 +69,7 @@ public partial class DebloatView : UserControl, IPageActions
             return;
         }
 
-        var answer = MessageBox.Show(
+        var answer = ThemedMessageBox.Show(
             $"Se procesarán {selectedCount} componentes seleccionados. Esto puede desinstalar aplicaciones, retirar servicios o bloquear sincronización.\n\nLas desinstalaciones no tienen reversión automática. ¿Deseas continuar?",
             "Confirmar desinstalación Debloat",
             MessageBoxButton.YesNo,

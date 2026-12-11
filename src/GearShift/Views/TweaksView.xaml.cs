@@ -71,7 +71,7 @@ public partial class TweaksView : UserControl, IPageActions
     {
         if (Vm is not { } vm) return;
 
-        var answer = MessageBox.Show(
+        var answer = ThemedMessageBox.Show(
             "Se cerrarán y volverán a abrirse el Explorador y la barra de tareas para aplicar los cambios de apariencia.\n\n¿Deseas continuar?",
             "Reiniciar Explorador",
             MessageBoxButton.YesNo,
@@ -91,7 +91,7 @@ public partial class TweaksView : UserControl, IPageActions
             return;
         }
 
-        var answer = MessageBox.Show(
+        var answer = ThemedMessageBox.Show(
             $"Se aplicarán {count} ajustes seleccionados. Los cambios de registro guardan antes el estado original.\n\n¿Deseas continuar?",
             "Confirmar cambios",
             MessageBoxButton.YesNo,

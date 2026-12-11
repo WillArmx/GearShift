@@ -75,8 +75,18 @@
                             <TextBlock Grid.Column="1" Text="{Binding EngineStatusText}" FontSize="14" FontWeight="SemiBold"
                                        Margin="7,0,0,0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"/>
                         </Grid>
-                        <TextBlock Text="En segundo plano" Style="{StaticResource MutedText}" FontSize="12" Margin="0,6,0,0"
-                                   TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock FontSize="12" Margin="0,6,0,0" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
+                                    <Setter Property="Text" Value="GPU y reglas sin reaplicar"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding EngineRunning}" Value="True">
+                                            <Setter Property="Text" Value="Mantiene GPU y reglas de procesos"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
                     </StackPanel>
                 </Grid>
             </Border>
@@ -167,7 +177,7 @@
                                 <Button Content="Limpiar temporales" Click="QuickCleanup_Click" Style="{StaticResource ToolbarButton}" Margin="0,0,0,7"/>
                             </WrapPanel>
                             <Border Height="1" Background="{DynamicResource HairlineBrush}" Margin="0,9,0,10"/>
-                            <Button Content="Deshacer todo" Click="UndoAll_Click" Style="{StaticResource DangerButton}"
+                            <Button Content="Deshacer todo" Click="UndoAll_Click" Style="{StaticResource SubtleDangerButton}"
                                     HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="0,7"/>
                             <TextBlock Text="Revierte los ajustes con respaldo, la GPU y el inicio, y detiene el motor."
                                        Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,6,0,0" TextWrapping="Wrap"/>

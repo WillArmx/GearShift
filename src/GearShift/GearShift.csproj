@@ -5,7 +5,6 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
-    <UseWindowsForms>true</UseWindowsForms>
     <AssemblyName>GearShift</AssemblyName>
     <RootNamespace>GearShift</RootNamespace>
     <!-- Usa -p:SkipElevation=true para compilar sin pedir administrador (útil para pruebas locales y capturas de UI). -->
@@ -29,8 +28,5 @@
     <!-- La fuente Inter (SIL OFL) va embebida en el ejecutable, así no hace falta instalar nada aparte. -->
     <Resource Include="Assets\Fonts\Inter\LICENSE.txt" />
     <PackageReference Include="System.Management" Version="11.0.0" />
-    <!-- WinForms se deja por compatibilidad; el motor ya no usa icono de bandeja del sistema. -->
-    <Using Remove="System.Windows.Forms" />
-    <Using Remove="System.Drawing" />
   </ItemGroup>
 </Project>

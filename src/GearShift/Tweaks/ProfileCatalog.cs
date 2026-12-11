@@ -14,8 +14,10 @@ public static class ProfileCatalog
 
     private static bool GamingPerformance(Tweak tweak, SystemSnapshot system)
     {
+        // Los ajustes avanzados de Gaming (p. ej. desactivar las optimizaciones de pantalla completa)
+        // rompen superposiciones y capturas: no se marcan solos para no afectar el uso diario.
         if (tweak.Category == TweakCategory.Gaming)
-            return true;
+            return tweak.Risk != RiskLevel.Avanzado;
 
         // En red solo entran los ajustes moderados. Los avanzados (por ejemplo el de la NIC)
         // dependen del adaptador y no deben marcarse solos en un perfil general.
@@ -45,8 +47,17 @@ public static class ProfileCatalog
             System.Globalization.CultureInfo.InvariantCulture, out var gb) && gb >= 15.5;
     }
 
+    // Ajustes que un perfil de un clic nunca debe marcar: reducen la seguridad (HVCI), dependen del
+    // driver de la NIC (su propia nota dice que no se usa en perfiles) o degradan la búsqueda diaria.
+    private static readonly HashSet<string> ManualOnlyIds = new()
+    {
+        "perf.memory_integrity_off",
+        "net.nic_low_latency",
+        "perf.search_indexing_pause"
+    };
+
     private static bool Advanced(Tweak tweak)
-        => tweak.Category != TweakCategory.Debloat && !tweak.IsAction;
+        => tweak.Category != TweakCategory.Debloat && !tweak.IsAction && !ManualOnlyIds.Contains(tweak.Id);
 
     public static IReadOnlyList<ProfileDefinition> All { get; } = new List<ProfileDefinition>
     {
@@ -65,13 +76,13 @@ public static class ProfileCatalog
         new(
             ProfileKind.Gaming,
             "Gaming",
-            "Prioriza juegos: Modo Juego, HAGS, captura en segundo plano, ajustes de CPU, memoria y latencia. La desactivación de compresión solo se marca automáticamente con aproximadamente 16 GB de RAM o más; revisa los cambios moderados antes de aplicarlos.",
+            "Prioriza juegos: Modo Juego, HAGS, captura en segundo plano, ajustes de CPU, memoria y latencia. La desactivación de compresión solo se marca automáticamente con aproximadamente 16 GB de RAM o más; revisa los cambios moderados antes de aplicarlos. Los ajustes avanzados no se marcan solos.",
             (t, s) => Baseline(t) || GamingPerformance(t, s)),
 
         new(
             ProfileKind.Avanzado,
             "Avanzado",
-            "Selecciona todos los tweaks disponibles excepto Debloat y acciones puntuales; incluye ajustes moderados y avanzados que requieren criterio.",
+            "Selecciona todos los tweaks disponibles excepto Debloat y acciones puntuales; incluye ajustes moderados y avanzados que requieren criterio. Quedan fuera los que reducen la seguridad o dependen del hardware (integridad de memoria, modo de baja latencia de la red y pausa de la indexación): márcalos a mano si los necesitas.",
             (t, _) => Advanced(t)),
     };
 

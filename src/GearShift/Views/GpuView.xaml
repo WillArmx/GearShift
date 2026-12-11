@@ -250,12 +250,34 @@
                                            Style="{StaticResource MutedText}" FontSize="12.5" Margin="0,4,0,0"/>
                             </StackPanel>
                             <StackPanel Grid.Column="1" HorizontalAlignment="Right" Orientation="Horizontal">
-                                <TextBlock Text="Auto" Style="{StaticResource ModeAutoLabel}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <TextBlock Text="Auto" VerticalAlignment="Center" Margin="0,0,7,0">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource ModeAutoLabel}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsChecked, ElementName=FanToggle}" Value="False">
+                                                    <Setter Property="Foreground" Value="{DynamicResource FanAutoBlueBrush}"/>
+                                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
                                 <CheckBox x:Name="FanToggle" Style="{StaticResource FanModeToggle}"
                                           AutomationProperties.Name="Modo del ventilador"
                                           IsChecked="{Binding GpuFanCurveEnabled, Mode=TwoWay}"
                                           IsEnabled="{Binding GpuFanControlAvailable}"/>
-                                <TextBlock Text="Manual" Style="{StaticResource ModeManualLabel}" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                                <TextBlock Text="Manual" VerticalAlignment="Center" Margin="7,0,0,0">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource ModeManualLabel}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsChecked, ElementName=FanToggle}" Value="True">
+                                                    <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>
+                                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
                             </StackPanel>
                         </Grid>
 
@@ -398,11 +420,33 @@
                                            Style="{StaticResource MutedText}" FontSize="12.5" Margin="0,4,0,0"/>
                             </StackPanel>
                             <StackPanel Grid.Column="1" HorizontalAlignment="Right" Orientation="Horizontal">
-                                <TextBlock Text="Auto" Style="{StaticResource ModeAutoLabel}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <TextBlock Text="Auto" VerticalAlignment="Center" Margin="0,0,7,0">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource ModeAutoLabel}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsChecked, ElementName=VfToggle}" Value="False">
+                                                    <Setter Property="Foreground" Value="{DynamicResource FanAutoBlueBrush}"/>
+                                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
                                 <CheckBox x:Name="VfToggle" Style="{StaticResource FanModeToggle}"
                                           AutomationProperties.Name="Modo de la curva V/F"
                                           IsChecked="{Binding GpuVfEnabled, Mode=TwoWay}"/>
-                                <TextBlock Text="Manual" Style="{StaticResource ModeManualLabel}" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                                <TextBlock Text="Manual" VerticalAlignment="Center" Margin="7,0,0,0">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource ModeManualLabel}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsChecked, ElementName=VfToggle}" Value="True">
+                                                    <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>
+                                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
                             </StackPanel>
                         </Grid>
 

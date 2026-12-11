@@ -26,7 +26,7 @@ public partial class StartupView : UserControl, IPageActions
     private void Restore_Click(object sender, RoutedEventArgs e)
     {
         if (Vm is not { } vm) return;
-        var answer = MessageBox.Show(
+        var answer = ThemedMessageBox.Show(
             "Se devolverán a su estado original todas las entradas de inicio que GearShift haya cambiado.\n\n¿Deseas continuar?",
             "Restaurar programas de inicio",
             MessageBoxButton.YesNo,

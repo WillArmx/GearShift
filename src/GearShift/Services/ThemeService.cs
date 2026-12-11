@@ -36,6 +36,8 @@ public sealed class ThemePalette
     public required Color Success { get; init; }
     public required Color Warn { get; init; }
     public required Color Danger { get; init; }
+    public required Color DangerSoft { get; init; }
+    public required Color DangerBorder { get; init; }
     public required Color Hairline { get; init; }
     public required Color ControlBorder { get; init; }
     public required Color HoverBorder { get; init; }
@@ -207,6 +209,8 @@ public static class ThemeService
         Success = Rgb(0x62D9AA),
         Warn = Rgb(0xF3C969),
         Danger = Rgb(0xFF7885),
+        DangerSoft = WithAlpha(Rgb(0xFF7885), 0x1F),
+        DangerBorder = WithAlpha(Rgb(0xFF7885), 0x59),
         Hairline = WithAlpha(Colors.White, 0x1F),
         ControlBorder = WithAlpha(Colors.White, 0x30),
         HoverBorder = WithAlpha(Colors.White, 0x4A),
@@ -236,6 +240,8 @@ public static class ThemeService
         Success = Rgb(0x1B7F3B),
         Warn = Rgb(0xA66A00),
         Danger = Rgb(0xC42B1C),
+        DangerSoft = WithAlpha(Rgb(0xC42B1C), 0x18),
+        DangerBorder = WithAlpha(Rgb(0xC42B1C), 0x52),
         Hairline = WithAlpha(Colors.Black, 0x14),
         ControlBorder = WithAlpha(Colors.Black, 0x33),
         HoverBorder = WithAlpha(Colors.Black, 0x4A),
@@ -270,6 +276,8 @@ public static class ThemeService
             ["SuccessBrush"] = p.Success,
             ["WarnBrush"] = p.Warn,
             ["DangerBrush"] = p.Danger,
+            ["DangerSoftBrush"] = p.DangerSoft,
+            ["DangerBorderBrush"] = p.DangerBorder,
             ["HairlineBrush"] = p.Hairline,
             ["ControlBorderBrush"] = p.ControlBorder,
             ["HoverBorderBrush"] = p.HoverBorder,

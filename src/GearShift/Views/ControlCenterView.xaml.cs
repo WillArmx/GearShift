@@ -68,7 +68,7 @@ public partial class ControlCenterView : UserControl, IPageActions
     {
         var selected = Vm?.SelectedProcess;
         if (selected is null) return;
-        if (MessageBox.Show($"¿Suspender {selected.Name} (PID {selected.Id})? La aplicación quedará congelada hasta que la reanudes.",
+        if (ThemedMessageBox.Show($"¿Suspender {selected.Name} (PID {selected.Id})? La aplicación quedará congelada hasta que la reanudes.",
                 "GearShift", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
             return;
         Vm?.SuspendSelectedProcess();
@@ -84,7 +84,7 @@ public partial class ControlCenterView : UserControl, IPageActions
     {
         var selected = Vm?.SelectedProcess;
         if (selected is null) return;
-        if (MessageBox.Show($"¿Finalizar {selected.Name} (PID {selected.Id}) y sus procesos secundarios? Se perderán los datos sin guardar.",
+        if (ThemedMessageBox.Show($"¿Finalizar {selected.Name} (PID {selected.Id}) y sus procesos secundarios? Se perderán los datos sin guardar.",
                 "GearShift", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
             return;
         Vm?.KillSelectedProcess();

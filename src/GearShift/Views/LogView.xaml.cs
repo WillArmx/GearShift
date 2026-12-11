@@ -95,7 +95,7 @@ public partial class LogView : UserControl, IPageActions
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"No se pudo copiar el registro: {ex.Message}",
+            ThemedMessageBox.Show($"No se pudo copiar el registro: {ex.Message}",
                 "Registro", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
@@ -105,7 +105,7 @@ public partial class LogView : UserControl, IPageActions
         var content = Vm?.FilteredLogText ?? "";
         if (string.IsNullOrWhiteSpace(content))
         {
-            MessageBox.Show("No hay eventos que guardar con el filtro actual.", "Registro",
+            ThemedMessageBox.Show("No hay eventos que guardar con el filtro actual.", "Registro",
                 MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
@@ -127,7 +127,7 @@ public partial class LogView : UserControl, IPageActions
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"No se pudo guardar el registro: {ex.Message}", "Registro",
+            ThemedMessageBox.Show($"No se pudo guardar el registro: {ex.Message}", "Registro",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
@@ -137,7 +137,7 @@ public partial class LogView : UserControl, IPageActions
         if (Vm is not { } vm) return;
         if (vm.LogEntries.Count == 0) return;
 
-        var confirm = MessageBox.Show(
+        var confirm = ThemedMessageBox.Show(
             $"Se van a borrar {vm.LogEntries.Count} eventos de esta sesión. Las acciones ya aplicadas no cambian.\n\n¿Vaciar el registro?",
             "Vaciar registro", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
         if (confirm == MessageBoxResult.Yes) vm.ClearLog();
