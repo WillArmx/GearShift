@@ -1,0 +1,8 @@
+<UserControl x:Class="GearShift.Views.Controls.GpuLiveChart"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             MinHeight="96"
+             Background="Transparent"
+             AutomationProperties.Name="Historial reciente de temperatura y ventilador">
+    <Canvas x:Name="Surface" Background="Transparent" SizeChanged="Surface_SizeChanged"/>
+</UserControl>

@@ -1,0 +1,202 @@
+<UserControl x:Class="GearShift.Views.TweaksView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="{DynamicResource BgBrush}">
+    <Grid Background="Transparent">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Compact filter header -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,10">
+            <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="PERFIL DE SELECCIÓN" Style="{StaticResource MetricLabel}" Margin="0,0,0,5"/>
+                    <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource HairlineBrush}"
+                            BorderThickness="1" CornerRadius="7" Padding="3" HorizontalAlignment="Left">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton Content="Básico" Click="Profile_Click" CommandParameter="Basico" GroupName="TweakProfile" IsChecked="True" Style="{StaticResource SegmentRadio}" Foreground="{DynamicResource TextBrush}" ToolTip="Ajustes seguros recomendados."/>
+                            <RadioButton Content="Portátil" Click="Profile_Click" CommandParameter="Portatil" GroupName="TweakProfile" Style="{StaticResource SegmentRadio}" Foreground="{DynamicResource TextBrush}" ToolTip="Optimizado para equipos con batería."/>
+                            <RadioButton Content="Gaming" Click="Profile_Click" CommandParameter="Gaming" GroupName="TweakProfile" Style="{StaticResource SegmentRadio}" Foreground="{DynamicResource TextBrush}" ToolTip="Prioriza juegos y latencia."/>
+                            <RadioButton Content="Avanzado" Click="Profile_Click" CommandParameter="Avanzado" GroupName="TweakProfile" Style="{StaticResource SegmentRadio}" Foreground="{DynamicResource TextBrush}" ToolTip="Incluye ajustes avanzados."/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+                <WrapPanel Grid.Column="1" VerticalAlignment="Bottom" Margin="12,0,0,0">
+                    <Button Content="Actualizar" Click="Refresh_Click" Style="{StaticResource ToolbarButton}" Margin="0,0,5,0"/>
+                    <Button Content="Reiniciar Explorador" Click="RestartExplorer_Click" Style="{StaticResource ToolbarButton}" Margin="0,0,5,0"
+                            ToolTip="Cierra y vuelve a abrir el Explorador para aplicar cambios de apariencia"/>
+                    <Button Content="Punto de restauración" Click="RestorePoint_Click" Style="{StaticResource ToolbarButton}"/>
+                </WrapPanel>
+            </Grid>
+
+            <Border Style="{StaticResource Card}" Padding="12" Margin="0,12,0,0">
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <Grid Grid.Column="0" Margin="0,0,9,0">
+                        <TextBox x:Name="SearchBox" Style="{StaticResource SearchTextBox}"
+                                 Text="{Binding TweakSearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                 ToolTip="Busca por nombre, descripción o notas (Ctrl+F)" PreviewKeyDown="SearchBox_PreviewKeyDown"
+                                 AutomationProperties.Name="Buscar tweaks"/>
+                        <Path Data="M6.5,11.5 A5,5 0 1 1 11.5,6.5 A5,5 0 1 1 6.5,11.5 M10,10 L14,14"
+                              Width="15" Height="15" Margin="12,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False"
+                              Stroke="{DynamicResource MutedBrush}" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                        <TextBlock Text="Buscar por nombre, descripción o notas" Margin="34,0,34,0" VerticalAlignment="Center" IsHitTestVisible="False" FontSize="12.5">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers><DataTrigger Binding="{Binding TweakSearchText}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <Button Click="ClearSearch_Click">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource ClearSearchButton}">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding TweakSearchText}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                        <DataTrigger Binding="{Binding TweakSearchText}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                    </Grid>
+                    <ComboBox Grid.Column="1" ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory, Mode=TwoWay}"
+                              ToolTip="Filtrar por categoría" Margin="0,0,9,0"/>
+                    <ComboBox Grid.Column="2" ItemsSource="{Binding RiskFilters}" SelectedItem="{Binding SelectedRiskFilter, Mode=TwoWay}"
+                              ToolTip="Filtrar por nivel de riesgo"/>
+                    <Grid Grid.Row="1" Grid.ColumnSpan="3" Margin="0,9,0,0">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding TweakSelectionSummary}" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+                        <WrapPanel Grid.Column="1" VerticalAlignment="Center">
+                            <Button Content="Marcar visibles" Click="SelectVisible_Click" Style="{StaticResource GhostButton}" Padding="9,5" MinHeight="30" Margin="0,0,1,0"/>
+                            <Button Content="Desmarcar" Click="ClearVisible_Click" Style="{StaticResource GhostButton}" Padding="9,5" MinHeight="30" Margin="0,0,1,0"/>
+                            <Button Content="Recomendados" Click="SelectRecommended_Click" Style="{StaticResource GhostButton}" Padding="9,5" MinHeight="30" Margin="0,0,1,0"/>
+                            <Button Content="Limpiar" Click="ClearSelection_Click" Style="{StaticResource GhostButton}" Padding="9,5" MinHeight="30"/>
+                        </WrapPanel>
+                    </Grid>
+                </Grid>
+            </Border>
+        </StackPanel>
+
+        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="0" ClipToBounds="True">
+            <Grid>
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                <Border Grid.Row="0" Background="{DynamicResource Surface2Brush}"
+                        BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,0,0,1" Padding="14,10,20,10">
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="34"/><ColumnDefinition Width="*"/><ColumnDefinition Width="130"/></Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="1" Text="AJUSTE" Style="{StaticResource MetricLabel}" FontSize="11"/>
+                        <TextBlock Grid.Column="2" Text="ESTADO" Style="{StaticResource MetricLabel}" FontSize="11" HorizontalAlignment="Right"/>
+                    </Grid>
+                </Border>
+                <Grid Grid.Row="1">
+                    <ListBox ItemsSource="{Binding FilteredTweaks}" Style="{StaticResource DataList}" ScrollViewer.VerticalScrollBarVisibility="Auto"
+                             AutomationProperties.Name="Lista de ajustes">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource CompactListRow}" Padding="14,11" MinHeight="58" ToolTip="{Binding Notes}"
+                                        Cursor="Hand" MouseLeftButtonUp="TweakRow_MouseLeftButtonUp">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="34"/><ColumnDefinition Width="*"/><ColumnDefinition Width="130"/></Grid.ColumnDefinitions>
+                                        <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanApply}" VerticalAlignment="Center" Margin="2,0,0,0"
+                                                  AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="{Binding Description}"/>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Name}" Foreground="{DynamicResource TextBrush}" FontWeight="SemiBold" FontSize="14" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                                                <Border Background="{DynamicResource AccentSoftBrush}" CornerRadius="5" Padding="6,2" Margin="8,0,0,0" VerticalAlignment="Center"
+                                                        ToolTip="Ajuste seguro recomendado" Visibility="{Binding Recommended, Converter={StaticResource BoolToVisibility}}">
+                                                    <TextBlock Text="Recomendado" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}"/>
+                                                </Border>
+                                                <TextBlock Style="{StaticResource ListMeta}" FontSize="11.5" VerticalAlignment="Center">
+                                                    <Run Text="  ·  "/><Run Text="{Binding Category}"/>
+                                                </TextBlock>
+                                                <Border CornerRadius="5" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center" BorderThickness="1"
+                                                        BorderBrush="{DynamicResource WarnBrush}">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border"><Setter Property="Visibility" Value="Collapsed"/>
+                                                            <Style.Triggers><DataTrigger Binding="{Binding Risk}" Value="Moderado"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                    <TextBlock Text="Moderado" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource WarnBrush}"/>
+                                                </Border>
+                                                <Border CornerRadius="5" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center" BorderThickness="1"
+                                                        BorderBrush="{DynamicResource DangerBrush}">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border"><Setter Property="Visibility" Value="Collapsed"/>
+                                                            <Style.Triggers><DataTrigger Binding="{Binding Risk}" Value="Avanzado"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                    <TextBlock Text="Avanzado" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource DangerBrush}"/>
+                                                </Border>
+                                                <TextBlock FontSize="11.5" VerticalAlignment="Center">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock" BasedOn="{StaticResource ListMeta}"><Setter Property="Visibility" Value="Collapsed"/>
+                                                            <Style.Triggers><DataTrigger Binding="{Binding Risk}" Value="Seguro"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                    <Run Text="  ·  Seguro"/>
+                                                </TextBlock>
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding Description}" Style="{StaticResource MutedText}" FontSize="12.5" TextWrapping="Wrap"
+                                                       LineHeight="17.5" MaxHeight="36" TextTrimming="CharacterEllipsis" ToolTip="{Binding Notes}" Margin="0,3,0,0"/>
+                                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0"
+                                                        Visibility="{Binding IsWin32PriorityTweak, Converter={StaticResource BoolToVisibility}}">
+                                                <TextBlock Text="{DynamicResource Str_Tweaks_Win32Preset}" Style="{StaticResource MutedText}"
+                                                           FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                                <ComboBox Width="250" MinHeight="30" Padding="8,4" FontSize="12"
+                                                          ItemsSource="{Binding DataContext.Win32PriorityOptions, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                          DisplayMemberPath="Label" SelectedValuePath="Value"
+                                                          SelectedValue="{Binding DataContext.Win32PriorityPreset, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=TwoWay}"/>
+                                            </StackPanel>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="14,0,0,0" MinWidth="112">
+                                            <Border Background="{DynamicResource Surface2Brush}" CornerRadius="5" Padding="8,3" HorizontalAlignment="Right">
+                                                <TextBlock FontSize="11" HorizontalAlignment="Right" FontWeight="SemiBold">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Text" Value="NO VERIFICADO"/><Setter Property="Foreground" Value="{DynamicResource WarnBrush}"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsStateVerified}" Value="True"><Setter Property="Text" Value="No aplicado"/><Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/></DataTrigger>
+                                                                <MultiDataTrigger><MultiDataTrigger.Conditions><Condition Binding="{Binding IsStateVerified}" Value="True"/><Condition Binding="{Binding IsApplied}" Value="True"/></MultiDataTrigger.Conditions><Setter Property="Text" Value="Aplicado"/><Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/></MultiDataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </Border>
+                                            <TextBlock Text="{Binding StatusNote}" Style="{StaticResource MutedText}" FontSize="11.5" TextAlignment="Right" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
+                                            <TextBlock Text="Requiere reinicio" FontSize="11" FontWeight="Medium" Foreground="{DynamicResource WarnBrush}" HorizontalAlignment="Right" Margin="0,2,0,0">
+                                                <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding RequiresRestart}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,24">
+                        <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding VisibleTweakCount}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
+                        <TextBlock Text="Ningún ajuste coincide" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                        <TextBlock Text="Prueba con otra categoría, otro nivel de riesgo o limpia la búsqueda." Style="{StaticResource ListMeta}" Margin="0,5,0,12" HorizontalAlignment="Center"/>
+                        <Button Content="Restaurar filtros" Click="ResetFilters_Click" Style="{StaticResource ToolbarButton}" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </Border>
+
+        <Border Grid.Row="2" Style="{StaticResource Card}" Padding="13,10" Margin="0,10,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{Binding TweakSelectionSummary}" FontWeight="SemiBold" FontSize="13"/>
+                    <TextBlock Text="{Binding StatusText}" Style="{StaticResource MutedText}" FontSize="12" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                </StackPanel>
+                <Button Grid.Column="1" Content="Aplicar seleccionados" Style="{StaticResource PrimaryButton}" Click="Apply_Click" IsEnabled="{Binding HasTweakSelection}" VerticalAlignment="Center"/>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

@@ -1,0 +1,89 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+    <!-- Navegación -->
+    <sys:String x:Key="Str_BrandSubtitle">CONTROL DE RENDIMIENTO</sys:String>
+    <sys:String x:Key="Str_NavGroup_General">GENERAL</sys:String>
+    <sys:String x:Key="Str_Nav_Home">Inicio</sys:String>
+    <sys:String x:Key="Str_NavGroup_Opt">OPTIMIZACIÓN</sys:String>
+    <sys:String x:Key="Str_Nav_Tweaks">Tweaks</sys:String>
+    <sys:String x:Key="Str_Nav_Debloat">Debloat</sys:String>
+    <sys:String x:Key="Str_Nav_ControlCenter">Centro de control</sys:String>
+    <sys:String x:Key="Str_Nav_Ram">Memoria RAM</sys:String>
+    <sys:String x:Key="Str_Nav_Cleaner">Limpiador</sys:String>
+    <sys:String x:Key="Str_Nav_Startup">Arranque</sys:String>
+    <sys:String x:Key="Str_Nav_Gpu">GPU</sys:String>
+    <sys:String x:Key="Str_NavGroup_System">SISTEMA</sys:String>
+    <sys:String x:Key="Str_Nav_Revert">Revertir</sys:String>
+    <sys:String x:Key="Str_Nav_Log">Registro</sys:String>
+    <sys:String x:Key="Str_Nav_Settings">Ajustes</sys:String>
+    <sys:String x:Key="Str_HelpHint">F1  Ayuda</sys:String>
+
+    <!-- Ajustes y actualizaciones -->
+    <sys:String x:Key="Str_Settings_Appearance">Apariencia</sys:String>
+    <sys:String x:Key="Str_Settings_AppearanceDesc">El tema se aplica al instante. En modo Sistema sigue el ajuste de Windows y se actualiza cuando cambia.</sys:String>
+    <sys:String x:Key="Str_Settings_AppTheme">Tema de la aplicación</sys:String>
+    <sys:String x:Key="Str_Settings_ThemeSystem">Sistema</sys:String>
+    <sys:String x:Key="Str_Settings_ThemeDark">Oscuro</sys:String>
+    <sys:String x:Key="Str_Settings_ThemeLight">Claro</sys:String>
+    <sys:String x:Key="Str_Settings_Language">Idioma de la interfaz</sys:String>
+    <sys:String x:Key="Str_Settings_LangEs">Español</sys:String>
+    <sys:String x:Key="Str_Settings_LangEn">English</sys:String>
+    <sys:String x:Key="Str_Settings_FollowAccent">Usar el color de acento de Windows</sys:String>
+    <sys:String x:Key="Str_Settings_DataBackups">Datos y respaldos</sys:String>
+    <sys:String x:Key="Str_Settings_DataDesc">La configuración se guarda de forma atómica en %AppData%\GearShift. Los respaldos están en %ProgramData%\GearShift.</sys:String>
+    <sys:String x:Key="Str_Settings_OpenDataFolder">Abrir carpeta de datos</sys:String>
+    <sys:String x:Key="Str_Settings_SaveConfig">Guardar configuración</sys:String>
+    <sys:String x:Key="Str_Settings_About">Acerca de GearShift</sys:String>
+    <sys:String x:Key="Str_Settings_AboutDesc">Detector de estado real, tweaks reversibles, centro de control, limpieza de RAM y limpiador programado. Windows 11 con soporte principal; Windows 10, secundario.</sys:String>
+    <sys:String x:Key="Str_Settings_CheckUpdates">Buscar actualizaciones</sys:String>
+    <sys:String x:Key="Str_Settings_OpenRelease">Abrir descarga</sys:String>
+    <sys:String x:Key="Str_Settings_ViewLicense">Ver licencia de Inter</sys:String>
+    <sys:String x:Key="Str_Settings_StartupEngine">Arranque y motor</sys:String>
+    <sys:String x:Key="Str_Settings_EngineDesc">El motor trabaja como proceso independiente, sin ventana ni icono de bandeja.</sys:String>
+    <sys:String x:Key="Str_Settings_RunAtStartup">Ejecutar el motor al encender el equipo</sys:String>
+    <sys:String x:Key="Str_Settings_TurboMode">Modo Turbo (juego y esports: CPU, E/S y consumo)</sys:String>
+    <sys:String x:Key="Str_Settings_SystemEngine">Motor del sistema</sys:String>
+    <sys:String x:Key="Str_Settings_StartEngine">Iniciar motor</sys:String>
+    <sys:String x:Key="Str_Settings_StopEngine">Detener motor</sys:String>
+    <sys:String x:Key="Str_Settings_OpenEngineLog">Abrir registro del motor</sys:String>
+    <sys:String x:Key="Str_Settings_Shortcuts">Atajos de teclado</sys:String>
+    <sys:String x:Key="Str_Settings_ShortcutsDesc">Pulsa F1 en cualquier momento para ver esta lista.</sys:String>
+
+    <sys:String x:Key="Update_Checking">Comprobando actualizaciones en GitHub…</sys:String>
+    <sys:String x:Key="Update_NoReleases">Aún no hay releases publicados en GitHub.</sys:String>
+    <sys:String x:Key="Update_LatestFound">Última versión publicada: {0}.</sys:String>
+    <sys:String x:Key="Update_Available">Nueva versión disponible: {0} (tienes {1}).</sys:String>
+    <sys:String x:Key="Update_UpToDate">Ya tienes la última versión ({0}).</sys:String>
+    <sys:String x:Key="Update_Error">No se pudo comprobar actualizaciones: {0}</sys:String>
+
+    <!-- Registro -->
+    <sys:String x:Key="Str_Log_Subtitle">Los eventos se mantienen durante esta sesión y se reinician al cerrar la aplicación.</sys:String>
+    <sys:String x:Key="Str_Log_ClearFilter">Quitar filtro</sys:String>
+    <sys:String x:Key="Str_Log_Copy">Copiar</sys:String>
+    <sys:String x:Key="Str_Log_Save">Guardar…</sys:String>
+    <sys:String x:Key="Str_Log_OpenCrash">Abrir crash.log</sys:String>
+    <sys:String x:Key="Str_Log_Clear">Vaciar</sys:String>
+    <sys:String x:Key="Str_Log_FollowEnd">Seguir el final</sys:String>
+    <sys:String x:Key="Str_Log_EmptyTitle">Sin actividad todavía</sys:String>
+    <sys:String x:Key="Str_Log_EmptyDesc">Las acciones que ejecutes aparecerán aquí.</sys:String>
+    <sys:String x:Key="Str_Log_NoCrashTitle">Sin fallos registrados</sys:String>
+    <sys:String x:Key="Str_Log_NoCrashBody">No existe ningún archivo crash.log en la carpeta de datos todavía.</sys:String>
+
+    <!-- GPU -->
+    <sys:String x:Key="Str_Gpu_ReadOnlyBanner">GPU no-NVIDIA detectada: telemetría de solo lectura (DXGI / contadores de Windows). El control de ventilador, relojes y curva V/F es exclusivo de NVIDIA NVAPI.</sys:String>
+    <sys:String x:Key="Str_Gpu_LoadLabel">USO DE GPU</sys:String>
+    <sys:String x:Key="Str_Gpu_VramLabel">VRAM DEDICADA</sys:String>
+
+    <!-- Progreso -->
+    <sys:String x:Key="Str_Busy_RestorePoint">Creando punto de restauración…</sys:String>
+    <sys:String x:Key="Str_Busy_ApplyingBatch">Aplicando {0}/{1}: {2}</sys:String>
+    <sys:String x:Key="Str_Busy_RevertingBatch">Revirtiendo {0}/{1}: {2}</sys:String>
+
+    <!-- Turbo personalizado y Win32Priority -->
+    <sys:String x:Key="Str_Settings_TurboCustomTitle">Ejecutables personalizados para Modo Turbo</sys:String>
+    <sys:String x:Key="Str_Settings_TurboCustomDesc">Añade juegos indie, emuladores o mods que no estén en la lista automática (sin .exe o con .exe).</sys:String>
+    <sys:String x:Key="Str_Settings_TurboCustomHint">Ej. ryujinx, cemu, retroarch</sys:String>
+    <sys:String x:Key="Str_Settings_Add">Añadir</sys:String>
+    <sys:String x:Key="Str_Tweaks_Win32Preset">Preset:</sys:String>
+</ResourceDictionary>

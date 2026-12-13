@@ -1,0 +1,597 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Data;
+using System.Windows.Media;
+using GearShift.Models;
+using GearShift.Services;
+using GearShift.Tweaks;
+// .NET 11 añade System.Windows.ThemeMode: el alias deja claro que se usa el de la app.
+using ThemeMode = GearShift.Services.ThemeMode;
+
+namespace GearShift.ViewModels;
+
+/// <summary>Resultado de restaurar la GPU dentro de «Deshacer todo».</summary>
+public enum GpuUndoOutcome
+{
+    /// <summary>No había valores aplicados ni línea base guardada.</summary>
+    Nothing,
+    Restored,
+    /// <summary>Hay ajustes aplicados pero falta una línea base válida.</summary>
+    NoBaseline,
+    Failed
+}
+
+public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
+{
+    private readonly BackupService _backup = new();
+    private readonly SystemInfoService _systemInfo = new();
+    private readonly SettingsService _settingsService = new();
+    private readonly MemoryService _memoryService = new();
+    private readonly CleanerService _cleanerService = new();
+    private readonly ProcessManagerService _processService = new();
+    private readonly ProcessRulesService _processRules = new();
+    private readonly GpuControlService _gpuControl = new();
+    private readonly TweakService _tweakService;
+    private readonly EngineLauncher _engineLauncher;
+    private readonly List<Tweak> _catalogTweaks;
+    private readonly DateTime _sessionStart = DateTime.Now;
+
+    private string _selectedCategory = "Todos";
+    private string _tweakSearchText = "";
+    private string _selectedRiskFilter = "Todos los niveles";
+    private string _debloatSearchText = "";
+    private string _revertSearchText = "";
+    private string _logSearchText = "";
+    private string _logLevelFilter = "Todos";
+    private bool _logAutoScroll = true;
+    private string _statusText = "Listo.";
+    private string _turboStatusText = "El motor aplica el Modo Turbo.";
+    private bool _isBusy;
+    private int _busyProgress;
+    private long _memoryTotalMb;
+    private long _memoryAvailableMb;
+    private long _memoryUsedMb;
+    private double _memoryUsedPercent;
+    private string _cleanResultText = "Sin ejecuciones todavía.";
+    private bool _engineRunning;
+    private ProcessRow? _selectedProcess;
+    private string _selectedPriority = "Normal";
+    private string _ramCleanResultText = "Sin limpiezas manuales en esta sesión.";
+    private string _selectedProcessDetails = "Selecciona un proceso para ver su ruta y detalles.";
+    private string _cleanerScanText = "Pulsa Analizar para previsualizar qué se puede liberar.";
+    private readonly List<double> _memoryHistory = new();
+    private int _memoryRefreshTicks;
+    private double? _systemCpuPercent;
+    private string _processFilter = "";
+    private bool _showSystemProcesses = true;
+    private bool _processRefreshRunning;
+    private bool _topMemoryRefreshRunning;
+
+
+    public SystemSnapshot System { get; }
+    public AppSettings Settings => _settingsService.Current;
+    public ObservableCollection<Tweak> AllTweaks { get; } = new();
+    public ICollectionView FilteredTweaks { get; }
+    public ICollectionView DebloatTweaks { get; }
+    public ICollectionView RevertibleTweaks { get; }
+    public ObservableCollection<string> Categories { get; } = new(new[]
+    {
+        "Todos", "Recomendados", "Privacidad", "Rendimiento", "Red", "Gaming", "Sistema", "Apariencia"
+    });
+    public IReadOnlyList<string> RiskFilters { get; } = new[]
+    {
+        "Todos los niveles", "Seguro", "Moderado", "Avanzado"
+    };
+
+    public IReadOnlyList<ProfileDefinition> HomeProfiles => ProfileCatalog.All;
+    public IReadOnlyList<DebloatProfileDefinition> DebloatProfiles => DebloatProfileCatalog.All;
+    public IReadOnlyList<ShortcutInfo> Shortcuts => Models.Shortcuts.All;
+
+    public string TweakSelectionSummary
+    {
+        get
+        {
+            var selected = AllTweaks.Count(t => t.Category != TweakCategory.Debloat && t.IsSelected);
+            var visible = FilteredTweaks is null ? 0 : FilteredTweaks.Cast<Tweak>().Count();
+            return $"{selected} seleccionados  ·  {visible} visibles";
+        }
+    }
+    public bool HasTweakSelection => AllTweaks.Any(t => t.Category != TweakCategory.Debloat && t.IsSelected);
+    public string TweakSummaryShort
+    {
+        get
+        {
+            var applied = AllTweaks.Count(t => t.IsStateVerified && t.IsApplied && t.Category != TweakCategory.Debloat);
+            return $"{applied} ajustes aplicados";
+        }
+    }
+    public int DebloatVisibleCount => DebloatTweaks.Cast<Tweak>().Count();
+    public string DebloatSelectionSummary
+        => $"{AllTweaks.Count(t => t.Category == TweakCategory.Debloat && t.IsSelected && t.CanApply)} marcados · {DebloatVisibleCount} visibles";
+    public bool HasDebloatSelection => AllTweaks.Any(t => t.Category == TweakCategory.Debloat && t.IsSelected && t.CanApply);
+    public int RevertibleCount => AllTweaks.Count(t => t.CanRevert);
+    public int RevertibleVisibleCount => RevertibleTweaks.Cast<Tweak>().Count();
+    public string RevertibleSelectionSummary
+        => $"{AllTweaks.Count(t => t.CanRevert && t.IsSelected)} marcados · {RevertibleVisibleCount} visibles";
+    public bool HasRevertSelection => AllTweaks.Any(t => t.CanRevert && t.IsSelected);
+    public IReadOnlyList<NetworkAdapterInfo> NetworkAdapters { get; }
+    public string NetworkSummary => NetworkAdapters.Count == 1
+        ? "1 adaptador detectado"
+        : $"{NetworkAdapters.Count} adaptadores detectados";
+
+    public ObservableCollection<ProcessRow> Processes { get; } = new();
+    public ObservableCollection<ProcessRow> TopMemoryProcesses { get; } = new();
+    public ObservableCollection<CleanCategory> CleanerCategories { get; } = new();
+    public PointCollection MemoryHistoryPoints { get; private set; } = new();
+    public PointCollection MemoryHistoryAreaPoints { get; private set; } = new();
+    public string MemoryHistorySummary { get; private set; } = "Recopilando muestras...";
+    public ICollectionView FilteredProcesses { get; }
+    public ObservableCollection<CoreOption> Cores { get; } = new();
+    public IReadOnlyList<string> PriorityOptions => ProcessManagerService.PriorityNames;
+
+    public string VersionLine { get; }
+    public string AppVersion { get; }
+
+    public string SelectedCategory
+    {
+        get => _selectedCategory;
+        set
+        {
+            if (_selectedCategory == value) return;
+            _selectedCategory = value;
+            OnPropertyChanged();
+            RunOnUI(() => FilteredTweaks.Refresh());
+            OnPropertyChanged(nameof(TweakSelectionSummary));
+        }
+    }
+    public string TweakSearchText
+    {
+        get => _tweakSearchText;
+        set
+        {
+            _tweakSearchText = value ?? "";
+            OnPropertyChanged();
+            RunOnUI(() => FilteredTweaks.Refresh());
+            OnPropertyChanged(nameof(TweakSelectionSummary));
+            OnPropertyChanged(nameof(VisibleTweakCount));
+        }
+    }
+    public int VisibleTweakCount => FilteredTweaks?.Cast<Tweak>().Count() ?? 0;
+    public string SelectedRiskFilter
+    {
+        get => _selectedRiskFilter;
+        set
+        {
+            _selectedRiskFilter = value ?? "Todos los niveles";
+            OnPropertyChanged();
+            RunOnUI(() => FilteredTweaks.Refresh());
+            OnPropertyChanged(nameof(TweakSelectionSummary));
+            OnPropertyChanged(nameof(VisibleTweakCount));
+        }
+    }
+    public string StatusText { get => _statusText; set { _statusText = value; OnPropertyChanged(); } }
+    public bool IsBusy { get => _isBusy; set { _isBusy = value; OnPropertyChanged(); } }
+    public int BusyProgress
+    {
+        get => _busyProgress;
+        set
+        {
+            if (_busyProgress == value) return;
+            _busyProgress = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(IsBusyIndeterminate));
+        }
+    }
+    public bool IsBusyIndeterminate => BusyProgress <= 0;
+
+    public string SystemCpuText => _systemCpuPercent is null ? "—" : $"{_systemCpuPercent:0.#} %";
+    public bool EngineRunning
+    {
+        get => _engineRunning;
+        set
+        {
+            if (_engineRunning == value) return;
+            _engineRunning = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(EngineStatusText));
+            OnPropertyChanged(nameof(EngineStatusTextExtended));
+            OnPropertyChanged(nameof(RevLimiterStatusText));
+            SyncResidentServicesLoop();
+        }
+    }
+    public string EngineStatusText => EngineRunning ? "Motor activo en segundo plano" : "Motor detenido";
+
+    /// <summary>true cuando la aplicación se ejecuta en modo portátil (sin motor residente).</summary>
+    public bool IsPortable => AppMode.IsPortable;
+
+    /// <summary>Texto de estado del motor: indica si no está disponible por modo portátil.</summary>
+    public string EngineStatusTextExtended
+    {
+        get
+        {
+            if (AppMode.IsPortable) return "Motor residente no disponible en modo portátil.";
+            return EngineRunning ? "Motor activo en segundo plano" : "Motor detenido";
+        }
+    }
+
+    public MainViewModel()
+    {
+        var version = Assembly.GetEntryAssembly()?.GetName().Version;
+        AppVersion = version is null ? "0.4.0" : $"{version.Major}.{version.Minor}.{version.Build}";
+        VersionLine = $"v{AppVersion}  ·  Windows 10 / 11";
+
+        LocalizationService.Apply(Settings.Language);
+        System = _systemInfo.GetSnapshot();
+        NetworkAdapters = NetworkInfoService.GetAdapters();
+        _engineLauncher = new EngineLauncher();
+        _tweakService = new TweakService(_backup, _systemInfo);
+        var isUiShot = Environment.GetCommandLineArgs().Any(argument =>
+            argument.StartsWith("--ui-shot", StringComparison.OrdinalIgnoreCase));
+
+        if (!isUiShot)
+        {
+            // Restaura ajustes retirados si una versión anterior dejó un respaldo creado por GearShift.
+            _ = Task.Run(() =>
+            {
+                try
+                {
+                    foreach (var message in _tweakService.RestoreRetiredTweaks())
+                        AppendLog("[AJUSTES] " + message, LogLevel.Info);
+                }
+                catch (Exception ex)
+                {
+                    AppendLog("[AJUSTES] No se pudieron migrar los ajustes retirados: " + ex.Message,
+                        LogLevel.Warning);
+                }
+            });
+        }
+
+        if (!isUiShot && !AppMode.IsPortable)
+        {
+            _ = Task.Run(() =>
+            {
+                try
+                {
+                    if (Settings.RunAtStartup)
+                    {
+                        var status = StartupService.EnsureTaskPersists();
+                        if (status == "FIXED")
+                            AppendLog("[ARRANQUE] La tarea programada del motor ya no se detiene por inactividad.",
+                                LogLevel.Success);
+                    }
+                }
+                catch (Exception ex) { AppendLog("[ARRANQUE] " + ex.Message, LogLevel.Warning); }
+            });
+        }
+
+        // Se conservan todos los ajustes y se marca cuáles admite este equipo. Los que no
+        // corresponden a su versión o build no se pueden aplicar, pero siguen disponibles
+        // para revertir si ya estaban aplicados.
+        _catalogTweaks = TweakCatalog.CreateAll();
+        TweakLocalization.ApplyLanguage(Settings.Language, _catalogTweaks);
+        foreach (var item in Settings.CustomTurboExecutables)
+        {
+            if (!string.IsNullOrWhiteSpace(item)) CustomTurboExecutables.Add(item.Trim());
+        }
+        foreach (var tweak in _catalogTweaks) tweak.IsSupported = IsTargetSupported(tweak, System);
+        foreach (var t in _catalogTweaks.Where(t => !t.IsAction))
+        {
+            t.PropertyChanged += Tweak_PropertyChanged;
+            AllTweaks.Add(t);
+        }
+
+        FilteredTweaks = CollectionViewSource.GetDefaultView(AllTweaks);
+        FilteredTweaks.Filter = Filter;
+        DebloatTweaks = new ListCollectionView(AllTweaks);
+        DebloatTweaks.Filter = item => item is Tweak tweak
+            && tweak.Category == TweakCategory.Debloat
+            && tweak.IsSupported
+            && MatchesListSearch(tweak, DebloatSearchText);
+        RevertibleTweaks = new ListCollectionView(AllTweaks);
+        RevertibleTweaks.Filter = item => item is Tweak tweak
+            && tweak.CanRevert
+            && MatchesListSearch(tweak, RevertSearchText);
+
+        FilteredLogEntries = new ListCollectionView(LogEntries);
+        FilteredLogEntries.Filter = item => item is LogEntry entry && MatchesLogFilter(entry);
+
+        _tweakService.LoadSavedStates(AllTweaks);
+        FilteredProcesses = CollectionViewSource.GetDefaultView(Processes);
+        FilteredProcesses.Filter = o => o is ProcessRow row && MatchesProcess(row);
+        FilteredProcesses.SortDescriptions.Add(new SortDescription(nameof(ProcessRow.MemoryMb), ListSortDirection.Descending));
+
+        RefreshMemory();
+
+        _gpuControl.Log += (level, message) => AppendLog(message, level switch
+        {
+            GpuLogLevel.Warning => LogLevel.Warning,
+            GpuLogLevel.Error => LogLevel.Error,
+            _ => LogLevel.Info
+        });
+        _gpuCoreOffsetMhz = Settings.GpuCoreOffsetMhz;
+        _gpuMemoryOffsetMhz = Settings.GpuMemoryOffsetMhz;
+        _gpuVoltageOffsetMv = Settings.GpuVoltageOffsetMv;
+        _gpuVfFrequencyOffsetMhz = Settings.GpuVfFrequencyOffsetMhz;
+        foreach (var point in Settings.GpuFanPoints)
+            GpuFanPoints.Add(new GpuFanPoint(point.TemperatureC, point.FanPercent));
+        foreach (var rule in Settings.ProcessRules) ProcessRules.Add(rule);
+        foreach (var profile in Settings.GpuProfiles) GpuProfiles.Add(profile);
+        SelectedGpuProfile = GpuProfiles.FirstOrDefault();
+        _gpuFanCurveEnabled = Settings.GpuFanCurveEnabled;
+        _gpuVfEnabled = Settings.GpuVfEnabled;
+        if (_gpuVfEnabled)
+        {
+            _gpuVfStatusText = Settings.GpuVfApplied
+                ? "Curva V/F activa en segundo plano. Pulsa «Cargar curva» para editarla."
+                : "Modo manual sin curva leída. Pulsa «Cargar curva» para empezar.";
+        }
+
+        // Política de seguridad: en portátiles el control manual del ventilador queda bloqueado.
+        // Forzarlo a false también si la configuración trae un valor heredado de un sobremesa.
+        _gpuControl.IsLaptop = System.IsLaptop;
+        GpuIsLaptop = System.IsLaptop;
+        if (System.IsLaptop && _gpuFanCurveEnabled)
+        {
+            _gpuFanCurveEnabled = false;
+            Settings.GpuFanCurveEnabled = false;
+            Settings.GpuFanManualActive = false;
+        }
+
+        _ = InitializeGpuAsync();
+        if (!isUiShot) SyncResidentServicesLoop();
+
+        AppendLog($"Sistema detectado: {System.Summary}. Admin: {(System.IsAdministrator ? "sí" : "no")}.");
+        if (!System.IsSupported) AppendLog("Advertencia: versión de Windows no reconocida como Windows 10/11; algunos ajustes pueden no aplicar.", LogLevel.Warning);
+        AppendLog($"Equipo detectado: {System.DeviceType}. Perfil sugerido: {ProfileCatalog.Get(ProfileCatalog.Suggest(System)).Name}.");
+        AppendLog("Detectando estado real de los ajustes en segundo plano...");
+    }
+
+    public void RefreshStates()
+    {
+        StatusText = "Detectando estado real de ajustes...";
+        _tweakService.RefreshAppliedStates(AllTweaks);
+        var appliedCount = AllTweaks.Count(t => t.IsStateVerified && t.IsApplied);
+        var unknownCount = AllTweaks.Count(t => !t.IsStateVerified);
+        StatusText = unknownCount == 0
+            ? $"Escaneo completado: {appliedCount} ajustes aplicados; todos verificados."
+            : $"Escaneo completado: {appliedCount} aplicados; {unknownCount} no se pudieron verificar.";
+        AppendLog(StatusText, unknownCount == 0 ? LogLevel.Success : LogLevel.Warning);
+        RunOnUI(() =>
+        {
+            FilteredTweaks.Refresh();
+            DebloatTweaks.Refresh();
+            RevertibleTweaks.Refresh();
+        });
+        OnPropertyChanged(nameof(DebloatVisibleCount));
+        OnPropertyChanged(nameof(DebloatSelectionSummary));
+        OnPropertyChanged(nameof(RevertibleCount));
+        OnPropertyChanged(nameof(RevertibleVisibleCount));
+        OnPropertyChanged(nameof(RevertibleSelectionSummary));
+        OnPropertyChanged(nameof(TweakSummaryShort));
+        OnPropertyChanged(nameof(VisibleTweakCount));
+    }
+
+    /// <summary>Escaneo en segundo plano para el atajo F5 y el botón Actualizar.</summary>
+    public Task RefreshStatesAsync() => Task.Run(RefreshStates);
+
+    /// <summary>Ejecuta trabajo bloqueante en segundo plano desde el hilo de UI.</summary>
+    /// <remarks>
+    /// El view model se captura aquí y no dentro del manejador del evento: DataContext es un
+    /// DependencyObject y leerlo desde el subproceso de trabajo cierra la aplicación con
+    /// InvalidOperationException. Las vistas reciben la instancia como parámetro.
+    /// </remarks>
+    public async Task RunBusyAsync(Action<MainViewModel> work)
+    {
+        if (IsBusy) return;
+        BusyProgress = 0;
+        IsBusy = true;
+        try { await Task.Run(() => work(this)); }
+        finally
+        {
+            BusyProgress = 0;
+            IsBusy = false;
+        }
+    }
+
+    public (int ok, int fail) ApplySelected() => ApplySelected(null);
+
+    private (int ok, int fail) ApplySelected(TweakCategory? category)
+    {
+        int ok = 0, fail = 0;
+        var targets = AllTweaks.Where(x => x.IsSelected && x.CanApply
+            && (category.HasValue ? x.Category == category.Value : x.Category != TweakCategory.Debloat)).ToList();
+        for (int i = 0; i < targets.Count; i++)
+        {
+            var t = targets[i];
+            BusyProgress = (int)Math.Round((i + 1) * 100.0 / targets.Count);
+            StatusText = string.Format(LocalizationService.T("Str_Busy_ApplyingBatch", "Aplicando {0}/{1}: {2}"), i + 1, targets.Count, t.Name);
+            var res = _tweakService.Apply(t, message => AppendLog(message));
+            AppendLog($"[APLICAR] {t.Name}: {(res.Success ? "OK" : "ERROR")} - {res.Message}",
+                res.Success ? LogLevel.Success : LogLevel.Error);
+            if (res.Success) ok++; else fail++;
+            t.IsSelected = false;
+        }
+        BusyProgress = 0;
+        _tweakService.RefreshAppliedStates(AllTweaks);
+        StatusText = $"Aplicación completada. OK: {ok}, errores: {fail}.";
+        RunOnUI(() => FilteredTweaks.Refresh());
+        return (ok, fail);
+    }
+
+    public void SelectAllRevertible()
+    {
+        foreach (var tweak in AllTweaks.Where(t => t.CanRevert))
+            tweak.IsSelected = true;
+        OnPropertyChanged(nameof(RevertibleSelectionSummary));
+    }
+
+    public void ClearRevertSelection()
+    {
+        foreach (var tweak in AllTweaks.Where(t => t.CanRevert))
+            tweak.IsSelected = false;
+        OnPropertyChanged(nameof(RevertibleSelectionSummary));
+    }
+
+    public (int ok, int fail) RevertSelected()
+    {
+        int ok = 0, fail = 0;
+        var targets = AllTweaks.Where(t => t.IsSelected && t.CanRevert).ToList();
+        for (int i = 0; i < targets.Count; i++)
+        {
+            var tweak = targets[i];
+            BusyProgress = (int)Math.Round((i + 1) * 100.0 / targets.Count);
+            StatusText = string.Format(LocalizationService.T("Str_Busy_RevertingBatch", "Revirtiendo {0}/{1}: {2}"), i + 1, targets.Count, tweak.Name);
+            var result = _tweakService.Revert(tweak, message => AppendLog(message));
+            AppendLog($"[REVERTIR] {tweak.Name}: {(result.Success ? "OK" : "ERROR")} - {result.Message}",
+                result.Success ? LogLevel.Success : LogLevel.Error);
+            if (result.Success) ok++; else fail++;
+            tweak.IsSelected = false;
+        }
+        BusyProgress = 0;
+
+        _tweakService.RefreshAppliedStates(AllTweaks);
+        StatusText = $"Reversión completada. OK: {ok}, errores: {fail}.";
+        RunOnUI(() =>
+        {
+            FilteredTweaks.Refresh();
+            DebloatTweaks.Refresh();
+            RevertibleTweaks.Refresh();
+        });
+        OnPropertyChanged(nameof(RevertibleCount));
+        OnPropertyChanged(nameof(RevertibleSelectionSummary));
+        return (ok, fail);
+    }
+
+    /// <summary>Hay ajustes de GPU elegidos por el usuario que se pueden restaurar.</summary>
+    public bool HasGpuChanges => Settings.GpuFanCurveEnabled || Settings.GpuTuningApplied
+        || Settings.GpuVfEnabled || Settings.GpuVfApplied;
+
+    /// <summary>
+    /// Revierte todo lo que tiene respaldo, devuelve la GPU y los programas de inicio a su
+    /// estado original, y detiene el motor. El motor se detiene primero: si sigue activo
+    /// puede volver a escribir ventilador y energía mientras se restaura.
+    /// Devuelve un resumen parte por parte; <c>Complete</c> es falso si alguna parte falló.
+    /// </summary>
+    public async Task<(string Summary, bool Complete)> UndoEverythingAsync()
+    {
+        if (IsBusy) return ("No se ejecutó: hay otra tarea en curso.", false);
+        IsBusy = true;
+        var lines = new List<string>();
+        var complete = true;
+        try
+        {
+            StatusText = "Deshaciendo todos los cambios...";
+            await StopEngineAsync();
+            var engineStopped = !EngineRunning;
+
+            var tweaks = await Task.Run(() =>
+                _tweakService.RevertAllAvailable(_catalogTweaks, message => AppendLog(message)));
+            AppendLog($"[DESHACER] Ajustes: {tweaks.Restored} restaurados, {tweaks.Failed} con error, "
+                + $"{tweaks.Unavailable} sin restauración automática.",
+                tweaks.Failed == 0 ? LogLevel.Success : LogLevel.Warning);
+            lines.Add(tweaks.Failed == 0
+                ? $"Ajustes: {tweaks.Restored} restaurados."
+                : $"Ajustes: {tweaks.Restored} restaurados, {tweaks.Failed} con error.");
+            if (tweaks.Failed > 0) complete = false;
+            if (tweaks.Unavailable > 0)
+                lines.Add($"Sin restauración automática: {tweaks.Unavailable} ajustes.");
+
+            var (startupOk, startupRestored) = RestoreStartup();
+            lines.Add(startupOk
+                ? $"Programas de inicio: {startupRestored} restaurados."
+                : "Programas de inicio: no se pudieron restaurar.");
+            if (!startupOk) complete = false;
+
+            var (irqRestored, irqFailed) = await Task.Run(() =>
+                _latencyService.RestoreAllStored(message => AppendLog(message)));
+            if (irqRestored > 0 || irqFailed > 0)
+                lines.Add($"MSI-X / IRQ / RSS: {irqRestored} restaurados, {irqFailed} con error.");
+            if (irqFailed > 0) complete = false;
+
+            // ResetGpuDefaultsAsync comprueba IsBusy: hay que liberarlo antes de llamarlo.
+            IsBusy = false;
+            var gpu = await ResetGpuDefaultsAsync();
+            IsBusy = true;
+            lines.Add(gpu switch
+            {
+                GpuUndoOutcome.Restored => "GPU: valores guardados restaurados.",
+                GpuUndoOutcome.Nothing => "GPU: sin cambios que restaurar.",
+                GpuUndoOutcome.NoBaseline => "GPU: no se restauró; no hay una línea base válida.",
+                _ => "GPU: no se pudo restaurar. Revisa el registro."
+            });
+            if (gpu is GpuUndoOutcome.NoBaseline or GpuUndoOutcome.Failed) complete = false;
+
+            lines.Add(engineStopped ? "Motor: detenido." : "Motor: no se pudo detener.");
+            if (!engineStopped) complete = false;
+
+            RefreshStates();
+            lines.Add(complete ? "Deshacer completo." : "Deshacer incompleto: revisa el registro.");
+            StatusText = complete
+                ? "Deshacer completo: ajustes, inicio y GPU restaurados, motor detenido."
+                : "Deshacer incompleto: revisa qué parte falló en el resultado.";
+        }
+        catch (Exception ex)
+        {
+            AppendLog("[DESHACER] Error inesperado: " + ex.Message, LogLevel.Error);
+            lines.Add("Error inesperado: " + ex.Message);
+            StatusText = "Deshacer incompleto: " + ex.Message;
+            complete = false;
+        }
+        finally { IsBusy = false; }
+
+        return (string.Join(Environment.NewLine, lines), complete);
+    }
+
+    private static void RunOnUI(Action action)
+    {
+        var d = Application.Current?.Dispatcher;
+        if (d is null || d.CheckAccess()) action();
+        // Sin bloquear: un Invoke desde un hilo de trabajo se queda esperando a la UI (y a sus
+        // diálogos modales), que es el camino habitual a un cuelgue.
+        else d.BeginInvoke(action);
+    }
+
+    public void Dispose()
+    {
+        try { StopResidentServicesLoop(); } catch { }
+        try { _revLimiterService.Dispose(); } catch { }
+        try { _latencyService.Dispose(); } catch { }
+
+        // El motor es un proceso independiente: cerrar la UI no debe detenerlo.
+        // Si sigue activo, es él quien mantiene la curva del ventilador y no se restaura
+        // el automático al cerrar la ventana (esa restauración la haría el motor).
+        // Sin motor, el ventilador nunca debe quedarse en modo manual sin la app abierta.
+        _gpuControl.KeepFanOnDispose = _engineLauncher.IsRunning;
+
+        // Si el motor mantiene la curva, Dispose no debe restaurar el automático. Si no la
+        // mantiene y el ventilador quedó manual, se restaura en segundo plano: nunca se bloquea
+        // el cierre de la ventana esperando al controlador.
+        if (!_gpuControl.IsFanManual || !_gpuControl.FanControlTouched)
+        {
+            _gpuControl.Dispose();
+            return;
+        }
+
+        _ = Task.Run(_gpuControl.Dispose);
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+    private void OnPropertyChanged([CallerMemberName] string? name = null)
+    {
+        var handler = PropertyChanged;
+        if (handler is null) return;
+        var args = new PropertyChangedEventArgs(name);
+        var d = Application.Current?.Dispatcher;
+        if (d is null || d.CheckAccess()) handler(this, args);
+        else d.BeginInvoke(new Action(() => handler(this, args)));
+    }
+}

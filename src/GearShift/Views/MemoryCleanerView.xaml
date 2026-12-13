@@ -1,0 +1,77 @@
+<UserControl x:Class="GearShift.Views.MemoryCleanerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="clr-namespace:GearShift.Views"
+             Background="{DynamicResource BgBrush}">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Style="{StaticResource SubTabStrip}">
+            <StackPanel Orientation="Horizontal">
+                <RadioButton x:Name="TabRam" Content="RAM y vigilante Standby" IsChecked="True"
+                             Style="{StaticResource SubTabRadio}" Checked="SubTab_Changed"/>
+                <RadioButton x:Name="TabCleaner" Content="Limpiador y DirectStorage"
+                             Style="{StaticResource SubTabRadio}" Checked="SubTab_Changed"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Subpestaña 1: RAM y vigilante Standby -->
+        <Grid x:Name="PanelRam" Grid.Row="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <views:RamView Grid.Row="0"/>
+            <Border Grid.Row="1" Style="{StaticResource Card}" Padding="16,12" Margin="0,12,0,0">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="Vigilante de memoria en espera (Standby)" FontSize="13.5" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding StandbySummaryText}" FontFamily="{StaticResource DataFont}" FontSize="12" Margin="0,4,0,0"/>
+                        <TextBlock Text="{Binding StandbyActionText}" Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,2,0,0"/>
+                        <TextBlock Text="Libera memoria en caché cuando la RAM libre baja, sin tocar tus juegos ni apps abiertas. Se ejecuta en segundo plano con el motor activo."
+                                   Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                        <WrapPanel Margin="0,10,0,0" VerticalAlignment="Center">
+                            <CheckBox Content="Activar vigilancia automática" IsChecked="{Binding StandbyWatcherEnabled, Mode=TwoWay}" Margin="0,2,18,2" VerticalAlignment="Center"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,2,16,2" VerticalAlignment="Center">
+                                <TextBlock Text="Standby ≥ (MB):" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <TextBox Text="{Binding StandbyThresholdMb, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Width="72" Style="{StaticResource CompactNumberBox}"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,2,16,2" VerticalAlignment="Center">
+                                <TextBlock Text="RAM libre ≤ (MB):" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <TextBox Text="{Binding FreeRamThresholdMb, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Width="72" Style="{StaticResource CompactNumberBox}"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,2,0,2" VerticalAlignment="Center">
+                                <TextBlock Text="Intervalo (s):" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <TextBox Text="{Binding StandbyPollSeconds, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Width="54" Style="{StaticResource CompactNumberBox}"/>
+                            </StackPanel>
+                        </WrapPanel>
+                    </StackPanel>
+                    <Button Grid.Column="1" Content="Purgar Standby ahora" Click="PurgeStandby_Click"
+                            Style="{StaticResource PrimaryButton}" VerticalAlignment="Center" Margin="14,0,0,0"/>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Subpestaña 2: Limpiador + DirectStorage -->
+        <Grid x:Name="PanelCleaner" Grid.Row="1" Visibility="Collapsed">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <Border Grid.Row="0" Style="{StaticResource InfoBar}" Padding="14,10" Margin="0,0,0,10">
+                <StackPanel>
+                    <TextBlock Text="Estado de almacenamiento y DirectStorage" FontSize="12.5" FontWeight="SemiBold"/>
+                    <TextBlock Text="{Binding StorageDisplayStatus.DirectStorageSummary}" Style="{StaticResource MutedText}" FontSize="12" Margin="0,2,0,0"/>
+                </StackPanel>
+            </Border>
+            <views:CleanerView Grid.Row="1"/>
+        </Grid>
+    </Grid>
+</UserControl>

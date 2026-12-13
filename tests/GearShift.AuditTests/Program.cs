@@ -1,0 +1,393 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Threading.Tasks;
+using GearShift.Models;
+using GearShift.Services;
+using Microsoft.Win32;
+
+// Pruebas de integración, estabilidad, restauración y rendimiento
+var tempDir = Path.Combine(Path.GetTempPath(), "GearShift.AuditTests-" + Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(tempDir);
+var regSubKey = @"Software\GearShiftAuditTest-" + Guid.NewGuid().ToString("N");
+var sysInfo = new SystemInfoService();
+
+try
+{
+    // 1. Persistencia entre cierres, no sobrescritura de respaldos y restauración exacta
+    RegistryHelper.SetValue(RegistryHive.CurrentUser, "64", regSubKey, "ExistingDword", 42, RegistryValueKind.DWord);
+    RegistryHelper.SetValue(RegistryHive.CurrentUser, "64", regSubKey, "MultiVal", new[] { "a", "b" }, RegistryValueKind.MultiString);
+
+    var b1 = new BackupService(tempDir);
+    var ts1 = new TweakService(b1, sysInfo);
+
+    var t1 = new Tweak
+    {
+        Id = "test.tweak1",
+        Name = "Test Tweak 1",
+        Description = "Test",
+        Category = TweakCategory.Sistema,
+        Reversible = true,
+        RequiredRestoreEntries = 2,
+        Detect = _ => RegistryHelper.GetValue(RegistryHive.CurrentUser, "64", regSubKey, "ExistingDword") is int v && v == 999,
+        Apply = ctx =>
+        {
+            ctx.Backup.BackupRegistryValue("test.tweak1", RegistryHive.CurrentUser, "64", regSubKey, "ExistingDword");
+            ctx.Backup.BackupRegistryValue("test.tweak1", RegistryHive.CurrentUser, "64", regSubKey, "NewValue");
+            RegistryHelper.SetValue(RegistryHive.CurrentUser, "64", regSubKey, "ExistingDword", 999, RegistryValueKind.DWord);
+            RegistryHelper.SetValue(RegistryHive.CurrentUser, "64", regSubKey, "NewValue", "temp", RegistryValueKind.String);
+            return new TweakResult(true, "OK");
+        }
+    };
+
+    var t2 = new Tweak
+    {
+        Id = "test.tweak2",
+        Name = "Test Tweak 2",
+        Description = "Test",
+        Category = TweakCategory.Sistema,
+        Reversible = true,
+        RequiredRestoreEntries = 1,
+        Detect = _ => RegistryHelper.GetValue(RegistryHive.CurrentUser, "64", regSubKey, "Tweak2Val") is int v && v == 1,
+        Apply = ctx =>
+        {
+            ctx.Backup.BackupRegistryValue("test.tweak2", RegistryHive.CurrentUser, "64", regSubKey, "Tweak2Val");
+            RegistryHelper.SetValue(RegistryHive.CurrentUser, "64", regSubKey, "Tweak2Val", 1, RegistryValueKind.DWord);
+            return new TweakResult(true, "OK");
+        }
+    };
+
+    Assert(ts1.Apply(t1).Success, "Aplicar t1");
+    Assert(ts1.Apply(t2).Success, "Aplicar t2");
+
+    // Verificar que un segundo BackupRegistryValue NO sobrescribe el respaldo original (42)
+    Assert(b1.BackupRegistryValue("test.tweak1", RegistryHive.CurrentUser, "64", regSubKey, "ExistingDword"), "Segunda llamada BackupRegistryValue");
+
+    // Simular cierre y reapertura de GearShift (nueva instancia desde disco)
+    var b2 = new BackupService(tempDir);
+    var ts2 = new TweakService(b2, sysInfo);
+    ts2.LoadSavedStates(new[] { t1, t2 });
+    Assert(t1.IsApplied && t1.HasRestoreData, "Estado y respaldo t1 persisten tras reabrir");
+    Assert(t2.IsApplied && t2.HasRestoreData, "Estado y respaldo t2 persisten tras reabrir");
+
+    // Restauración individual de t1
+    Assert(ts2.Revert(t1).Success, "Revert individual t1");
+    Assert(RegistryHelper.GetValue(RegistryHive.CurrentUser, "64", regSubKey, "ExistingDword") is int d && d == 42, "ExistingDword restaurado a 42 sin sobrescritura");
+    Assert(!RegistryHelper.Exists(RegistryHive.CurrentUser, "64", regSubKey, "NewValue"), "NewValue eliminado tras restaurar");
+    Assert(t2.IsApplied, "t2 sigue aplicado tras revertir t1");
+
+    // RevertAllAvailable para el restante (t2) + un tweak no reversible
+    var tNonRev = new Tweak { Id = "test.nonrev", Name = "NonRev", Description = "Test", Category = TweakCategory.Sistema, Reversible = false };
+    b2.BackupRegistryValue("test.nonrev", RegistryHive.CurrentUser, "64", regSubKey, "MultiVal");
+    var revAll = ts2.RevertAllAvailable(new[] { t1, t2, tNonRev });
+    Assert(revAll.Restored == 1 && revAll.Failed == 0 && revAll.Unavailable == 1, $"RevertAllAvailable exacto (got {revAll})");
+    Assert(!RegistryHelper.Exists(RegistryHive.CurrentUser, "64", regSubKey, "Tweak2Val"), "Tweak2Val eliminado tras RevertAllAvailable");
+
+    // 2. Simulación de error de permisos / escritura y fallo a mitad de lote
+    var lockedDir = Path.Combine(tempDir, "locked");
+    Directory.CreateDirectory(lockedDir);
+    var bLocked = new BackupService(lockedDir);
+    // Hacer state.json solo lectura para simular error de acceso al guardar respaldo
+    bLocked.BackupRegistryValue("seed", RegistryHive.CurrentUser, "64", regSubKey, "ExistingDword");
+    var stateFile = Path.Combine(lockedDir, "state.json");
+    File.SetAttributes(stateFile, FileAttributes.ReadOnly);
+    var saveFailedGracefully = !bLocked.BackupRegistryValue("fail.save", RegistryHive.CurrentUser, "64", regSubKey, "ExistingDword");
+    File.SetAttributes(stateFile, FileAttributes.Normal);
+    Assert(saveFailedGracefully, "BackupService revierte en memoria si falla escritura en disco");
+    Assert(!bLocked.HasRestoreData("fail.save"), "No queda respaldo corrupto tras fallo de guardado");
+
+    // Simulación de interrupción a mitad de ejecución: Apply que lanza excepción tras respaldar
+    var tThrow = new Tweak
+    {
+        Id = "test.throw",
+        Name = "Throw Tweak",
+        Description = "Test",
+        Category = TweakCategory.Sistema,
+        Reversible = true,
+        Apply = ctx =>
+        {
+            ctx.Backup.BackupRegistryValue("test.throw", RegistryHive.CurrentUser, "64", regSubKey, "ExistingDword");
+            throw new IOException("Interrupción simulada");
+        }
+    };
+    var throwRes = ts2.Apply(tThrow);
+    Assert(!throwRes.Success && throwRes.Message.Contains("Interrupción"), "Excepción en Apply capturada sin tumbar la app");
+    Assert(b2.HasRestoreData("test.throw"), "Respaldo previo conservado tras interrupción");
+
+    // 3. Compatibilidad CPU simulada (Intel Hybrid P/E-Cores y AMD Ryzen X3D Dual CCD)
+    TestSimulatedHybridTopology();
+    TestSimulatedDualCcdTopology();
+
+    // 4. Topología real del equipo actual
+    var topo = CpuTopologyService.Detect();
+    Assert(topo.PhysicalCores >= 1 && topo.LogicalProcessors >= topo.PhysicalCores, "Topología real válida");
+
+    // 5. Standby List, resolución real del temporizador y latencia Thread.Sleep(1)
+    var memList = StandbyListService.GetMemoryListSnapshot();
+    Assert(memList.Supported && memList.StandbyMb >= 0 && memList.FreeMb >= 0, "StandbyListSnapshot válido");
+    var sysRes = StandbyListService.QuerySystemTimerResolution();
+    Assert(sysRes.Supported && sysRes.CurrentMs > 0 && sysRes.MinMs <= sysRes.CurrentMs && sysRes.CurrentMs <= sysRes.MaxMs, "NtQueryTimerResolution válido");
+    var timer = StandbyListService.MeasureSleepPrecision(10);
+    Assert(timer.SamplesMs.Length == 10 && timer.AverageWakeMs > 0 && timer.P99WakeMs >= timer.AverageWakeMs && timer.SystemTimerCurrentMs > 0, "Latencia de despertar y SysTimer consistentes");
+
+    // 6. Rendimiento en ejecución de servicios en segundo plano (10 ticks)
+    using var latencySvc = new LatencyAndInterruptService();
+    using var revLimiter = new RevLimiterService();
+    _ = latencySvc.SampleDpc(); // warmup
+    var swMem = Stopwatch.StartNew();
+    for (var i = 0; i < 10; i++) _ = StandbyListService.GetMemoryListSnapshot();
+    swMem.Stop();
+    var swDpc = Stopwatch.StartNew();
+    for (var i = 0; i < 10; i++) _ = latencySvc.SampleDpc();
+    swDpc.Stop();
+    var swPb = Stopwatch.StartNew();
+    for (var i = 0; i < 10; i++) revLimiter.Tick(true);
+    swPb.Stop();
+    var avgMemMs = swMem.Elapsed.TotalMilliseconds / 10.0;
+    var avgDpcMs = swDpc.Elapsed.TotalMilliseconds / 10.0;
+    var avgPbMs = swPb.Elapsed.TotalMilliseconds / 10.0;
+    revLimiter.RestoreAll();
+    Assert(revLimiter.ActiveThrottledCount == 0, "RevLimiter restauró todos los procesos");
+
+    // 7. Protección de procesos críticos y detección de juegos
+    Assert(ProcessProtection.IsCriticalProcessName("csrss"), "csrss protegido");
+    Assert(ProcessProtection.IsCriticalProcessName("Memory Compression"), "Memory Compression protegido");
+    Assert(!ProcessProtection.CanTrimProcess(100, "lsass", new HashSet<int>()), "lsass no recortable");
+    Assert(ProcessProtection.IsGameProcess("cs2", @"C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive\game\bin\win64\cs2.exe"), "Juego Steam detectado");
+    Assert(!ProcessProtection.IsGameProcess("steamwebhelper", @"C:\Program Files (x86)\Steam\steamwebhelper.exe"), "Launcher excluido de juegos");
+
+    // 8. Valores seguros por defecto en AppSettings
+    var defaults = new AppSettings();
+    Assert(!defaults.RevLimiterEnabled && !defaults.StandbyWatcherEnabled, "Módulos experimentales desactivados por defecto");
+
+    // 9. Prueba de ciclo prolongado de servicios en segundo plano (SyncResidentServicesLoop)
+    var vm = new GearShift.ViewModels.MainViewModel();
+    try
+    {
+        var savedPb = vm.RevLimiterEnabled;
+        var savedSb = vm.StandbyWatcherEnabled;
+        var savedPoll = vm.StandbyPollSeconds;
+
+        vm.StandbyPollSeconds = 2;
+        vm.RevLimiterEnabled = true;
+        vm.StandbyWatcherEnabled = true;
+        System.Threading.Thread.Sleep(4500); // > 2 ciclos de PeriodicTimer
+
+        for (var k = 0; k < 5; k++)
+        {
+            vm.RevLimiterEnabled = false;
+            vm.StandbyWatcherEnabled = false;
+            vm.RevLimiterEnabled = true;
+            vm.StandbyWatcherEnabled = true;
+        }
+        System.Threading.Thread.Sleep(2200);
+        vm.StopResidentServicesLoop();
+
+        // 10. Motor residente: EngineService ejecuta RevLimiter/Standby y la UI cede el control al motor
+        vm.EngineRunning = true;
+        Assert(vm.RevLimiterStatusText.Contains("motor", StringComparison.OrdinalIgnoreCase),
+            "UI cede estado RevLimiter al motor cuando EngineRunning=true");
+        vm.EngineRunning = false;
+
+        using (var engine = new EngineService(new SettingsService(), new MemoryService(), new CleanerService(), new ProcessManagerService()))
+        {
+            engine.RunResidentCycle();
+        }
+
+        vm.RevLimiterEnabled = savedPb;
+        vm.StandbyWatcherEnabled = savedSb;
+        vm.StandbyPollSeconds = savedPoll;
+    }
+    finally
+    {
+        vm.Dispose();
+    }
+
+    RunHardeningStressTests(tempDir, sysInfo);
+
+    Console.WriteLine($"OK_PHASE3: CPU={topo.SummaryText} | SysTimer={sysRes.CurrentMs:F2} ms ({sysRes.MinMs:F2}-{sysRes.MaxMs:F2}) | StandbyAvg={avgMemMs:F2} ms | DpcAvg={avgDpcMs:F2} ms | RevLimiterAvg={avgPbMs:F2} ms | SleepWakeAvg={timer.AverageWakeMs:F2} ms");
+    return 0;
+}
+finally
+{
+    try { Registry.CurrentUser.DeleteSubKeyTree(regSubKey, false); } catch { }
+    try { Directory.Delete(tempDir, true); } catch { }
+}
+
+static void TestSimulatedHybridTopology()
+{
+    // 2 P-Cores (4 hilos: 0..3, eff=1) + 4 E-Cores (4 hilos: 4..7, eff=0), 1 L3 (0xFF)
+    var entries = new List<byte[]>();
+    entries.Add(BuildCoreEntry(0b0000_0011, 1));
+    entries.Add(BuildCoreEntry(0b0000_1100, 1));
+    for (var i = 4; i < 8; i++) entries.Add(BuildCoreEntry(1L << i, 0));
+    entries.Add(BuildL3CacheEntry(0xFF));
+
+    var info = ParseEntries(entries, 8);
+    Assert(info.IsHybrid && info.PhysicalCores == 6 && info.LogicalProcessors == 8, "Intel Hybrid detectado");
+    Assert(info.PCoresMask == 0b0000_1111 && info.ECoresMask == 0b1111_0000, "Máscaras P/E-Cores exactas");
+    Assert(info.NoSmtMask == 0b1111_0101, "NoSmtMask exacto en híbrido");
+}
+
+static void TestSimulatedDualCcdTopology()
+{
+    // 8 núcleos / 16 hilos en 2 CCDs (0..7 y 8..15), eff=0 en todos
+    var entries = new List<byte[]>();
+    for (var c = 0; c < 8; c++)
+        entries.Add(BuildCoreEntry(0b11L << (c * 2), 0));
+    entries.Add(BuildL3CacheEntry(0x00FF));
+    entries.Add(BuildL3CacheEntry(0xFF00));
+
+    var info = ParseEntries(entries, 16);
+    Assert(!info.IsHybrid && info.IsDualCcd && info.L3CacheCount == 2, "AMD Dual CCD detectado");
+    Assert(info.Ccd0Mask == 0x00FF && info.Ccd1Mask == 0xFF00, "Máscaras CCD0/CCD1 exactas");
+}
+
+static CpuTopologyInfo ParseEntries(List<byte[]> entries, int logicalCount)
+{
+    var total = 0;
+    foreach (var e in entries) total += e.Length;
+    var ptr = Marshal.AllocHGlobal(total);
+    try
+    {
+        var off = 0;
+        foreach (var e in entries)
+        {
+            Marshal.Copy(e, 0, ptr + off, e.Length);
+            off += e.Length;
+        }
+        return CpuTopologyService.ParseLogicalProcessorBuffer(ptr, total, logicalCount);
+    }
+    finally { Marshal.FreeHGlobal(ptr); }
+}
+
+static byte[] BuildCoreEntry(long mask, byte efficiency)
+{
+    var size = 32 + IntPtr.Size;
+    var b = new byte[size];
+    BitConverter.GetBytes(0).CopyTo(b, 0);      // RelationProcessorCore
+    BitConverter.GetBytes(size).CopyTo(b, 4);
+    b[9] = efficiency;
+    BitConverter.GetBytes((short)1).CopyTo(b, 30); // GroupCount = 1
+    BitConverter.GetBytes(mask).CopyTo(b, 32);
+    return b;
+}
+
+static byte[] BuildL3CacheEntry(long mask)
+{
+    var size = 40 + IntPtr.Size;
+    var b = new byte[size];
+    BitConverter.GetBytes(2).CopyTo(b, 0);      // RelationCache
+    BitConverter.GetBytes(size).CopyTo(b, 4);
+    b[8] = 3;                                   // Level 3
+    BitConverter.GetBytes((short)1).CopyTo(b, 38); // GroupCount = 1
+    BitConverter.GetBytes(mask).CopyTo(b, 40);
+    return b;
+}
+
+static void Assert(bool condition, string label)
+{
+    if (!condition) throw new InvalidOperationException("Falló la prueba: " + label);
+}
+
+static void RunHardeningStressTests(string tempDir, SystemInfoService sysInfo)
+{
+    // A. Recuperación ante settings.json corrupto + migración ProBalanceEnabled -> RevLimiterEnabled + clamping
+    var settingsDir = Path.Combine(tempDir, "settings-stress");
+    Directory.CreateDirectory(settingsDir);
+    var settingsPath = Path.Combine(settingsDir, "settings.json");
+
+    File.WriteAllText(settingsPath, "{ invalid json !!!");
+    var sCorrupt = new SettingsService(settingsPath);
+    Assert(sCorrupt.Current != null, "Recuperación desde JSON corrupto sin excepción");
+    Assert(Directory.GetFiles(settingsDir, "settings.json.bad*").Length >= 1, "Archivo corrupto movido a .bad");
+
+    // Respaldo .bak válido debe restaurarse al fallar el principal
+    File.WriteAllText(settingsPath + ".bak", "{\"ProBalanceEnabled\":true,\"StandbyPollSeconds\":999,\"StandbyThresholdMb\":10,\"FreeRamThresholdMb\":50}");
+    File.WriteAllText(settingsPath, "{ broken again");
+    var sBak = new SettingsService(settingsPath);
+    Assert(sBak.Current.RevLimiterEnabled, "Migración ProBalanceEnabled -> RevLimiterEnabled desde .bak");
+    Assert(sBak.Current.StandbyPollSeconds == 60, "Clamping StandbyPollSeconds <= 60");
+    Assert(sBak.Current.StandbyThresholdMb == 256, "Clamping StandbyThresholdMb >= 256");
+    Assert(sBak.Current.FreeRamThresholdMb == 512, "Clamping FreeRamThresholdMb >= 512");
+
+    // B. Concurrencia sobre SettingsService (Save + Reload + UpdateLastCleanUtc en paralelo)
+    var concurrentPath = Path.Combine(settingsDir, "concurrent.json");
+    var sConc = new SettingsService(concurrentPath);
+    var tasks = Enumerable.Range(0, 8).Select(i => Task.Run(() =>
+    {
+        for (var j = 0; j < 15; j++)
+        {
+            sConc.Save();
+            sConc.Reload();
+            sConc.UpdateLastCleanUtc(DateTime.UtcNow);
+        }
+    })).ToArray();
+    Task.WaitAll(tasks);
+    var sVerify = new SettingsService(concurrentPath);
+    Assert(sVerify.Current != null && sVerify.Current.LastCleanUtc.HasValue, "Concurrencia SettingsService sin corrupción");
+
+    // C. EngineService: prevención de duplicados, ciclo residente seguro, cierre limpio y reinicio
+    using (var e1 = new EngineService(sVerify, new MemoryService(), new CleanerService(), new ProcessManagerService()))
+    {
+        var started = e1.Start();
+        if (started)
+        {
+            using var e2 = new EngineService(sVerify, new MemoryService(), new CleanerService(), new ProcessManagerService());
+            Assert(!e2.Start(), "Prevención de motor duplicado");
+            e1.RunResidentCycle();
+            e1.Dispose();
+            Assert(!e1.IsRunning, "Liberación de estado IsRunning tras Dispose");
+
+            using var e3 = new EngineService(sVerify, new MemoryService(), new CleanerService(), new ProcessManagerService());
+            Assert(e3.Start(), "Reinicio limpio del motor tras Dispose");
+        }
+        else
+        {
+            // Si ya hay un motor externo activo en el equipo, una segunda instancia también debe ser rechazada
+            using var e2 = new EngineService(sVerify, new MemoryService(), new CleanerService(), new ProcessManagerService());
+            Assert(!e2.Start(), "Prevención de motor duplicado frente a proceso externo");
+        }
+    }
+
+    // D. Fallo controlado de registro / permisos insuficientes sin corromper respaldos
+    var failBackupDir = Path.Combine(tempDir, "fail-backup");
+    Directory.CreateDirectory(failBackupDir);
+    var failBackup = new BackupService(failBackupDir);
+    var failTweak = new Tweak
+    {
+        Id = "test_protected_hklm",
+        Name = "Protected HKLM Test",
+        Description = "Test",
+        Category = TweakCategory.Sistema,
+        Reversible = true,
+        RequiredRestoreEntries = 1,
+        Detect = _ => false,
+        Apply = ctx =>
+        {
+            ctx.Backup.BackupRegistryValue("test_protected_hklm", RegistryHive.LocalMachine, "64", @"SECURITY\Policy\GearShiftHardeningTest", "TestVal");
+            var ok = RegistryHelper.SetValue(RegistryHive.LocalMachine, "64", @"SECURITY\Policy\GearShiftHardeningTest", "TestVal", 1, RegistryValueKind.DWord);
+            return ok ? new TweakResult(true, "OK") : new TweakResult(false, "Sin permisos de escritura en HKLM");
+        }
+    };
+    var failTs = new TweakService(failBackup, sysInfo);
+    var failRes = failTs.Apply(failTweak);
+    Assert(!failRes.Success, "Fallo controlado de escritura en HKLM protegido");
+
+    // E. LatencyAndInterruptService: fallo limpio con dispositivo inexistente/sin permisos y RestoreAllStored seguro
+    var lat = new LatencyAndInterruptService();
+    var fakeDev = new PciInterruptDevice
+    {
+        FriendlyName = "Nonexistent",
+        Category = "Test",
+        InstanceId = @"PCI\VEN_0000&DEV_0000\NONEXISTENT_GEARSHIFT_TEST",
+        RegistryPath = @"SYSTEM\CurrentControlSet\Enum\PCI\VEN_0000&DEV_0000\NONEXISTENT_GEARSHIFT_TEST\Device Parameters\Interrupt Management"
+    };
+    var irqOk = lat.ApplyInterruptPolicy(fakeDev, true, 1, failBackup, out var irqMsg);
+    Assert(!irqOk && !string.IsNullOrWhiteSpace(irqMsg), "ApplyInterruptPolicy falla limpiamente sin permisos/dispositivo");
+    lat.RestoreAllStored();
+    Console.WriteLine("OK_HARDENING_STRESS: SettingsRecovery + Concurrency + EngineGate + ProtectedRegistry + LatencyRestore");
+}
