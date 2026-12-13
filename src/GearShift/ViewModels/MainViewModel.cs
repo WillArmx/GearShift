@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -56,6 +56,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
     private string _statusText = "Listo.";
     private string _turboStatusText = "El motor aplica el Modo Turbo.";
     private bool _isBusy;
+    private int _busyProgress;
     private long _memoryTotalMb;
     private long _memoryAvailableMb;
     private long _memoryUsedMb;
@@ -179,6 +180,18 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
     }
     public string StatusText { get => _statusText; set { _statusText = value; OnPropertyChanged(); } }
     public bool IsBusy { get => _isBusy; set { _isBusy = value; OnPropertyChanged(); } }
+    public int BusyProgress
+    {
+        get => _busyProgress;
+        set
+        {
+            if (_busyProgress == value) return;
+            _busyProgress = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(IsBusyIndeterminate));
+        }
+    }
+    public bool IsBusyIndeterminate => BusyProgress <= 0;
 
     public string SystemCpuText => _systemCpuPercent is null ? "—" : $"{_systemCpuPercent:0.#} %";
     public bool EngineRunning { get => _engineRunning; set { _engineRunning = value; OnPropertyChanged(); OnPropertyChanged(nameof(EngineStatusText)); } }
@@ -203,6 +216,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
         AppVersion = version is null ? "0.4.0" : $"{version.Major}.{version.Minor}.{version.Build}";
         VersionLine = $"v{AppVersion}  ·  Windows 10 / 11";
 
+        LocalizationService.Apply(Settings.Language);
         System = _systemInfo.GetSnapshot();
         NetworkAdapters = NetworkInfoService.GetAdapters();
         _engineLauncher = new EngineLauncher();
@@ -212,22 +226,17 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
 
         if (!isUiShot)
         {
-            // El tweak de ubicación fue retirado. Si una versión anterior dejó un respaldo,
-            // se recupera únicamente ese valor guardado por GearShift; nunca se pisa una
-            // preferencia ajena a la aplicación.
+            // Restaura ajustes retirados si una versión anterior dejó un respaldo creado por GearShift.
             _ = Task.Run(() =>
             {
                 try
                 {
-                    if (_tweakService.RestoreRemovedLocationTweak(out var message)
-                        && !string.IsNullOrWhiteSpace(message))
-                        AppendLog("[PRIVACIDAD] " + message, LogLevel.Success);
-                    else if (!string.IsNullOrWhiteSpace(message))
-                        AppendLog("[PRIVACIDAD] " + message, LogLevel.Warning);
+                    foreach (var message in _tweakService.RestoreRetiredTweaks())
+                        AppendLog("[AJUSTES] " + message, LogLevel.Info);
                 }
                 catch (Exception ex)
                 {
-                    AppendLog("[PRIVACIDAD] No se pudo migrar el tweak de ubicación retirado: " + ex.Message,
+                    AppendLog("[AJUSTES] No se pudieron migrar los ajustes retirados: " + ex.Message,
                         LogLevel.Warning);
                 }
             });
@@ -267,6 +276,11 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
         // corresponden a su versión o build no se pueden aplicar, pero siguen disponibles
         // para revertir si ya estaban aplicados.
         _catalogTweaks = TweakCatalog.CreateAll();
+        TweakLocalization.ApplyLanguage(Settings.Language, _catalogTweaks);
+        foreach (var item in Settings.CustomTurboExecutables)
+        {
+            if (!string.IsNullOrWhiteSpace(item)) CustomTurboExecutables.Add(item.Trim());
+        }
         foreach (var tweak in _catalogTweaks) tweak.IsSupported = IsTargetSupported(tweak, System);
         foreach (var t in _catalogTweaks.Where(t => !t.IsAction))
         {
@@ -376,9 +390,14 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
     public async Task RunBusyAsync(Action<MainViewModel> work)
     {
         if (IsBusy) return;
+        BusyProgress = 0;
         IsBusy = true;
         try { await Task.Run(() => work(this)); }
-        finally { IsBusy = false; }
+        finally
+        {
+            BusyProgress = 0;
+            IsBusy = false;
+        }
     }
 
     public (int ok, int fail) ApplySelected() => ApplySelected(null);
@@ -388,15 +407,18 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
         int ok = 0, fail = 0;
         var targets = AllTweaks.Where(x => x.IsSelected && x.CanApply
             && (category.HasValue ? x.Category == category.Value : x.Category != TweakCategory.Debloat)).ToList();
-        foreach (var t in targets)
+        for (int i = 0; i < targets.Count; i++)
         {
-            StatusText = $"Aplicando: {t.Name}...";
+            var t = targets[i];
+            BusyProgress = (int)Math.Round((i + 1) * 100.0 / targets.Count);
+            StatusText = string.Format(LocalizationService.T("Str_Busy_ApplyingBatch", "Aplicando {0}/{1}: {2}"), i + 1, targets.Count, t.Name);
             var res = _tweakService.Apply(t, message => AppendLog(message));
             AppendLog($"[APLICAR] {t.Name}: {(res.Success ? "OK" : "ERROR")} - {res.Message}",
                 res.Success ? LogLevel.Success : LogLevel.Error);
             if (res.Success) ok++; else fail++;
             t.IsSelected = false;
         }
+        BusyProgress = 0;
         _tweakService.RefreshAppliedStates(AllTweaks);
         StatusText = $"Aplicación completada. OK: {ok}, errores: {fail}.";
         RunOnUI(() => FilteredTweaks.Refresh());
@@ -421,15 +443,18 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
     {
         int ok = 0, fail = 0;
         var targets = AllTweaks.Where(t => t.IsSelected && t.CanRevert).ToList();
-        foreach (var tweak in targets)
+        for (int i = 0; i < targets.Count; i++)
         {
-            StatusText = $"Revirtiendo: {tweak.Name}...";
+            var tweak = targets[i];
+            BusyProgress = (int)Math.Round((i + 1) * 100.0 / targets.Count);
+            StatusText = string.Format(LocalizationService.T("Str_Busy_RevertingBatch", "Revirtiendo {0}/{1}: {2}"), i + 1, targets.Count, tweak.Name);
             var result = _tweakService.Revert(tweak, message => AppendLog(message));
             AppendLog($"[REVERTIR] {tweak.Name}: {(result.Success ? "OK" : "ERROR")} - {result.Message}",
                 result.Success ? LogLevel.Success : LogLevel.Error);
             if (result.Success) ok++; else fail++;
             tweak.IsSelected = false;
         }
+        BusyProgress = 0;
 
         _tweakService.RefreshAppliedStates(AllTweaks);
         StatusText = $"Reversión completada. OK: {ok}, errores: {fail}.";

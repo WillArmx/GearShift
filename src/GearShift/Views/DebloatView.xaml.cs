@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using GearShift.Models;
 using GearShift.ViewModels;
 
@@ -39,6 +40,33 @@ public partial class DebloatView : UserControl, IPageActions
 
     private void SelectAll_Click(object sender, RoutedEventArgs e) => Vm?.SelectAllDebloat();
     private void ClearSelection_Click(object sender, RoutedEventArgs e) => Vm?.ClearDebloatSelection();
+
+    private void ClearSearch_Click(object sender, RoutedEventArgs e)
+    {
+        if (Vm is { } vm) vm.DebloatSearchText = "";
+        SearchBox.Focus();
+    }
+
+    private void DebloatRow_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is DependencyObject source && HasAncestor<CheckBox>(source))
+            return;
+        if (sender is FrameworkElement { DataContext: Tweak tweak } && tweak.CanApply)
+        {
+            tweak.IsSelected = !tweak.IsSelected;
+            e.Handled = true;
+        }
+    }
+
+    private static bool HasAncestor<T>(DependencyObject current) where T : DependencyObject
+    {
+        while (current is not null)
+        {
+            if (current is T) return true;
+            current = VisualTreeHelper.GetParent(current);
+        }
+        return false;
+    }
 
     private void Profile_Click(object sender, RoutedEventArgs e)
     {

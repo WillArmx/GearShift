@@ -8,6 +8,8 @@ public sealed class AppSettings
     // Motor
     public bool RunAtStartup { get; set; }
     public bool TurboEnabled { get; set; } = true;
+    public List<string> CustomTurboExecutables { get; set; } = new();
+    public int Win32PriorityPreset { get; set; } = 38;
 
     // Reglas permanentes de prioridad y afinidad por programa. Sin reglas, GearShift no
     // cambia nada de los procesos del sistema.
@@ -35,6 +37,7 @@ public sealed class AppSettings
     // Interfaz
     public int LastPage { get; set; }
     public string Theme { get; set; } = "Dark";
+    public string Language { get; set; } = "es";
     public bool FollowSystemAccent { get; set; } = false;
     public double WindowWidth { get; set; } = 1440;
     public double WindowHeight { get; set; } = 900;

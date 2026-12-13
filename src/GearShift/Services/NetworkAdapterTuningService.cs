@@ -72,8 +72,9 @@ public static class NetworkAdapterTuningService
                     return
                 }
 
+                $targetValue = if ($null -ne $entry.PSObject.Properties['TargetValue'] -and -not [string]::IsNullOrWhiteSpace($entry.TargetValue)) { [string]$entry.TargetValue } else { '0' }
                 $values = @($property.RegistryValue | ForEach-Object { [string]$_ })
-                if ($values -notcontains '0') {
+                if ($values -notcontains $targetValue) {
                     $false | ConvertTo-Json -Compress
                     return
                 }
@@ -96,23 +97,42 @@ public static class NetworkAdapterTuningService
             $existingBackupPath = '__EXISTING_BACKUP_PATH__'
             if ((Test-Path -LiteralPath $backupPath) -or (Test-Path -LiteralPath $existingBackupPath)) { throw 'Ya existe un respaldo de propiedades de red. Revierte el ajuste antes de volver a aplicarlo.' }
 
-            $targets = @('*InterruptModeration', '*EEE', '*FlowControl', '*PowerSaveMode', '*ULPMode', '*GigaLite', '*GreenEthernet')
+            $wifiSkippedKeys = @('*PowerSaveMode', '*ULPMode', '*FlowControl')
+            $targets = @(
+                @{ Keyword = '*InterruptModeration'; Value = '0' },
+                @{ Keyword = '*EEE'; Value = '0' },
+                @{ Keyword = '*FlowControl'; Value = '0' },
+                @{ Keyword = '*PowerSaveMode'; Value = '0' },
+                @{ Keyword = '*ULPMode'; Value = '0' },
+                @{ Keyword = '*GigaLite'; Value = '0' },
+                @{ Keyword = '*GreenEthernet'; Value = '0' },
+                @{ Keyword = '*RSS'; Value = '1' }
+            )
             $entries = [System.Collections.Generic.List[object]]::new()
+            $adapterTags = [System.Collections.Generic.List[string]]::new()
             $skipped = 0
 
             foreach ($adapter in @(Get-NetAdapter -Physical -ErrorAction Stop | Where-Object Status -eq 'Up')) {
+                $isWifi = ($adapter.PhysicalMediaType -match '802\.11|Wireless') -or ($adapter.InterfaceDescription -match 'Wi-Fi|Wireless|WLAN')
+                $adapterTags.Add(($adapter.Name + $(if ($isWifi) { ' (Wi-Fi)' } else { ' (Ethernet)' })))
                 $properties = @(Get-NetAdapterAdvancedProperty -Name $adapter.Name -AllProperties -ErrorAction Stop)
-                foreach ($keyword in $targets) {
+                foreach ($target in $targets) {
+                    $keyword = $target.Keyword
+                    $targetValue = $target.Value
+                    # En Wi-Fi evitamos tocar ahorro de energía / flow control porque suelen causar cortes.
+                    if ($isWifi -and ($wifiSkippedKeys -contains $keyword)) { $skipped++; continue }
+
                     $property = $properties | Where-Object RegistryKeyword -eq $keyword | Select-Object -First 1
                     if ($null -eq $property) { $skipped++; continue }
 
                     $valid = @($property.ValidRegistryValues | ForEach-Object { [string]$_ })
-                    if ($valid -notcontains '0') { $skipped++; continue }
+                    if ($valid -notcontains $targetValue) { $skipped++; continue }
 
                     $entries.Add([pscustomobject]@{
                         InterfaceDescription = [string]$adapter.InterfaceDescription
                         RegistryKeyword = [string]$keyword
                         DisplayName = [string]$property.DisplayName
+                        TargetValue = [string]$targetValue
                         OriginalValues = @($property.RegistryValue | ForEach-Object { [string]$_ })
                     })
                 }
@@ -132,11 +152,12 @@ public static class NetworkAdapterTuningService
                         Select-Object -First 1
                     if ($null -eq $adapter) { throw "Adaptador no disponible: $($entry.InterfaceDescription)" }
 
-                    Set-NetAdapterAdvancedProperty -Name $adapter.Name -RegistryKeyword $entry.RegistryKeyword -RegistryValue '0' -NoRestart -ErrorAction Stop | Out-Null
+                    $targetVal = if ($null -ne $entry.PSObject.Properties['TargetValue']) { [string]$entry.TargetValue } else { '0' }
+                    Set-NetAdapterAdvancedProperty -Name $adapter.Name -RegistryKeyword $entry.RegistryKeyword -RegistryValue $targetVal -NoRestart -ErrorAction Stop | Out-Null
                     $applied.Add($entry)
 
                     $current = Get-NetAdapterAdvancedProperty -Name $adapter.Name -AllProperties -RegistryKeyword $entry.RegistryKeyword -ErrorAction Stop
-                    if (@($current.RegistryValue | ForEach-Object { [string]$_ }) -notcontains '0') {
+                    if (@($current.RegistryValue | ForEach-Object { [string]$_ }) -notcontains $targetVal) {
                         throw "No se pudo verificar $($entry.RegistryKeyword) en $($adapter.Name)."
                     }
                 }
@@ -169,7 +190,7 @@ public static class NetworkAdapterTuningService
                 throw "Falló el ajuste y la restauración quedó incompleta. El respaldo se conserva en $backupPath. $($_.Exception.Message)"
             }
 
-            Write-Output ("VO_RESULT|APPLIED|{0}|{1}" -f $entries.Count, $skipped)
+            Write-Output ("VO_RESULT|APPLIED|{0}|{1}|{2}" -f $entries.Count, $skipped, ($adapterTags -join ', '))
             """.Replace("__BACKUP_PATH__", BackupPath.Replace("'", "''"))
                 .Replace("__EXISTING_BACKUP_PATH__", ExistingBackupPath.Replace("'", "''"));
 
@@ -182,9 +203,10 @@ public static class NetworkAdapterTuningService
 
         var summary = result.stdout.Trim();
         var parts = summary.Split('|');
-        var confirmed = parts.Length == 4 && parts[0] == "VO_RESULT" && parts[1] == "APPLIED";
+        var confirmed = parts.Length >= 4 && parts[0] == "VO_RESULT" && parts[1] == "APPLIED";
+        var adaptersNote = parts.Length >= 5 && !string.IsNullOrWhiteSpace(parts[4]) ? $" Adaptadores: {parts[4]}." : "";
         return new(confirmed, confirmed
-            ? $"{parts[2]} propiedades ajustadas; {parts[3]} no compatibles u omitidas. Respaldo guardado."
+            ? $"{parts[2]} propiedades ajustadas (incl. RSS); {parts[3]} omitidas.{adaptersNote} Respaldo guardado."
             : "No se confirmó la aplicación de los cambios.");
     }
 

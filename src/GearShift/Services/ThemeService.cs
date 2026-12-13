@@ -211,12 +211,12 @@ public static class ThemeService
         Danger = Rgb(0xFF7885),
         DangerSoft = WithAlpha(Rgb(0xFF7885), 0x1F),
         DangerBorder = WithAlpha(Rgb(0xFF7885), 0x59),
-        Hairline = WithAlpha(Colors.White, 0x1F),
-        ControlBorder = WithAlpha(Colors.White, 0x30),
-        HoverBorder = WithAlpha(Colors.White, 0x4A),
-        Thumb = WithAlpha(Colors.White, 0x4D),
-        RowAlt = WithAlpha(Colors.White, 0x0B),
-        ChartGrid = WithAlpha(Colors.White, 0x24)
+        Hairline = WithAlpha(Colors.White, 0x14),
+        ControlBorder = WithAlpha(Colors.White, 0x24),
+        HoverBorder = WithAlpha(Colors.White, 0x3D),
+        Thumb = WithAlpha(Colors.White, 0x40),
+        RowAlt = WithAlpha(Colors.White, 0x06),
+        ChartGrid = WithAlpha(Colors.White, 0x1C)
     };
 
     private static ThemePalette BuildLight(Color accent) => new()
@@ -242,12 +242,12 @@ public static class ThemeService
         Danger = Rgb(0xC42B1C),
         DangerSoft = WithAlpha(Rgb(0xC42B1C), 0x18),
         DangerBorder = WithAlpha(Rgb(0xC42B1C), 0x52),
-        Hairline = WithAlpha(Colors.Black, 0x14),
-        ControlBorder = WithAlpha(Colors.Black, 0x33),
-        HoverBorder = WithAlpha(Colors.Black, 0x4A),
-        Thumb = WithAlpha(Colors.Black, 0x38),
-        RowAlt = WithAlpha(Colors.Black, 0x05),
-        ChartGrid = WithAlpha(Colors.Black, 0x12)
+        Hairline = WithAlpha(Colors.Black, 0x0F),
+        ControlBorder = WithAlpha(Colors.Black, 0x24),
+        HoverBorder = WithAlpha(Colors.Black, 0x3D),
+        Thumb = WithAlpha(Colors.Black, 0x30),
+        RowAlt = WithAlpha(Colors.Black, 0x03),
+        ChartGrid = WithAlpha(Colors.Black, 0x10)
     };
 
     /// <summary>Publica la paleta como recursos de aplicación.</summary>

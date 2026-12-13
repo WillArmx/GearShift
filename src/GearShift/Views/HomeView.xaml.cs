@@ -27,7 +27,7 @@ public partial class HomeView : UserControl, IPageActions
         if (RecentActivityPanel is null) return;
         // En pantallas bajas se priorizan las acciones principales; en una ventana alta
         // la actividad aprovecha el espacio sin introducir una segunda navegación.
-        RecentActivityPanel.Visibility = HomeScrollViewer.ViewportHeight >= 740
+        RecentActivityPanel.Visibility = HomeScrollViewer.ViewportHeight >= 650
             ? Visibility.Visible : Visibility.Collapsed;
     }
 

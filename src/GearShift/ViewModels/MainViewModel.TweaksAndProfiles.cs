@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -228,7 +228,7 @@ public sealed partial class MainViewModel
 
     public void CreateRestorePoint()
     {
-        StatusText = "Creando punto de restauración...";
+        BusyProgress = 0; StatusText = LocalizationService.T("Str_Busy_RestorePoint", "Creando punto de restauración…");
         var (ok, msg) = RestorePointService.Create();
         AppendLog($"[RESTAURACIÓN] {(ok ? "OK" : "ERROR")} - {msg}", ok ? LogLevel.Success : LogLevel.Error);
         StatusText = msg;

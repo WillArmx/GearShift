@@ -50,8 +50,8 @@ public static partial class TweakCatalog
     private static Tweak CleanupTempTweak() => new()
     {
         Id = "system.cleanup_temp",
-        Name = "Limpiar archivos temporales del usuario y sistema",
-        Description = "Elimina archivos temporales comunes (TEMP). No toca archivos personales. Operación puntual (no mantiene estado 'aplicado').",
+        Name = "Limpiar temporales (+24 h) y caché DirectX",
+        Description = "Elimina recursivamente archivos temporales con más de 24 h en TEMP y Windows\\Temp, además de caché antigua de shaders DirectX (D3DSCache). Acción puntual.",
         Category = TweakCategory.Sistema,
         Risk = RiskLevel.Seguro,
         Recommended = false,
@@ -60,22 +60,64 @@ public static partial class TweakCatalog
         Apply = ctx =>
         {
             int deleted = 0;
-            var paths = new[] { Environment.GetEnvironmentVariable("TEMP"), @"C:\Windows\Temp" }.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p!).Distinct();
-            foreach (var p in paths)
+            long freedBytes = 0;
+            var cutoff24h = DateTime.UtcNow.AddHours(-24);
+            var cutoff48h = DateTime.UtcNow.AddHours(-48);
+
+            var tempPaths = new[] { Environment.GetEnvironmentVariable("TEMP"), @"C:\Windows\Temp" }
+                .Where(p => !string.IsNullOrWhiteSpace(p))
+                .Select(p => p!)
+                .Distinct(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var root in tempPaths)
             {
-                try
-                {
-                    foreach (var f in Directory.EnumerateFiles(p, "*", SearchOption.TopDirectoryOnly))
-                        try { File.Delete(f); deleted++; } catch { }
-                    foreach (var d in Directory.EnumerateDirectories(p, "*", SearchOption.TopDirectoryOnly))
-                        try { Directory.Delete(d, true); deleted++; } catch { }
-                }
-                catch { }
+                CleanDirectoryOlderThan(root, cutoff24h, ref deleted, ref freedBytes, deleteRoot: false);
             }
-            return new(true, $"Limpieza completada. Elementos eliminados (aprox.): {deleted}.");
+
+            var d3dCache = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "D3DSCache");
+            if (Directory.Exists(d3dCache))
+                CleanDirectoryOlderThan(d3dCache, cutoff48h, ref deleted, ref freedBytes, deleteRoot: false);
+
+            var freedMb = freedBytes / (1024.0 * 1024.0);
+            return new(true, $"Limpieza completada: {deleted} elementos eliminados ({freedMb:0.#} MB liberados).");
         },
         Detect = _ => null
     };
+
+    private static void CleanDirectoryOlderThan(string path, DateTime cutoffUtc, ref int deleted, ref long freedBytes, bool deleteRoot)
+    {
+        if (!Directory.Exists(path)) return;
+
+        try
+        {
+            foreach (var file in Directory.EnumerateFiles(path))
+            {
+                try
+                {
+                    var info = new FileInfo(file);
+                    if (info.LastWriteTimeUtc >= cutoffUtc) continue;
+                    var len = info.Length;
+                    info.Delete();
+                    deleted++;
+                    freedBytes += len;
+                }
+                catch { }
+            }
+
+            foreach (var dir in Directory.EnumerateDirectories(path))
+            {
+                CleanDirectoryOlderThan(dir, cutoffUtc, ref deleted, ref freedBytes, deleteRoot: true);
+            }
+
+            if (deleteRoot && !Directory.EnumerateFileSystemEntries(path).Any())
+            {
+                try { Directory.Delete(path, false); deleted++; } catch { }
+            }
+        }
+        catch { }
+    }
 
     private static Tweak RestorePointTweak() => new()
     {
@@ -114,6 +156,10 @@ public static partial class TweakCatalog
         ("PNRPAutoReg", 4),        // Publicación automática PNRP
         ("PeerDistSvc", 4),        // BranchCache
         ("WinRM", 4),              // Administración remota de Windows
+        ("diagsvc", 4),            // Servicio de ejecución de diagnóstico
+        ("WerSvc", 4),             // Servicio de informes de errores de Windows
+        ("WalletService", 4),      // Servicio de cartera heredado
+        ("SEMgrSvc", 4),           // Administrador de pagos y NFC/SE
         ("SysMain", 3),            // Superfetch
         ("TrkWks", 3)              // Seguimiento de vínculos distribuidos
     };
@@ -124,7 +170,7 @@ public static partial class TweakCatalog
     {
         Id = "system.services_trim",
         Name = "Poner servicios no esenciales en Manual o Deshabilitado",
-        Description = "Deshabilita telemetría, fax, demo de tienda, mapas descargados, registro remoto, AllJoyn, red punto a punto, BranchCache y WinRM; deja SysMain y el seguimiento de vínculos en Manual. No toca audio, red, seguridad, actualizaciones, RPC, Plug and Play ni el Programador de tareas.",
+        Description = "Deshabilita telemetría, diagnóstico secundario, informes de errores, fax, demo de tienda, mapas descargados, registro remoto, AllJoyn, red punto a punto, BranchCache y WinRM; deja SysMain y el seguimiento de vínculos en Manual. No toca audio, red, seguridad, actualizaciones, RPC, Plug and Play ni el Programador de tareas.",
         Category = TweakCategory.Sistema,
         Risk = RiskLevel.Moderado,
         Recommended = false,
@@ -341,4 +387,87 @@ public static partial class TweakCatalog
     };
 
 
+
+    private static Tweak MaintenanceTasksTweak() => new()
+    {
+        Id = "system.maintenance_tasks",
+        Name = "Deshabilitar tareas de mantenimiento secundarias",
+        Description = "Desactiva tareas en segundo plano como StartupAppTask, PcaPatchDbTask, WinSAT y actualizaciones de Mapas sin tocar Defender, Windows Update ni TRIM.",
+        Category = TweakCategory.Sistema,
+        Risk = RiskLevel.Moderado,
+        Recommended = false,
+        Reversible = true,
+        Notes = "Guarda el estado original de cada tarea para restaurarlo cuando quieras.",
+        HasCustomRestoreData = () => ScheduledTaskService.HasMaintenanceRestoreData,
+        Apply = _ =>
+        {
+            var result = ScheduledTaskService.ApplyMaintenance();
+            return new(result.Success, result.Message);
+        },
+        Revert = _ =>
+        {
+            var result = ScheduledTaskService.RestoreMaintenance();
+            return new(result.Success, result.Message);
+        },
+        Detect = _ => ScheduledTaskService.DetectMaintenanceApplied()
+    };
+
+    private static readonly string[] NetworkDiscoveryServices = { "fdPHost", "FDResPub", "SSDPSRV" };
+
+    private static Tweak NetworkDiscoveryManualTweak() => new()
+    {
+        Id = "system.network_discovery_manual",
+        Name = "Poner descubrimiento de red e impresoras en Manual",
+        Description = "Pasa fdPHost, FDResPub y SSDPSRV a inicio Manual para reducir tráfico UPnP/SSDP en PCs gaming que no comparten impresoras ni carpetas en red local.",
+        Category = TweakCategory.Sistema,
+        Risk = RiskLevel.Moderado,
+        Recommended = false,
+        Reversible = true,
+        Notes = "No deshabilita los servicios; solo evita que arranquen solos. Si usas impresora en red o Chromecast/DLNA desde Windows, déjalo sin aplicar.",
+        Apply = ctx =>
+        {
+            const string id = "system.network_discovery_manual";
+            var present = NetworkDiscoveryServices
+                .Where(s => RegistryHelper.KeyExists(RegistryHive.LocalMachine, "64", ServiceRegistryRoot + s))
+                .Select(s => (s, 3))
+                .ToList();
+            if (present.Count == 0)
+                return new(false, "No se encontraron los servicios de descubrimiento en este equipo.");
+
+            foreach (var (name, _) in present)
+            {
+                if (!ctx.Backup.BackupRegistryValue(id, RegistryHive.LocalMachine, "64", ServiceRegistryRoot + name, "Start"))
+                    return new(false, $"No se pudo respaldar el servicio {name}.");
+            }
+
+            var configured = ShellRunner.PowerShell(BuildServicesApplyScript(present), 60000);
+            if (!configured.ok)
+            {
+                ctx.Backup.RestoreRegistryForTweak(id);
+                return new(false, "No se pudieron poner en Manual: " + configured.msg);
+            }
+            return new(true, $"Servicios de descubrimiento en Manual ({present.Count}).");
+        },
+        Revert = ctx =>
+        {
+            var restored = ctx.Backup.RestoreRegistryForTweak("system.network_discovery_manual");
+            if (!restored) return new(false, "No se encontró respaldo previo.");
+            ShellRunner.PowerShell(BuildServicesSyncScript(NetworkDiscoveryServices), 60000);
+            return new(true, "Se restauraron los tipos de inicio originales.");
+        },
+        Detect = _ =>
+        {
+            var present = 0;
+            foreach (var name in NetworkDiscoveryServices)
+            {
+                var subKey = ServiceRegistryRoot + name;
+                if (!RegistryHelper.KeyExists(RegistryHive.LocalMachine, "64", subKey)) continue;
+                present++;
+                if (!RegistryHelper.TryGetValue(RegistryHive.LocalMachine, "64", subKey, "Start", out var val) || val is null)
+                    return null;
+                if (Convert.ToInt32(val) != 3) return false;
+            }
+            return present > 0 ? true : null;
+        }
+    };
 }

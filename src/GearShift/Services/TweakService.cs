@@ -172,6 +172,53 @@ public sealed class TweakService
     /// GearShift conserva un respaldo creado por su propio tweak; nunca cambia una
     /// preferencia que el usuario haya establecido por otra vía.
     /// </summary>
+    /// <summary>
+    /// Restaura ajustes retirados en versiones anteriores cuando GearShift conserva un respaldo
+    /// creado por el propio tweak; nunca cambia una preferencia ajena a la aplicación.
+    /// </summary>
+    public List<string> RestoreRetiredTweaks()
+    {
+        var messages = new List<string>();
+        if (RestoreRemovedLocationTweak(out var locationMsg) && !string.IsNullOrWhiteSpace(locationMsg))
+            messages.Add(locationMsg);
+        else if (!string.IsNullOrWhiteSpace(locationMsg))
+            messages.Add(locationMsg);
+
+        string[] retiredIds =
+        {
+            "perf.large_system_cache_off",
+            "net.network_throttling",
+            "net.system_responsiveness",
+            "net.games_mmcss",
+            "net.tcp_ack_nodelay",
+            "system.ntfs_last_access_off"
+        };
+
+        foreach (var id in retiredIds)
+        {
+            try
+            {
+                if (!_backup.HasRestoreData(id, 1))
+                {
+                    _backup.ForgetTweakState(id);
+                    continue;
+                }
+
+                if (_backup.RestoreRegistryForTweak(id))
+                {
+                    _backup.ForgetTweakState(id);
+                    messages.Add($"Ajuste retirado '{id}' restaurado desde respaldo.");
+                }
+            }
+            catch (Exception ex)
+            {
+                messages.Add($"No se pudo restaurar el ajuste retirado '{id}': {ex.Message}");
+            }
+        }
+
+        return messages;
+    }
+
     public bool RestoreRemovedLocationTweak(out string message)
     {
         const string id = "privacy.location";

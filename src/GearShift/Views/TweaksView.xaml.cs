@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using GearShift.Models;
 using GearShift.ViewModels;
 
@@ -53,6 +54,35 @@ public partial class TweaksView : UserControl, IPageActions
     private void SelectVisible_Click(object sender, RoutedEventArgs e) => Vm?.SelectVisibleTweaks();
     private void ClearVisible_Click(object sender, RoutedEventArgs e) => Vm?.ClearVisibleTweaks();
     private void ClearSelection_Click(object sender, RoutedEventArgs e) => Vm?.ClearSelection();
+
+    private void ClearSearch_Click(object sender, RoutedEventArgs e)
+    {
+        if (Vm is { } vm) vm.TweakSearchText = "";
+        SearchBox.Focus();
+    }
+
+    private void ResetFilters_Click(object sender, RoutedEventArgs e) => ClearFilters();
+
+    private void TweakRow_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is DependencyObject source && (HasAncestor<CheckBox>(source) || HasAncestor<ComboBox>(source)))
+            return;
+        if (sender is FrameworkElement { DataContext: Tweak tweak } && tweak.CanApply)
+        {
+            tweak.IsSelected = !tweak.IsSelected;
+            e.Handled = true;
+        }
+    }
+
+    private static bool HasAncestor<T>(DependencyObject current) where T : DependencyObject
+    {
+        while (current is not null)
+        {
+            if (current is T) return true;
+            current = VisualTreeHelper.GetParent(current);
+        }
+        return false;
+    }
 
     // El view model se captura en el hilo de UI y se pasa como argumento: leer DataContext
     // (o esta propiedad Vm) dentro del delegado de RunBusyAsync lo haría en el subproceso

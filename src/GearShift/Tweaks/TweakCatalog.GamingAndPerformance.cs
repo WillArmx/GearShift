@@ -297,4 +297,414 @@ public static partial class TweakCatalog
     };
 
 
+
+    private static Tweak UsbSelectiveSuspendTweak()
+    {
+        const string id = "gaming.usb_selective_suspend";
+        const string subgroup = "2a737441-1930-4402-8d77-b2bebba308a3";
+        const string setting = "48e6b7a6-50f5-4782-a5d4-53bb8f07e226";
+        return new Tweak
+        {
+            Id = id,
+            Name = "Desactivar suspensión selectiva USB (AC)",
+            Description = "Evita que Windows suspenda puertos o receptores USB tras breves pausas en corriente alterna. Reduce microcortes en ratones, teclados y DACs USB.",
+            Category = TweakCategory.Gaming,
+            Risk = RiskLevel.Moderado,
+            Recommended = false,
+            Reversible = true,
+            Notes = "Solo afecta al perfil de corriente alterna (AC) del plan de energía activo para no castigar la batería en portátiles.",
+            HasCustomRestoreData = () => PowerSettingsService.HasRestoreData(id),
+            Apply = _ =>
+            {
+                var (ok, msg) = PowerSettingsService.ApplyAcZero(id, subgroup, setting, "Suspensión selectiva USB");
+                return new(ok, msg);
+            },
+            Revert = _ =>
+            {
+                var (ok, msg) = PowerSettingsService.RestoreAc(id, subgroup, setting, "Suspensión selectiva USB");
+                return new(ok, msg);
+            },
+            Detect = _ => PowerSettingsService.DetectAcZero(subgroup, setting)
+        };
+    }
+
+    private static Tweak PcieAspmOffTweak()
+    {
+        const string id = "gaming.pcie_aspm_off";
+        const string subgroup = "501a4d13-42af-4429-9fd1-a8218c268e20";
+        const string setting = "ee12f906-d277-404b-b6da-e5fa1a576df5";
+        return new Tweak
+        {
+            Id = id,
+            Name = "Desactivar ahorro de energía PCIe ASPM (AC)",
+            Description = "Desactiva Link State Power Management en corriente alterna para evitar estados de latencia L0s/L1 en GPU y SSD NVMe bajo cargas variables.",
+            Category = TweakCategory.Gaming,
+            Risk = RiskLevel.Moderado,
+            Recommended = false,
+            Reversible = true,
+            Notes = "Solo modifica el índice de corriente alterna (AC) del plan activo.",
+            HasCustomRestoreData = () => PowerSettingsService.HasRestoreData(id),
+            Apply = _ =>
+            {
+                var (ok, msg) = PowerSettingsService.ApplyAcZero(id, subgroup, setting, "PCIe ASPM");
+                return new(ok, msg);
+            },
+            Revert = _ =>
+            {
+                var (ok, msg) = PowerSettingsService.RestoreAc(id, subgroup, setting, "PCIe ASPM");
+                return new(ok, msg);
+            },
+            Detect = _ => PowerSettingsService.DetectAcZero(subgroup, setting)
+        };
+    }
+
+    private static Tweak HibernationOffTweak() => new()
+    {
+        Id = "perf.hibernation_off",
+        Name = "Desactivar hibernación (liberar hiberfil.sys)",
+        Description = "Ejecuta powercfg /h off para eliminar hiberfil.sys y liberar varios GB de SSD. Recomendado solo en equipos de escritorio.",
+        Category = TweakCategory.Rendimiento,
+        Risk = RiskLevel.Moderado,
+        Recommended = false,
+        Reversible = true,
+        Notes = "También desactiva el Inicio rápido (Fast Startup). En portátiles puede impedir hibernar al quedarse sin batería.",
+        Apply = ctx =>
+        {
+            const string id = "perf.hibernation_off";
+            const string sub = @"SYSTEM\CurrentControlSet\Control\Power";
+            if (!ctx.Backup.BackupRegistryValue(id, RegistryHive.LocalMachine, "64", sub, "HibernateEnabled"))
+                return new(false, "No se pudo guardar el respaldo del estado de hibernación.");
+
+            var r = ShellRunner.Run("powercfg", "/h off");
+            if (!r.ok)
+            {
+                ctx.Backup.RestoreRegistryForTweak(id);
+                return new(false, "No se pudo desactivar la hibernación: " + r.msg);
+            }
+            return new(true, "Hibernación desactivada y hiberfil.sys liberado.");
+        },
+        Revert = ctx =>
+        {
+            var r = ShellRunner.Run("powercfg", "/h on");
+            ctx.Backup.RestoreRegistryForTweak("perf.hibernation_off");
+            return new(r.ok, r.ok
+                ? "Hibernación reactivada."
+                : "No se pudo reactivar la hibernación: " + r.msg);
+        },
+        Detect = _ =>
+        {
+            const string sub = @"SYSTEM\CurrentControlSet\Control\Power";
+            if (!RegistryHelper.TryGetValue(RegistryHive.LocalMachine, "64", sub, "HibernateEnabled", out var val))
+                return null;
+            return val is not null && Convert.ToInt32(val) == 0 && !File.Exists(@"C:\hiberfil.sys");
+        }
+    };
+
+    private static Tweak GpuMsiModeTweak() => new()
+    {
+        Id = "gaming.gpu_msi_mode",
+        Name = "Activar MSI Mode en GPU PCIe",
+        Description = "Habilita Message Signaled Interrupts (MSISupported=1) para las GPUs PCIe activas en lugar de interrupciones compartidas por línea IRQ.",
+        Category = TweakCategory.Gaming,
+        Risk = RiskLevel.Avanzado,
+        Recommended = false,
+        RequiresRestart = true,
+        Reversible = true,
+        Notes = "Las GPUs modernas suelen traerlo activo. Respalda el estado original de cada GPU antes de escribir. Requiere reinicio.",
+        HasCustomRestoreData = () => GpuMsiService.HasRestoreData,
+        Apply = _ =>
+        {
+            var (ok, msg) = GpuMsiService.Apply();
+            return new(ok, msg);
+        },
+        Revert = _ =>
+        {
+            var (ok, msg) = GpuMsiService.Restore();
+            return new(ok, msg);
+        },
+        Detect = _ => GpuMsiService.DetectApplied()
+    };
+
+    private static Tweak Win32PriorityTweak() => new()
+    {
+        Id = "perf.win32_priority",
+        Name = "Prioridad de primer plano (Win32PrioritySeparation)",
+        Description = "Ajusta la separación de quantums para favorecer al proceso en primer plano (0x26 estándar, 0x2A competitivo/híbrido, 0x16 quantum largo). Reversible.",
+        Category = TweakCategory.Rendimiento,
+        Risk = RiskLevel.Moderado,
+        Recommended = false,
+        Reversible = true,
+        Notes = "Puedes elegir el preset (0x26, 0x2A o 0x16) directamente en esta fila antes de aplicar. El valor predeterminado de Windows suele ser 2.",
+        Apply = ctx =>
+        {
+            const string id = "perf.win32_priority";
+            const string sub = @"SYSTEM\CurrentControlSet\Control\PriorityControl";
+            var preset = NormalizeWin32Preset(new SettingsService().Current.Win32PriorityPreset);
+            if (!ctx.Backup.BackupRegistryValue(id, RegistryHive.LocalMachine, "64", sub, "Win32PrioritySeparation"))
+                return new(false, "No se pudo guardar el respaldo de Win32PrioritySeparation.");
+            if (!RegistryHelper.SetValue(RegistryHive.LocalMachine, "64", sub, "Win32PrioritySeparation", preset, RegistryValueKind.DWord))
+            {
+                ctx.Backup.RestoreRegistryForTweak(id);
+                return new(false, "No se pudo escribir Win32PrioritySeparation.");
+            }
+            return new(true, $"Win32PrioritySeparation ajustado a 0x{preset:X2} ({preset}).");
+        },
+        Revert = ctx =>
+        {
+            var restored = ctx.Backup.RestoreRegistryForTweak("perf.win32_priority");
+            return new(restored, restored
+                ? "Se recuperó el valor anterior de Win32PrioritySeparation."
+                : "No se pudo recuperar el valor anterior.");
+        },
+        Detect = _ =>
+        {
+            const string sub = @"SYSTEM\CurrentControlSet\Control\PriorityControl";
+            if (!RegistryHelper.TryGetValue(RegistryHive.LocalMachine, "64", sub, "Win32PrioritySeparation", out var val) || val is null)
+                return null;
+            var actual = Convert.ToInt32(val);
+            var selected = NormalizeWin32Preset(new SettingsService().Current.Win32PriorityPreset);
+            return actual == selected;
+        }
+    };
+
+    private static int NormalizeWin32Preset(int value)
+        => value is 38 or 42 or 22 ? value : 38;
+
+    private static int GetTargetSvcHostSplitKb()
+    {
+        var totalKb = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / 1024L;
+        return (int)Math.Clamp(totalKb, 3_670_016L, int.MaxValue);
+    }
+
+    private static Tweak SvcHostSplitThresholdTweak() => new()
+    {
+        Id = "perf.svchost_split_threshold",
+        Name = "Consolidar procesos de servicio (SvcHostSplitThresholdInKB)",
+        Description = "Ajusta SvcHostSplitThresholdInKB a la memoria RAM total del equipo para agrupar servicios en menos procesos svchost.exe, reduciendo cambios de contexto y huella de memoria. Reversible; requiere reinicio.",
+        Category = TweakCategory.Rendimiento,
+        Risk = RiskLevel.Seguro,
+        Recommended = false,
+        RequiresRestart = true,
+        Reversible = true,
+        Notes = "No afecta la funcionalidad de los servicios ni el uso diario. Requiere reiniciar Windows para aplicarse.",
+        Apply = ctx =>
+        {
+            const string id = "perf.svchost_split_threshold";
+            const string sub = @"SYSTEM\CurrentControlSet\Control";
+            var targetKb = GetTargetSvcHostSplitKb();
+            if (!ctx.Backup.BackupRegistryValue(id, RegistryHive.LocalMachine, "64", sub, "SvcHostSplitThresholdInKB"))
+                return new(false, "No se pudo guardar el respaldo de SvcHostSplitThresholdInKB.");
+            if (!RegistryHelper.SetValue(RegistryHive.LocalMachine, "64", sub, "SvcHostSplitThresholdInKB", targetKb, RegistryValueKind.DWord))
+            {
+                ctx.Backup.RestoreRegistryForTweak(id);
+                return new(false, "No se pudo escribir SvcHostSplitThresholdInKB.");
+            }
+            return new(true, $"SvcHostSplitThresholdInKB ajustado a {targetKb:N0} KB. Requiere reinicio.");
+        },
+        Revert = ctx =>
+        {
+            var restored = ctx.Backup.RestoreRegistryForTweak("perf.svchost_split_threshold");
+            return new(restored, restored
+                ? "Se recuperó el valor anterior de SvcHostSplitThresholdInKB. Requiere reinicio."
+                : "No se pudo recuperar el valor anterior.");
+        },
+        Detect = _ =>
+        {
+            const string sub = @"SYSTEM\CurrentControlSet\Control";
+            if (!RegistryHelper.TryGetValue(RegistryHive.LocalMachine, "64", sub, "SvcHostSplitThresholdInKB", out var val))
+                return null;
+            if (val is null) return false;
+            var actual = Convert.ToInt64(val);
+            var target = (long)GetTargetSvcHostSplitKb();
+            return actual > 3_670_016L && actual >= (target * 95L / 100L);
+        }
+    };
+
+    private static Tweak GpuEnergyDriverOffTweak() => new()
+    {
+        Id = "perf.gpu_energy_drv_off",
+        Name = "Desactivar telemetría energética de GPU (GpuEnergyDrv)",
+        Description = "Deshabilita el controlador de telemetría energética de GPU (GpuEnergyDrv) para evitar sondeos periódicos en segundo plano. No afecta al rendimiento ni a la gestión de energía del controlador de pantalla. Requiere reinicio.",
+        Category = TweakCategory.Rendimiento,
+        Risk = RiskLevel.Moderado,
+        Recommended = false,
+        RequiresRestart = true,
+        Reversible = true,
+        Apply = ctx =>
+        {
+            const string id = "perf.gpu_energy_drv_off";
+            const string sub = @"SYSTEM\CurrentControlSet\Services\GpuEnergyDrv";
+            if (!RegistryHelper.KeyExists(RegistryHive.LocalMachine, "64", sub))
+                return new(false, "GpuEnergyDrv no está presente en este equipo.");
+            if (!ctx.Backup.BackupRegistryValue(id, RegistryHive.LocalMachine, "64", sub, "Start"))
+                return new(false, "No se pudo guardar el respaldo de GpuEnergyDrv.");
+            if (!RegistryHelper.SetValue(RegistryHive.LocalMachine, "64", sub, "Start", 4, RegistryValueKind.DWord))
+            {
+                ctx.Backup.RestoreRegistryForTweak(id);
+                return new(false, "No se pudo deshabilitar GpuEnergyDrv.");
+            }
+            return new(true, "GpuEnergyDrv deshabilitado. Requiere reinicio.");
+        },
+        Revert = ctx =>
+        {
+            var restored = ctx.Backup.RestoreRegistryForTweak("perf.gpu_energy_drv_off");
+            return new(restored, restored
+                ? "Se restauró GpuEnergyDrv. Requiere reinicio."
+                : "No se pudo restaurar GpuEnergyDrv.");
+        },
+        Detect = _ =>
+        {
+            const string sub = @"SYSTEM\CurrentControlSet\Services\GpuEnergyDrv";
+            if (!RegistryHelper.KeyExists(RegistryHive.LocalMachine, "64", sub))
+                return null;
+            if (!RegistryHelper.TryGetValue(RegistryHive.LocalMachine, "64", sub, "Start", out var val))
+                return null;
+            return val is not null && Convert.ToInt32(val) == 4;
+        }
+    };
+
+    private static Tweak NvidiaTelemetryTweak() => new()
+    {
+        Id = "gaming.nvidia_telemetry",
+        Name = "Desactivar telemetría de NVIDIA",
+        Description = "Deshabilita el servicio NvTelemetryContainer y las claves de telemetría del controlador NVIDIA. No afecta a la app de NVIDIA, ShadowPlay ni al rendimiento diario. Reversible.",
+        Category = TweakCategory.Gaming,
+        Risk = RiskLevel.Seguro,
+        Recommended = false,
+        Reversible = true,
+        Apply = ctx =>
+        {
+            const string id = "gaming.nvidia_telemetry";
+            const string svcName = "NvTelemetryContainer";
+            const string svcSub = ServiceRegistryRoot + svcName;
+            const string ftsSub = @"SOFTWARE\NVIDIA Corporation\Global\FTS";
+            const string cplSub = @"SOFTWARE\NVIDIA Corporation\NvControlPanel2\Client";
+
+            var hasService = RegistryHelper.KeyExists(RegistryHive.LocalMachine, "64", svcSub);
+            var hasNvKeys = RegistryHelper.KeyExists(RegistryHive.LocalMachine, "64", @"SOFTWARE\NVIDIA Corporation");
+            if (!hasService && !hasNvKeys)
+                return new(false, "No se detectó software ni telemetría de NVIDIA en este equipo.");
+
+            if (hasService && !ctx.Backup.BackupRegistryValue(id, RegistryHive.LocalMachine, "64", svcSub, "Start"))
+                return new(false, "No se pudo respaldar el servicio NvTelemetryContainer.");
+
+            if (hasNvKeys)
+            {
+                if (!ctx.Backup.BackupRegistryValue(id, RegistryHive.LocalMachine, "64", ftsSub, "EnableRID44231")
+                    || !ctx.Backup.BackupRegistryValue(id, RegistryHive.LocalMachine, "64", ftsSub, "EnableRID64640")
+                    || !ctx.Backup.BackupRegistryValue(id, RegistryHive.LocalMachine, "64", ftsSub, "EnableRID66610")
+                    || !ctx.Backup.BackupRegistryValue(id, RegistryHive.LocalMachine, "64", cplSub, "OptInOrOutPreference"))
+                {
+                    ctx.Backup.RestoreRegistryForTweak(id);
+                    return new(false, "No se pudo respaldar la configuración de telemetría NVIDIA.");
+                }
+            }
+
+            if (hasService)
+            {
+                var configured = ShellRunner.PowerShell(BuildServicesApplyScript(new[] { (svcName, 4) }), 60000);
+                if (!configured.ok)
+                {
+                    ctx.Backup.RestoreRegistryForTweak(id);
+                    return new(false, "No se pudo deshabilitar NvTelemetryContainer: " + configured.msg);
+                }
+            }
+
+            if (hasNvKeys)
+            {
+                if (!RegistryHelper.SetValue(RegistryHive.LocalMachine, "64", ftsSub, "EnableRID44231", 0, RegistryValueKind.DWord)
+                    || !RegistryHelper.SetValue(RegistryHive.LocalMachine, "64", ftsSub, "EnableRID64640", 0, RegistryValueKind.DWord)
+                    || !RegistryHelper.SetValue(RegistryHive.LocalMachine, "64", ftsSub, "EnableRID66610", 0, RegistryValueKind.DWord)
+                    || !RegistryHelper.SetValue(RegistryHive.LocalMachine, "64", cplSub, "OptInOrOutPreference", 0, RegistryValueKind.DWord))
+                {
+                    ctx.Backup.RestoreRegistryForTweak(id);
+                    if (hasService) ShellRunner.PowerShell(BuildServicesSyncScript(new[] { svcName }), 60000);
+                    return new(false, "No se pudieron escribir las claves de telemetría NVIDIA.");
+                }
+            }
+
+            return new(true, "Telemetría de NVIDIA desactivada.");
+        },
+        Revert = ctx =>
+        {
+            var restored = ctx.Backup.RestoreRegistryForTweak("gaming.nvidia_telemetry");
+            if (!restored) return new(false, "No se encontró respaldo previo de telemetría NVIDIA.");
+            if (RegistryHelper.KeyExists(RegistryHive.LocalMachine, "64", ServiceRegistryRoot + "NvTelemetryContainer"))
+                ShellRunner.PowerShell(BuildServicesSyncScript(new[] { "NvTelemetryContainer" }), 60000);
+            return new(true, "Telemetría de NVIDIA restaurada.");
+        },
+        Detect = _ =>
+        {
+            const string svcSub = ServiceRegistryRoot + "NvTelemetryContainer";
+            const string ftsSub = @"SOFTWARE\NVIDIA Corporation\Global\FTS";
+            const string cplSub = @"SOFTWARE\NVIDIA Corporation\NvControlPanel2\Client";
+            var hasService = RegistryHelper.KeyExists(RegistryHive.LocalMachine, "64", svcSub);
+            var hasNvKeys = RegistryHelper.KeyExists(RegistryHive.LocalMachine, "64", @"SOFTWARE\NVIDIA Corporation");
+            if (!hasService && !hasNvKeys) return null;
+
+            if (hasService)
+            {
+                if (!RegistryHelper.TryGetValue(RegistryHive.LocalMachine, "64", svcSub, "Start", out var startVal) || startVal is null)
+                    return null;
+                if (Convert.ToInt32(startVal) != 4) return false;
+            }
+
+            if (hasNvKeys)
+            {
+                foreach (var name in new[] { "EnableRID44231", "EnableRID64640", "EnableRID66610" })
+                {
+                    if (!RegistryHelper.TryGetValue(RegistryHive.LocalMachine, "64", ftsSub, name, out var v) || v is null || Convert.ToInt32(v) != 0)
+                        return false;
+                }
+                if (!RegistryHelper.TryGetValue(RegistryHive.LocalMachine, "64", cplSub, "OptInOrOutPreference", out var opt) || opt is null || Convert.ToInt32(opt) != 0)
+                    return false;
+            }
+
+            return true;
+        }
+    };
+
+    private static Tweak NvidiaPerCoreDpcTweak() => new()
+    {
+        Id = "gaming.nvidia_per_core_dpc",
+        Name = "NVIDIA: distribución DPC por núcleo (RmGpsPsEnablePerCpuCoreDpc)",
+        Description = "Activa RmGpsPsEnablePerCpuCoreDpc=1 en GraphicsDrivers para repartir las interrupciones DPC del controlador NVIDIA entre núcleos en lugar de concentrarlas en el núcleo 0. Reversible; requiere reinicio.",
+        Category = TweakCategory.Gaming,
+        Risk = RiskLevel.Moderado,
+        Recommended = false,
+        RequiresRestart = true,
+        Reversible = true,
+        Apply = ctx =>
+        {
+            if (!RegistryHelper.KeyExists(RegistryHive.LocalMachine, "64", @"SYSTEM\CurrentControlSet\Services\nvlddmkm"))
+                return new(false, "No se detectó un controlador de GPU NVIDIA (nvlddmkm) en este equipo.");
+
+            const string id = "gaming.nvidia_per_core_dpc";
+            const string sub = @"SYSTEM\CurrentControlSet\Control\GraphicsDrivers";
+            if (!ctx.Backup.BackupRegistryValue(id, RegistryHive.LocalMachine, "64", sub, "RmGpsPsEnablePerCpuCoreDpc"))
+                return new(false, "No se pudo guardar el respaldo de RmGpsPsEnablePerCpuCoreDpc.");
+            if (!RegistryHelper.SetValue(RegistryHive.LocalMachine, "64", sub, "RmGpsPsEnablePerCpuCoreDpc", 1, RegistryValueKind.DWord))
+            {
+                ctx.Backup.RestoreRegistryForTweak(id);
+                return new(false, "No se pudo activar RmGpsPsEnablePerCpuCoreDpc.");
+            }
+            return new(true, "Distribución DPC por núcleo de NVIDIA activada. Requiere reinicio.");
+        },
+        Revert = ctx =>
+        {
+            var restored = ctx.Backup.RestoreRegistryForTweak("gaming.nvidia_per_core_dpc");
+            return new(restored, restored
+                ? "Se restauró la configuración anterior de DPC NVIDIA. Requiere reinicio."
+                : "No se pudo restaurar la configuración anterior.");
+        },
+        Detect = _ =>
+        {
+            if (!RegistryHelper.KeyExists(RegistryHive.LocalMachine, "64", @"SYSTEM\CurrentControlSet\Services\nvlddmkm"))
+                return null;
+            const string sub = @"SYSTEM\CurrentControlSet\Control\GraphicsDrivers";
+            if (!RegistryHelper.TryGetValue(RegistryHive.LocalMachine, "64", sub, "RmGpsPsEnablePerCpuCoreDpc", out var val))
+                return null;
+            return val is not null && Convert.ToInt32(val) == 1;
+        }
+    };
 }

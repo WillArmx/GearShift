@@ -48,6 +48,27 @@
                             </Button>
                         </Grid>
 
+                        <Border Style="{StaticResource InfoBar}" Visibility="{Binding GpuReadOnlyNoticeVisibility}"
+                                Margin="0,12,0,0" Padding="12,9">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{DynamicResource Str_Gpu_ReadOnlyBanner}" Style="{StaticResource MutedText}"
+                                           FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                                <StackPanel Grid.Column="1" Margin="0,0,18,0" VerticalAlignment="Center">
+                                    <TextBlock Text="{DynamicResource Str_Gpu_LoadLabel}" Style="{StaticResource MetricLabel}" FontSize="10"/>
+                                    <TextBlock Text="{Binding GpuLoadText}" FontSize="14" FontWeight="SemiBold" Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                    <TextBlock Text="{DynamicResource Str_Gpu_VramLabel}" Style="{StaticResource MetricLabel}" FontSize="10"/>
+                                    <TextBlock Text="{Binding GpuVramText}" FontSize="14" FontWeight="SemiBold" Margin="0,2,0,0"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
                         <Grid Margin="0,14,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/>

@@ -29,12 +29,42 @@ public partial class SettingsView : UserControl, IPageActions
             vm.SetTheme(ThemeService.ParseMode(mode));
     }
 
+    private void Language_Click(object sender, RoutedEventArgs e)
+    {
+        if (Vm is { } vm && sender is RadioButton { CommandParameter: string lang })
+            vm.SetLanguage(lang);
+    }
+
     private void SyncThemeSelection()
     {
         var theme = Vm?.Settings.Theme ?? "Dark";
         SystemThemeRadio.IsChecked = theme is not ("Light" or "Dark");
         DarkThemeRadio.IsChecked = theme == "Dark";
         LightThemeRadio.IsChecked = theme == "Light";
+
+        var lang = LocalizationService.Normalize(Vm?.Settings.Language);
+        EsLangRadio.IsChecked = lang == "es";
+        EnLangRadio.IsChecked = lang == "en";
+    }
+
+    private async void CheckUpdates_Click(object sender, RoutedEventArgs e)
+    {
+        if (Vm is { } vm) await vm.CheckForUpdatesAsync();
+    }
+
+    private void OpenRelease_Click(object sender, RoutedEventArgs e)
+    {
+        var url = Vm?.UpdateReleaseUrl;
+        if (string.IsNullOrWhiteSpace(url)) return;
+        try
+        {
+            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            ThemedMessageBox.Show($"No se pudo abrir el enlace: {ex.Message}", "Ajustes",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
 
     private async void StartEngine_Click(object sender, RoutedEventArgs e)
@@ -48,6 +78,19 @@ public partial class SettingsView : UserControl, IPageActions
     }
 
     private void Save_Click(object sender, RoutedEventArgs e) => Vm?.SaveSettings();
+
+    private void AddTurboExe_Click(object sender, RoutedEventArgs e)
+    {
+        if (Vm is null) return;
+        Vm.AddCustomTurboExecutable(TurboExeBox.Text);
+        TurboExeBox.Text = "";
+    }
+
+    private void RemoveTurboExe_Click(object sender, RoutedEventArgs e)
+    {
+        if (Vm is { } vm && sender is Button { Tag: string exe })
+            vm.RemoveCustomTurboExecutable(exe);
+    }
 
     private void OpenEngineLog_Click(object sender, RoutedEventArgs e)
     {

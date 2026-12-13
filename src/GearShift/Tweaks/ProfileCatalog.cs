@@ -33,6 +33,7 @@ public static class ProfileCatalog
             "perf.background_apps" => true,
             "perf.power_throttling" => true,
             "perf.win32_priority" => true,
+            "perf.svchost_split_threshold" => true,
             "perf.disable_memory_compression" => HasEnoughRam(system),
             "perf.power_plan_high" => !system.IsLaptop,
             _ => false
@@ -48,12 +49,14 @@ public static class ProfileCatalog
     }
 
     // Ajustes que un perfil de un clic nunca debe marcar: reducen la seguridad (HVCI), dependen del
-    // driver de la NIC (su propia nota dice que no se usa en perfiles) o degradan la búsqueda diaria.
+    // hardware/driver (NIC, MSI Mode), desactivan hibernación o degradan la búsqueda diaria.
     private static readonly HashSet<string> ManualOnlyIds = new()
     {
         "perf.memory_integrity_off",
         "net.nic_low_latency",
-        "perf.search_indexing_pause"
+        "perf.search_indexing_pause",
+        "gaming.gpu_msi_mode",
+        "perf.hibernation_off"
     };
 
     private static bool Advanced(Tweak tweak)
@@ -116,7 +119,8 @@ public static class DebloatProfileCatalog
         "debloat.print3d",
         "debloat.wallet",
         "debloat.network_speed_test",
-        "debloat.widgets"
+        "debloat.widgets",
+        "debloat.edge_policies"
     };
 
     private static readonly HashSet<string> ModeradoIds = new(MinimoIds)

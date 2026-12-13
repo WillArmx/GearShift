@@ -262,7 +262,15 @@ public sealed class GpuControlService : IDisposable
     /// <summary>Lee temperatura, relojes, voltaje y estado del ventilador. Nunca lanza.</summary>
     public GpuSnapshot GetSnapshot()
     {
-        if (!Initialize()) return new GpuSnapshot { LastError = _faulted ? _faultMessage : _lastStatus };
+        if (!Initialize())
+        {
+            if (!_faulted)
+            {
+                var fallback = NonNvidiaGpuTelemetry.Read();
+                if (fallback.IsAvailable) return fallback;
+            }
+            return new GpuSnapshot { LastError = _faulted ? _faultMessage : _lastStatus };
+        }
 
         if (!TryEnter()) return new GpuSnapshot { LastError = _faultMessage };
         try

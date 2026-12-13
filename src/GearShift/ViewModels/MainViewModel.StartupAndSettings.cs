@@ -72,6 +72,67 @@ public sealed partial class MainViewModel
         set { Settings.TurboEnabled = value; _settingsService.ScheduleSave(); OnPropertyChanged(); }
     }
 
+    public ObservableCollection<string> CustomTurboExecutables { get; } = new();
+
+    public void AddCustomTurboExecutable(string? rawName)
+    {
+        var name = (rawName ?? "").Trim();
+        if (name.Length == 0) return;
+        if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+            name = name[..^4];
+        if (name.Length == 0) return;
+        if (CustomTurboExecutables.Any(x => string.Equals(x, name, StringComparison.OrdinalIgnoreCase)))
+            return;
+
+        CustomTurboExecutables.Add(name);
+        Settings.CustomTurboExecutables = CustomTurboExecutables.ToList();
+        _settingsService.Save();
+        AppendLog($"[TURBO] Ejecutable personalizado añadido: {name}.exe", LogLevel.Info);
+    }
+
+    public void RemoveCustomTurboExecutable(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return;
+        var match = CustomTurboExecutables.FirstOrDefault(x => string.Equals(x, name, StringComparison.OrdinalIgnoreCase));
+        if (match is null) return;
+        CustomTurboExecutables.Remove(match);
+        Settings.CustomTurboExecutables = CustomTurboExecutables.ToList();
+        _settingsService.Save();
+        AppendLog($"[TURBO] Ejecutable personalizado quitado: {match}.exe", LogLevel.Info);
+    }
+
+    public sealed record Win32PriorityOption(int Value, string Label);
+
+    public IReadOnlyList<Win32PriorityOption> Win32PriorityOptions { get; } = new List<Win32PriorityOption>
+    {
+        new(38, "0x26 (38) · Estándar"),
+        new(42, "0x2A (42) · Competitivo / Híbrido"),
+        new(22, "0x16 (22) · Quantum largo")
+    };
+
+    public int Win32PriorityPreset
+    {
+        get => Settings.Win32PriorityPreset is 38 or 42 or 22 ? Settings.Win32PriorityPreset : 38;
+        set
+        {
+            var normalized = value is 38 or 42 or 22 ? value : 38;
+            if (Settings.Win32PriorityPreset == normalized) return;
+            Settings.Win32PriorityPreset = normalized;
+            _settingsService.Save();
+            OnPropertyChanged();
+
+            var tweak = _catalogTweaks.FirstOrDefault(t => t.Id == "perf.win32_priority");
+            if (tweak is not null)
+            {
+                _ = Task.Run(() =>
+                {
+                    _tweakService.RefreshAppliedStates(new[] { tweak });
+                    RunOnUI(() => FilteredTweaks.Refresh());
+                });
+            }
+        }
+    }
+
     /// <summary>Estado real del Modo Turbo, escrito por el motor en segundo plano.</summary>
     public string TurboStatusText
     {
@@ -199,6 +260,80 @@ public sealed partial class MainViewModel
         ? "Tema claro activo"
         : "Tema oscuro activo";
     public string AccentHex => $"#{ThemeService.Current.Accent.R:X2}{ThemeService.Current.Accent.G:X2}{ThemeService.Current.Accent.B:X2}";
+    public string LanguageSelection => LocalizationService.Normalize(Settings.Language);
+
+    public void SetLanguage(string lang)
+    {
+        var normalized = LocalizationService.Normalize(lang);
+        if (string.Equals(Settings.Language, normalized, StringComparison.OrdinalIgnoreCase)) return;
+        Settings.Language = normalized;
+        _settingsService.ScheduleSave();
+        LocalizationService.Apply(normalized);
+        TweakLocalization.ApplyLanguage(normalized, _catalogTweaks);
+        RunOnUI(() =>
+        {
+            FilteredTweaks.Refresh();
+            DebloatTweaks.Refresh();
+            RevertibleTweaks.Refresh();
+        });
+        OnPropertyChanged(nameof(LanguageSelection));
+        OnPropertyChanged(nameof(GpuAvailabilityText));
+        OnPropertyChanged(nameof(GpuTemperatureStatusText));
+    }
+
+    private bool _isCheckingUpdates;
+    private string _updateStatusText = "";
+    private string _updateReleaseUrl = "";
+    private bool _hasUpdateAvailable;
+
+    public bool IsCheckingUpdates
+    {
+        get => _isCheckingUpdates;
+        private set { _isCheckingUpdates = value; OnPropertyChanged(); OnPropertyChanged(nameof(CanCheckUpdates)); }
+    }
+
+    public bool CanCheckUpdates => !IsCheckingUpdates;
+
+    public string UpdateStatusText
+    {
+        get => _updateStatusText;
+        private set { _updateStatusText = value; OnPropertyChanged(); OnPropertyChanged(nameof(UpdateStatusVisibility)); }
+    }
+
+    public Visibility UpdateStatusVisibility => string.IsNullOrWhiteSpace(UpdateStatusText) ? Visibility.Collapsed : Visibility.Visible;
+    public string UpdateReleaseUrl
+    {
+        get => _updateReleaseUrl;
+        private set { _updateReleaseUrl = value; OnPropertyChanged(); }
+    }
+
+    public bool HasUpdateAvailable
+    {
+        get => _hasUpdateAvailable;
+        private set { _hasUpdateAvailable = value; OnPropertyChanged(); OnPropertyChanged(nameof(OpenReleaseVisibility)); }
+    }
+
+    public Visibility OpenReleaseVisibility => HasUpdateAvailable ? Visibility.Visible : Visibility.Collapsed;
+
+    public async Task CheckForUpdatesAsync()
+    {
+        if (IsCheckingUpdates) return;
+        IsCheckingUpdates = true;
+        HasUpdateAvailable = false;
+        UpdateStatusText = LocalizationService.T("Update_Checking", "Comprobando actualizaciones en GitHub…");
+        try
+        {
+            var result = await UpdateCheckService.CheckAsync();
+            UpdateReleaseUrl = result.ReleaseUrl;
+            HasUpdateAvailable = result.HasUpdate;
+            UpdateStatusText = result.Message;
+            AppendLog($"[ACTUALIZACIÓN] {result.Message}", result.Success ? LogLevel.Info : LogLevel.Warning);
+        }
+        finally
+        {
+            IsCheckingUpdates = false;
+        }
+    }
 
     // ---------- GPU (NVAPI) ----------
     /// <summary>Confirmación temporal que se muestra tras aplicar o guardar una curva.</summary>

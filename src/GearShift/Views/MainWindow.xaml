@@ -17,7 +17,7 @@
 
     <Grid x:Name="Root" Background="{DynamicResource BgBrush}">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="236"/>
+            <ColumnDefinition Width="232"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
@@ -41,7 +41,7 @@
                            AutomationProperties.Name="GearShift"/>
                     <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
                         <TextBlock Text="GearShift" FontSize="20" FontWeight="Bold" TextWrapping="NoWrap"/>
-                        <TextBlock Text="CONTROL DE RENDIMIENTO" FontSize="9.5" FontWeight="SemiBold"
+                        <TextBlock Text="{DynamicResource Str_BrandSubtitle}" FontSize="9.5" FontWeight="SemiBold"
                                    Foreground="{DynamicResource AccentTextBrush}" Margin="1,3,0,0"
                                    TextWrapping="NoWrap"/>
                     </StackPanel>
@@ -52,25 +52,25 @@
                          SelectedIndex="1" AutomationProperties.Name="Secciones de la aplicación"
                          ScrollViewer.VerticalScrollBarVisibility="Hidden">
                     <ListBoxItem Style="{StaticResource NavGroupItem}">
-                        <TextBlock Text="GENERAL" Style="{StaticResource MetricLabel}" FontSize="9.5"/>
+                        <TextBlock Text="{DynamicResource Str_NavGroup_General}" Style="{StaticResource MetricLabel}" FontSize="9.5"/>
                     </ListBoxItem>
                     <ListBoxItem Tag="0" AutomationProperties.Name="Inicio">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Path Data="M1.5,7 L8,1.5 14.5,7 M3,6.2 V14.5 H13 V6.2 M6,14.5 V9.5 H10 V14.5" Width="17" Height="17" Stretch="Uniform"
                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" StrokeThickness="1.6"
                                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Margin="2,0,2,0"/>
-                            <TextBlock Text="Inicio" Margin="11,0,0,0" FontSize="13.5"/>
+                            <TextBlock Text="{DynamicResource Str_Nav_Home}" Margin="11,0,0,0" FontSize="13.5"/>
                         </StackPanel>
                     </ListBoxItem>
                     <ListBoxItem Style="{StaticResource NavGroupItem}">
-                        <TextBlock Text="OPTIMIZACIÓN" Style="{StaticResource MetricLabel}" FontSize="9.5"/>
+                        <TextBlock Text="{DynamicResource Str_NavGroup_Opt}" Style="{StaticResource MetricLabel}" FontSize="9.5"/>
                     </ListBoxItem>
                     <ListBoxItem Tag="1" AutomationProperties.Name="Tweaks">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Path Data="M2,4 H14 M2,8 H14 M2,12 H14 M5,2 V6 M11,6 V10 M7,10 V14" Width="17" Height="17" Stretch="Uniform"
                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" StrokeThickness="1.6"
                                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Margin="2,0,2,0"/>
-                            <TextBlock Text="Tweaks" Margin="11,0,0,0" FontSize="13.5"/>
+                            <TextBlock Text="{DynamicResource Str_Nav_Tweaks}" Margin="11,0,0,0" FontSize="13.5"/>
                         </StackPanel>
                     </ListBoxItem>
                     <ListBoxItem Tag="2" AutomationProperties.Name="Debloat">
@@ -78,7 +78,7 @@
                             <Path Data="M2,3 H14 V13 H2 Z M2,6 H14 M6,3 V6 M10,3 V6 M8,8 V11 M6.5,9.5 L8,11 L9.5,9.5" Width="17" Height="17" Stretch="Uniform"
                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" StrokeThickness="1.6"
                                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Margin="2,0,2,0"/>
-                            <TextBlock Text="Debloat" Margin="11,0,0,0" FontSize="13.5"/>
+                            <TextBlock Text="{DynamicResource Str_Nav_Debloat}" Margin="11,0,0,0" FontSize="13.5"/>
                         </StackPanel>
                     </ListBoxItem>
                     <ListBoxItem Tag="3" AutomationProperties.Name="Centro de control">
@@ -86,7 +86,7 @@
                             <Path Data="M1.5,2.5 H14.5 V11.5 H1.5 Z M6,14 H10 M8,11.5 V14" Width="17" Height="17" Stretch="Uniform"
                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" StrokeThickness="1.6"
                                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Margin="2,0,2,0"/>
-                            <TextBlock Text="Centro de control" Margin="11,0,0,0" FontSize="13.5"/>
+                            <TextBlock Text="{DynamicResource Str_Nav_ControlCenter}" Margin="11,0,0,0" FontSize="13.5"/>
                         </StackPanel>
                     </ListBoxItem>
                     <ListBoxItem Tag="4" AutomationProperties.Name="Memoria RAM">
@@ -94,15 +94,15 @@
                             <Path Data="M4,3 H12 V13 H4 Z M6,1 V3 M10,1 V3 M6,13 V15 M10,13 V15 M2,5 H4 M2,8 H4 M2,11 H4 M12,5 H14 M12,8 H14 M12,11 H14" Width="17" Height="17" Stretch="Uniform"
                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" StrokeThickness="1.6"
                                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Margin="2,0,2,0"/>
-                            <TextBlock Text="Memoria RAM" Margin="11,0,0,0" FontSize="13.5"/>
+                            <TextBlock Text="{DynamicResource Str_Nav_Ram}" Margin="11,0,0,0" FontSize="13.5"/>
                         </StackPanel>
                     </ListBoxItem>
-                    <ListBoxItem Tag="5" AutomationProperties.Name="GPU NVIDIA">
+                    <ListBoxItem Tag="5" AutomationProperties.Name="GPU">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Path Data="M4,2 H12 V14 H4 Z M6,5 H10 V11 H6 Z M2,5 H4 M2,8 H4 M2,11 H4 M12,5 H14 M12,8 H14 M12,11 H14" Width="17" Height="17" Stretch="Uniform"
                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" StrokeThickness="1.6"
                                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Margin="2,0,2,0"/>
-                            <TextBlock Text="GPU NVIDIA" Margin="11,0,0,0" FontSize="13.5"/>
+                            <TextBlock Text="{DynamicResource Str_Nav_Gpu}" Margin="11,0,0,0" FontSize="13.5"/>
                         </StackPanel>
                     </ListBoxItem>
                     <ListBoxItem Tag="6" AutomationProperties.Name="Limpiador">
@@ -110,7 +110,7 @@
                             <Path Data="M3,4 H13 L12,14 H4 Z M2,2.5 H14 M6,2.5 V1.5 H10 V2.5 M6,6.5 V11.5 M10,6.5 V11.5" Width="17" Height="17" Stretch="Uniform"
                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" StrokeThickness="1.6"
                                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Margin="2,0,2,0"/>
-                            <TextBlock Text="Limpiador" Margin="11,0,0,0" FontSize="13.5"/>
+                            <TextBlock Text="{DynamicResource Str_Nav_Cleaner}" Margin="11,0,0,0" FontSize="13.5"/>
                         </StackPanel>
                     </ListBoxItem>
                     <ListBoxItem Tag="10" AutomationProperties.Name="Arranque">
@@ -118,18 +118,18 @@
                             <Path Data="M8,1.5 V8 M4.2,3.4 A5,5 0 1 0 11.8,3.4" Width="17" Height="17" Stretch="Uniform"
                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" StrokeThickness="1.6"
                                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Margin="2,0,2,0"/>
-                            <TextBlock Text="Arranque" Margin="11,0,0,0" FontSize="13.5"/>
+                            <TextBlock Text="{DynamicResource Str_Nav_Startup}" Margin="11,0,0,0" FontSize="13.5"/>
                         </StackPanel>
                     </ListBoxItem>
                     <ListBoxItem Style="{StaticResource NavGroupItem}">
-                        <TextBlock Text="SISTEMA" Style="{StaticResource MetricLabel}" FontSize="9.5"/>
+                        <TextBlock Text="{DynamicResource Str_NavGroup_System}" Style="{StaticResource MetricLabel}" FontSize="9.5"/>
                     </ListBoxItem>
                     <ListBoxItem Tag="7" AutomationProperties.Name="Ajustes">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Path Data="M8,1.5 V3 M8,13 V14.5 M1.5,8 H3 M13,8 H14.5 M3.4,3.4 L4.8,4.8 M11.2,11.2 L12.6,12.6 M12.6,3.4 L11.2,4.8 M4.8,11.2 L3.4,12.6 M10.8,8 A2.8,2.8 0 1 1 5.2,8 A2.8,2.8 0 1 1 10.8,8" Width="17" Height="17" Stretch="Uniform"
                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" StrokeThickness="1.6"
                                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Margin="2,0,2,0"/>
-                            <TextBlock Text="Ajustes" Margin="11,0,0,0" FontSize="13.5"/>
+                            <TextBlock Text="{DynamicResource Str_Nav_Settings}" Margin="11,0,0,0" FontSize="13.5"/>
                         </StackPanel>
                     </ListBoxItem>
                     <ListBoxItem Tag="8" AutomationProperties.Name="Revertir">
@@ -137,7 +137,7 @@
                             <Path Data="M3,6 A5.5,5.5 0 1 1 3.5,11 M3,2.5 V6 H6.5 M8,4.8 V8 L10.5,9.5" Width="17" Height="17" Stretch="Uniform"
                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" StrokeThickness="1.6"
                                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Margin="2,0,2,0"/>
-                            <TextBlock Text="Revertir" Margin="11,0,0,0" FontSize="13.5"/>
+                            <TextBlock Text="{DynamicResource Str_Nav_Revert}" Margin="11,0,0,0" FontSize="13.5"/>
                         </StackPanel>
                     </ListBoxItem>
                     <ListBoxItem Tag="9" AutomationProperties.Name="Registro">
@@ -145,16 +145,17 @@
                             <Path Data="M2,2 H10 L14,6 V14 H2 Z M10,2 V6 H14 M4.5,8.5 H11.5 M4.5,11 H11.5" Width="17" Height="17" Stretch="Uniform"
                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" StrokeThickness="1.6"
                                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Margin="2,0,2,0"/>
-                            <TextBlock Text="Registro" Margin="11,0,0,0" FontSize="13.5"/>
+                            <TextBlock Text="{DynamicResource Str_Nav_Log}" Margin="11,0,0,0" FontSize="13.5"/>
                         </StackPanel>
                     </ListBoxItem>
                 </ListBox>
 
-                <Border Grid.Row="2" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,1,0,0"
-                        Padding="20,14" Background="Transparent">
+                <Border Grid.Row="2" Background="{DynamicResource SurfaceBrush}"
+                        BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="1"
+                        CornerRadius="12" Margin="12,0,12,12" Padding="14,12">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal">
-                            <Ellipse Width="7" Height="7" VerticalAlignment="Center">
+                            <Ellipse Width="8" Height="8" VerticalAlignment="Center">
                                 <Ellipse.Style>
                                     <Style TargetType="Ellipse">
                                         <Setter Property="Fill" Value="{DynamicResource MutedBrush}"/>
@@ -187,24 +188,26 @@
             <!-- Custom caption: native drag, resize and snap behavior with custom controls. -->
             <Border Grid.Row="0" Background="{DynamicResource BgBrush}"
                     BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,0,0,1">
-                <Grid Margin="32,0,0,0">
+                <Grid Margin="28,0,8,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <Grid VerticalAlignment="Center">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="30"/>
+                            <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock x:Name="PageNumberText" Text="01" FontFamily="{StaticResource DataFont}"
-                                   FontSize="12" Foreground="{DynamicResource AccentTextBrush}"
-                                   VerticalAlignment="Top" Margin="0,3,0,0"/>
+                        <Border Background="{DynamicResource AccentSoftBrush}" BorderBrush="{DynamicResource AccentBorderBrush}"
+                                BorderThickness="1" CornerRadius="7" Padding="7,3" VerticalAlignment="Top" Margin="0,3,12,0">
+                            <TextBlock x:Name="PageNumberText" Text="01" FontFamily="{StaticResource DataFont}"
+                                       FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}"/>
+                        </Border>
                         <StackPanel Grid.Column="1">
-                            <TextBlock x:Name="PageTitleText" Text="Inicio" FontFamily="{StaticResource DisplayFont}" FontSize="22"
+                            <TextBlock x:Name="PageTitleText" Text="Inicio" FontFamily="{StaticResource DisplayFont}" FontSize="21"
                                        FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" TextWrapping="NoWrap"/>
                             <TextBlock x:Name="PageDescriptionText" Text="Resumen del equipo y accesos rápidos."
-                                       FontSize="12.5" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0"
+                                       FontSize="12.5" Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0"
                                        TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
                         </StackPanel>
                     </Grid>
@@ -265,19 +268,21 @@
                 </Grid>
             </Border>
 
-            <ContentControl x:Name="PageHost" Grid.Row="1" Margin="32,24,32,16" Focusable="False"/>
+            <ContentControl x:Name="PageHost" Grid.Row="1" Margin="28,20,28,16" Focusable="False"/>
 
             <Border Grid.Row="2" Background="{DynamicResource SurfaceBrush}"
                     BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,1,0,0"
-                    Padding="32,0,22,0" Height="38">
+                    Padding="28,0,20,0" Height="36">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <ProgressBar x:Name="BusyBar" IsIndeterminate="True" Width="58" Height="3"
-                                     Margin="0,0,10,0" Visibility="Collapsed"/>
+                        <ProgressBar x:Name="BusyBar"
+                                     IsIndeterminate="{Binding IsBusyIndeterminate}"
+                                     Value="{Binding BusyProgress, Mode=OneWay}" Minimum="0" Maximum="100"
+                                     Width="84" Height="4" Margin="0,0,10,0" Visibility="Collapsed"/>
                         <TextBlock Text="{Binding StatusText}" FontSize="11.5" Foreground="{DynamicResource MutedBrush}"
                                    TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" VerticalAlignment="Center" MaxWidth="700"/>
                     </StackPanel>
@@ -314,7 +319,7 @@
                                 </TextBlock>
                             </StackPanel>
                         </Border>
-                        <TextBlock Text="F1  Ayuda" FontSize="11" Foreground="{DynamicResource MutedBrush}"
+                        <TextBlock Text="{DynamicResource Str_HelpHint}" FontSize="11" Foreground="{DynamicResource MutedBrush}"
                                    ToolTip="Ctrl+1…9 y Ctrl+0 secciones · Ctrl+F buscar · F5 actualizar"
                                    Cursor="Help" MouseLeftButtonUp="HelpHint_Click" AutomationProperties.Name="Ayuda de atajos"/>
                     </StackPanel>

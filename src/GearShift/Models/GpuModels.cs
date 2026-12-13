@@ -9,11 +9,16 @@ namespace GearShift.Models;
 public sealed class GpuSnapshot
 {
     public bool IsAvailable { get; init; }
+    public bool SupportsControl { get; init; } = true;
+    public bool IsReadOnlyNonNvidia => IsAvailable && !SupportsControl;
     public string Name { get; init; } = "No detectada";
     public string DriverVersion { get; init; } = "";
     public int TemperatureC { get; init; }
     public int FanPercent { get; init; }
     public int FanRpm { get; init; }
+    public int GpuLoadPercent { get; init; }
+    public int VramUsedMb { get; init; }
+    public int VramTotalMb { get; init; }
 
     /// <summary>Nivel mínimo que el controlador admite para el ventilador (0 = parada en reposo).</summary>
     public int FanMinimumLevel { get; init; } = 30;

@@ -102,9 +102,16 @@ public static class ProcessProtection
         return GamePathMarkers.Any(normalized.Contains);
     }
 
-    public static bool IsGameProcess(string processName, string? path)
+    public static bool IsGameProcess(string processName, string? path, IReadOnlySet<string>? customExecutables = null)
     {
         if (NonGameProcessNames.Contains(processName)) return false;
+        if (customExecutables is not null && customExecutables.Count > 0)
+        {
+            var normalized = processName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
+                ? processName[..^4]
+                : processName;
+            if (customExecutables.Contains(normalized)) return true;
+        }
         return IsKnownGamePath(path) || IsLikelyGameExecutable(processName);
     }
 

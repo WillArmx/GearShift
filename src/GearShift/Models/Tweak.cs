@@ -36,10 +36,13 @@ public sealed class Tweak : INotifyPropertyChanged
     private bool _isStateVerified;
     private bool _hasRestoreData;
     private string _statusNote = "";
+    private string _name = "";
+    private string _description = "";
+    private string? _notes;
 
     public required string Id { get; init; }
-    public required string Name { get; init; }
-    public required string Description { get; init; }
+    public required string Name { get => _name; set { if (_name != value) { _name = value; OnPropertyChanged(); } } }
+    public required string Description { get => _description; set { if (_description != value) { _description = value; OnPropertyChanged(); } } }
     public required TweakCategory Category { get; init; }
     public RiskLevel Risk { get; init; } = RiskLevel.Seguro;
     public WindowsTarget Target { get; init; } = WindowsTarget.Windows10And11;
@@ -56,9 +59,10 @@ public sealed class Tweak : INotifyPropertyChanged
     public bool Reversible { get; init; } = true;
     /// <summary>Número mínimo de valores de Registro que debe contener el respaldo.</summary>
     public int RequiredRestoreEntries { get; init; }
-    public string? Notes { get; init; }
+    public string? Notes { get => _notes; set { if (_notes != value) { _notes = value; OnPropertyChanged(); } } }
     /// <summary>Si es true, es una acción puntual (limpieza, crear restore point) más que un estado persistente.</summary>
     public bool IsAction { get; init; }
+    public bool IsWin32PriorityTweak => Id == "perf.win32_priority";
 
     // Runtime
     public bool IsSelected { get => _isSelected; set { _isSelected = value; OnPropertyChanged(); } }

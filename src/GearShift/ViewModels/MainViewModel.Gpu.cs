@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -81,47 +81,63 @@ public sealed partial class MainViewModel
             OnPropertyChanged(nameof(GpuVoltageText));
             OnPropertyChanged(nameof(GpuModeText));
             OnPropertyChanged(nameof(GpuTelemetryDetail));
+            OnPropertyChanged(nameof(GpuCanControl));
+            OnPropertyChanged(nameof(GpuFanControlAvailable));
+            OnPropertyChanged(nameof(GpuReadOnlyNoticeVisibility));
+            OnPropertyChanged(nameof(GpuLoadText));
+            OnPropertyChanged(nameof(GpuVramText));
         }
     }
 
     public ObservableCollection<GpuFanPoint> GpuFanPoints { get; } = new();
     public ObservableCollection<GpuVfPoint> GpuVfPoints { get; } = new();
     public string GpuVfStatusText { get => _gpuVfStatusText; set { _gpuVfStatusText = value; OnPropertyChanged(); } }
-    public string GpuNameText => GpuStatus.IsAvailable ? GpuStatus.Name : "GPU NVIDIA no detectada";
+    public string GpuNameText => GpuStatus.IsAvailable ? GpuStatus.Name : "GPU no detectada";
     public string GpuAvailabilityText => !GpuStatus.IsAvailable
         ? "Solo lectura / no disponible"
-        : System.IsAdministrator
-            ? "NVAPI activa · administrador"
-            : "NVAPI activa · se requiere administrador para aplicar";
-    public string GpuTemperatureText => GpuStatus.IsAvailable ? $"{GpuStatus.TemperatureC} °C" : "—";
-    public string GpuTemperatureValueText => GpuStatus.IsAvailable ? GpuStatus.TemperatureC.ToString() : "—";
+        : GpuStatus.IsReadOnlyNonNvidia
+            ? (LocalizationService.CurrentLanguage == "en" ? "Read-only (DXGI / Windows)" : "Solo lectura (DXGI / Windows)")
+            : System.IsAdministrator
+                ? "NVAPI activa · administrador"
+                : "NVAPI activa · se requiere administrador para aplicar";
+    public string GpuTemperatureText => GpuStatus.IsAvailable && GpuStatus.SupportsControl ? $"{GpuStatus.TemperatureC} °C" : "—";
+    public string GpuTemperatureValueText => GpuStatus.IsAvailable && GpuStatus.SupportsControl ? GpuStatus.TemperatureC.ToString() : "—";
     public string GpuTemperatureStatusText => !GpuStatus.IsAvailable ? "Sin datos"
+        : GpuStatus.IsReadOnlyNonNvidia ? (LocalizationService.CurrentLanguage == "en" ? "Read-only" : "Solo lectura")
         : GpuStatus.TemperatureC >= 90 ? "Crítica"
         : GpuStatus.TemperatureC >= 83 ? "Alta"
         : GpuStatus.TemperatureC >= 75 ? "Elevada" : "Estable";
-    public string GpuFanPercentText => GpuStatus.IsAvailable ? GpuStatus.FanPercent.ToString() : "—";
-    public string GpuFanRpmText => GpuStatus.IsAvailable ? $"{GpuStatus.FanRpm:N0} RPM" : "Sin datos";
-    public string GpuDriverText => !GpuStatus.IsAvailable ? "Controlador NVIDIA no disponible"
-        : string.IsNullOrWhiteSpace(GpuStatus.DriverVersion) ? "NVAPI conectada"
+    public string GpuFanPercentText => GpuStatus.IsAvailable && GpuStatus.SupportsControl ? GpuStatus.FanPercent.ToString() : "—";
+    public string GpuFanRpmText => GpuStatus.IsAvailable && GpuStatus.SupportsControl ? $"{GpuStatus.FanRpm:N0} RPM" : (GpuStatus.IsReadOnlyNonNvidia ? "NVAPI" : "Sin datos");
+    public string GpuDriverText => !GpuStatus.IsAvailable ? "Controlador de GPU no disponible"
+        : string.IsNullOrWhiteSpace(GpuStatus.DriverVersion) ? (GpuStatus.SupportsControl ? "NVAPI conectada" : "DXGI")
         : $"Controlador {GpuStatus.DriverVersion}";
-    public string GpuFanSpeedText => GpuStatus.IsAvailable
+    public string GpuFanSpeedText => GpuStatus.IsAvailable && GpuStatus.SupportsControl
         ? $"{GpuStatus.FanPercent}% · {GpuStatus.FanRpm:N0} RPM" : "—";
-    public string GpuFanCapabilityText => !GpuStatus.IsAvailable
-        ? "Capacidad del ventilador: desconocida (NVAPI no disponible)."
+    public string GpuFanCapabilityText => !GpuStatus.IsAvailable || GpuStatus.IsReadOnlyNonNvidia
+        ? "Control de ventilador exclusivo de NVIDIA NVAPI."
         : GpuStatus.CanStopFanAtIdle
             ? "Esta GPU admite parada del ventilador en reposo: la curva puede bajar hasta 0%."
             : $"El controlador exige un giro mínimo del {GpuStatus.FanMinimumLevel}%; la curva no bajará de ahí.";
-    public string GpuCoreClockText => GpuStatus.IsAvailable ? $"{GpuStatus.CoreClockMhz:N0} MHz" : "—";
-    public string GpuMemoryClockText => GpuStatus.IsAvailable ? $"{GpuStatus.MemoryClockMhz:N0} MHz" : "—";
-    public string GpuVoltageText => !GpuStatus.IsAvailable || GpuStatus.VoltageMv <= 0
+    public string GpuCoreClockText => GpuStatus.IsAvailable && GpuStatus.SupportsControl ? $"{GpuStatus.CoreClockMhz:N0} MHz" : "—";
+    public string GpuMemoryClockText => GpuStatus.IsAvailable && GpuStatus.SupportsControl ? $"{GpuStatus.MemoryClockMhz:N0} MHz" : "—";
+    public string GpuVoltageText => !GpuStatus.IsAvailable || !GpuStatus.SupportsControl || GpuStatus.VoltageMv <= 0
         ? "No soportado" : $"{GpuStatus.VoltageMv:N0} mV";
     public string GpuModeText => GpuStatus.IsAvailable ? GpuStatus.FanMode : "—";
-    public string GpuTelemetryDetail => string.IsNullOrWhiteSpace(GpuStatus.LastError)
-        ? "Telemetría NVAPI en tiempo real."
-        : GpuStatus.LastError;
+    public string GpuTelemetryDetail => !string.IsNullOrWhiteSpace(GpuStatus.LastError)
+        ? GpuStatus.LastError
+        : GpuStatus.IsReadOnlyNonNvidia
+            ? "Telemetría DXGI / contadores de Windows (sin NVAPI)."
+            : "Telemetría NVAPI en tiempo real.";
+
+    public Visibility GpuReadOnlyNoticeVisibility => GpuStatus.IsReadOnlyNonNvidia ? Visibility.Visible : Visibility.Collapsed;
+    public string GpuLoadText => GpuStatus.IsReadOnlyNonNvidia ? $"{GpuStatus.GpuLoadPercent}%" : "—";
+    public string GpuVramText => GpuStatus.IsReadOnlyNonNvidia && GpuStatus.VramTotalMb > 0
+        ? $"{GpuStatus.VramUsedMb:N0} / {GpuStatus.VramTotalMb:N0} MB"
+        : "—";
 
     public string GpuResultText { get => _gpuResultText; private set { _gpuResultText = value; OnPropertyChanged(); } }
-    public bool GpuCanControl => GpuStatus.IsAvailable && !_gpuLaptop;
+    public bool GpuCanControl => GpuStatus.IsAvailable && GpuStatus.SupportsControl && !_gpuLaptop;
 
     /// <summary>Indica si el equipo es un portátil. En portátiles el control manual del
     /// ventilador permanece bloqueado por política de seguridad térmica OEM.</summary>
@@ -139,7 +155,7 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>El control manual del ventilador y de la curva está disponible (solo sobremesa).</summary>
-    public bool GpuFanControlAvailable => GpuStatus.IsAvailable && !_gpuLaptop;
+    public bool GpuFanControlAvailable => GpuStatus.IsAvailable && GpuStatus.SupportsControl && !_gpuLaptop;
 
     /// <summary>Visibilidad del gráfico y editor de la curva del ventilador (solo en modo manual).</summary>
     public Visibility GpuFanCurveEditorVisible => _gpuFanCurveEnabled

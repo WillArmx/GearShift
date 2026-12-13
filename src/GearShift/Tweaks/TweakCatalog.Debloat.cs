@@ -495,4 +495,15 @@ public static partial class TweakCatalog
         };
     }
 
+    private static Tweak EdgePoliciesTweak() => RegToggle(
+        "debloat.edge_policies",
+        "Limpiar barra lateral y compras de Microsoft Edge",
+        "Desactiva por directiva la barra lateral (Hubs), el asistente de compras/cupones y el contenido patrocinado de la nueva pestaña en Edge.",
+        TweakCategory.Debloat,
+        RiskLevel.Moderado,
+        false,
+        (RegistryHive.LocalMachine, "64", @"SOFTWARE\Policies\Microsoft\Edge", "HubsSidebarEnabled", 0, RegistryValueKind.DWord, null),
+        (RegistryHive.LocalMachine, "64", @"SOFTWARE\Policies\Microsoft\Edge", "EdgeShoppingAssistantEnabled", 0, RegistryValueKind.DWord, null),
+        (RegistryHive.LocalMachine, "64", @"SOFTWARE\Policies\Microsoft\Edge", "NewTabPageContentEnabled", 0, RegistryValueKind.DWord, null));
+
 }

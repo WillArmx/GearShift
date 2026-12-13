@@ -57,6 +57,8 @@ public sealed class TurboService : IDisposable
     private readonly object _sync = new();
     private string _lastSummary = "";
     private bool _disposed;
+    private DateTime _customExeWriteUtc;
+    private HashSet<string> _customExecutables = new(StringComparer.OrdinalIgnoreCase);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct PowerThrottlingState
@@ -140,6 +142,7 @@ public sealed class TurboService : IDisposable
                 return;
             }
 
+            RefreshCustomExecutables();
             var targets = FindTargets(out var gameDetected);
             foreach (var id in _boosted.Keys.ToList())
             {
@@ -241,7 +244,32 @@ public sealed class TurboService : IDisposable
         || name.Equals("openconsole", StringComparison.OrdinalIgnoreCase)
         || name.Equals("rundll32", StringComparison.OrdinalIgnoreCase);
 
-    private static bool IsGame(Process process)
+    private void RefreshCustomExecutables()
+    {
+        try
+        {
+            var path = Path.Combine(AppDataPaths.UserDirectory, "settings.json");
+            if (!File.Exists(path)) return;
+            var writeUtc = File.GetLastWriteTimeUtc(path);
+            if (writeUtc == _customExeWriteUtc) return;
+            _customExeWriteUtc = writeUtc;
+
+            var settings = new SettingsService().Current;
+            var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var item in settings.CustomTurboExecutables)
+            {
+                var trimmed = item?.Trim() ?? "";
+                if (trimmed.Length == 0) continue;
+                if (trimmed.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                    trimmed = trimmed[..^4];
+                if (trimmed.Length > 0) set.Add(trimmed);
+            }
+            _customExecutables = set;
+        }
+        catch { }
+    }
+
+    private bool IsGame(Process process)
     {
         if (process.Id <= 4 || process.Id == Environment.ProcessId) return false;
 
@@ -256,7 +284,7 @@ public sealed class TurboService : IDisposable
         try { path = process.MainModule?.FileName; }
         catch { }
 
-        return ProcessProtection.IsGameProcess(name, path);
+        return ProcessProtection.IsGameProcess(name, path, _customExecutables);
     }
 
     private static bool IsOwnProcess(string name) =>

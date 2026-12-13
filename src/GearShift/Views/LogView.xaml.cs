@@ -83,6 +83,30 @@ public partial class LogView : UserControl, IPageActions
 
     private void ClearSearch_Click(object sender, RoutedEventArgs e) => ClearFilters();
 
+    private void OpenCrashLog_Click(object sender, RoutedEventArgs e)
+    {
+        var crashPath = Path.Combine(AppDataPaths.UserDirectory, "crash.log");
+        if (!File.Exists(crashPath))
+        {
+            ThemedMessageBox.Show(
+                LocalizationService.T("Str_Log_NoCrashBody", "No existe ningún archivo crash.log en la carpeta de datos todavía."),
+                LocalizationService.T("Str_Log_NoCrashTitle", "Sin fallos registrados"),
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+            return;
+        }
+
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(crashPath) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            ThemedMessageBox.Show($"No se pudo abrir crash.log: {ex.Message}", "Registro",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
     private void Copy_Click(object sender, RoutedEventArgs e)
     {
         var content = Vm?.FilteredLogText ?? "";
