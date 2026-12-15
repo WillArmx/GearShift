@@ -33,6 +33,9 @@
     <sys:String x:Key="Str_Settings_DataBackups">Data &amp; backups</sys:String>
     <sys:String x:Key="Str_Settings_DataDesc">Settings are saved atomically in %AppData%\GearShift. Backups are stored in %ProgramData%\GearShift.</sys:String>
     <sys:String x:Key="Str_Settings_OpenDataFolder">Open data folder</sys:String>
+    <sys:String x:Key="Str_Settings_ImportBackups">Import backups…</sys:String>
+    <sys:String x:Key="Str_Settings_ImportBackupsHint">Copies missing backups from another folder, such as the portable build folder. Existing files are not overwritten.</sys:String>
+    <sys:String x:Key="Str_Settings_ImportBackupsTitle">Choose a folder with backups</sys:String>
     <sys:String x:Key="Str_Settings_SaveConfig">Save settings</sys:String>
     <sys:String x:Key="Str_Settings_About">About GearShift</sys:String>
     <sys:String x:Key="Str_Settings_AboutDesc">Real-state detector, reversible tweaks, control center, RAM cleaner, and scheduled cleanup. Windows 11 primary; Windows 10 secondary.</sys:String>

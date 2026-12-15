@@ -54,6 +54,9 @@ public sealed class TurboService : IDisposable
 
     private readonly Dictionary<int, BoostedProcess> _boosted = new();
     private readonly HashSet<int> _reported = new();
+    // Leer MainModule de todos los procesos cada 5 s es caro y genera E/S. La ruta de un
+    // proceso no cambia durante su vida, así que se consulta una vez y se reutiliza.
+    private readonly Dictionary<int, (string Name, string? Path)> _pathCache = new();
     private readonly object _sync = new();
     private string _lastSummary = "";
     private bool _disposed;
@@ -186,6 +189,7 @@ public sealed class TurboService : IDisposable
     {
         var targets = new List<int>();
         gameDetected = false;
+        var seen = new HashSet<int>();
 
         var processes = Process.GetProcesses();
         try
@@ -194,6 +198,7 @@ public sealed class TurboService : IDisposable
             {
                 try
                 {
+                    seen.Add(process.Id);
                     if (!IsGame(process)) continue;
                     gameDetected = true;
                     targets.Add(process.Id);
@@ -204,6 +209,8 @@ public sealed class TurboService : IDisposable
         finally
         {
             foreach (var process in processes) process.Dispose();
+            foreach (var dead in _pathCache.Keys.Where(id => !seen.Contains(id)).ToList())
+                _pathCache.Remove(dead);
         }
 
         if (gameDetected) return targets;
@@ -281,8 +288,18 @@ public sealed class TurboService : IDisposable
         if (ProcessProtection.IsCriticalProcessName(name)) return false;
 
         string? path = null;
-        try { path = process.MainModule?.FileName; }
-        catch { }
+        var cached = _pathCache.TryGetValue(process.Id, out var entry)
+            && string.Equals(entry.Name, name, StringComparison.OrdinalIgnoreCase);
+        if (cached)
+        {
+            path = entry.Path;
+        }
+        else
+        {
+            try { path = process.MainModule?.FileName; }
+            catch { }
+            _pathCache[process.Id] = (name, path);
+        }
 
         return ProcessProtection.IsGameProcess(name, path, _customExecutables);
     }

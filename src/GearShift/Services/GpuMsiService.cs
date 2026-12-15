@@ -11,16 +11,14 @@ public static class GpuMsiService
         AppDataPaths.SharedDirectory,
         "gpu-msi-backup.json");
 
-    private static string ExistingBackupPath => AppDataPaths.ResolveSharedFile("gpu-msi-backup.json");
-
     public static bool HasRestoreData
     {
         get
         {
             try
             {
-                if (!File.Exists(ExistingBackupPath)) return false;
-                using var doc = JsonDocument.Parse(File.ReadAllText(ExistingBackupPath));
+                if (!File.Exists(BackupPath)) return false;
+                using var doc = JsonDocument.Parse(File.ReadAllText(BackupPath));
                 return doc.RootElement.ValueKind == JsonValueKind.Array
                     && doc.RootElement.GetArrayLength() > 0;
             }
@@ -59,8 +57,7 @@ public static class GpuMsiService
         var script = """
             $ErrorActionPreference = 'Stop'
             $backupPath = '__BACKUP_PATH__'
-            $existingPath = '__EXISTING_PATH__'
-            if ((Test-Path -LiteralPath $backupPath) -or (Test-Path -LiteralPath $existingPath)) {
+            if (Test-Path -LiteralPath $backupPath) {
                 throw 'Ya existe un respaldo de MSI Mode. Revierte el ajuste antes de volver a aplicarlo.'
             }
 
@@ -87,7 +84,6 @@ public static class GpuMsiService
                 $entries.Add([pscustomobject]@{
                     InstanceId = [string]$gpu.InstanceId
                     Name = [string]$gpu.FriendlyName
-                    KeyExisted = $keyExisted
                     ValueExisted = $valExisted
                     OriginalValue = $origVal
                 })
@@ -107,13 +103,29 @@ public static class GpuMsiService
                 }
             }
             catch {
-                Remove-Item -LiteralPath $backupPath -Force -ErrorAction SilentlyContinue
-                throw
+                $original = $_.Exception.Message
+                $rollbackOk = $true
+                try {
+                    foreach ($entry in $entries) {
+                        $msiPath = "HKLM:\SYSTEM\CurrentControlSet\Enum\$($entry.InstanceId)\Device Parameters\Interrupt Management\MessageSignaledInterruptProperties"
+                        if (-not (Test-Path -LiteralPath $msiPath)) { continue }
+                        if ($entry.ValueExisted) {
+                            New-ItemProperty -LiteralPath $msiPath -Name 'MSISupported' -Value ([int]$entry.OriginalValue) -PropertyType DWord -Force -ErrorAction Stop | Out-Null
+                        } else {
+                            Remove-ItemProperty -LiteralPath $msiPath -Name 'MSISupported' -ErrorAction SilentlyContinue
+                        }
+                    }
+                } catch { $rollbackOk = $false }
+
+                if ($rollbackOk) {
+                    Remove-Item -LiteralPath $backupPath -Force -ErrorAction SilentlyContinue
+                    throw "No se pudo activar MSI Mode ($original). Se restauró el estado original."
+                }
+                throw "No se pudo activar MSI Mode ($original) y la vuelta atrás falló. El respaldo se conserva para revertir."
             }
 
             Write-Output ("VO_RESULT|APPLIED|" + $entries.Count)
-            """.Replace("__BACKUP_PATH__", BackupPath.Replace("'", "''"))
-               .Replace("__EXISTING_PATH__", ExistingBackupPath.Replace("'", "''"));
+            """.Replace("__BACKUP_PATH__", BackupPath.Replace("'", "''"));
 
         var r = ShellRunner.PowerShell(script, 60000);
         if (!r.ok) return (false, r.msg);
@@ -128,7 +140,7 @@ public static class GpuMsiService
     {
         var script = """
             $ErrorActionPreference = 'Stop'
-            $backupPath = '__EXISTING_PATH__'
+            $backupPath = '__BACKUP_PATH__'
             if (!(Test-Path -LiteralPath $backupPath)) { throw 'No existe un respaldo de MSI Mode.' }
 
             $entries = @(Get-Content -LiteralPath $backupPath -Raw | ConvertFrom-Json)
@@ -147,7 +159,7 @@ public static class GpuMsiService
 
             Remove-Item -LiteralPath $backupPath -Force -ErrorAction Stop
             Write-Output ("VO_RESULT|RESTORED|" + $entries.Count)
-            """.Replace("__EXISTING_PATH__", ExistingBackupPath.Replace("'", "''"));
+            """.Replace("__BACKUP_PATH__", BackupPath.Replace("'", "''"));
 
         var r = ShellRunner.PowerShell(script, 60000);
         if (!r.ok) return (false, r.msg);

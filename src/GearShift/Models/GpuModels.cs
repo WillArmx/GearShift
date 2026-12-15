@@ -188,7 +188,79 @@ public sealed class GpuFanPoint : INotifyPropertyChanged
 public sealed class GpuFanCurve
 {
     public bool Enabled { get; set; }
+
+    /// <summary>Mínimo del 30 % desde 55 °C. El usuario puede desactivarlo.</summary>
+    public bool MinimumFloor { get; set; } = true;
+
     public IReadOnlyList<GpuFanPoint> Points { get; set; } = Array.Empty<GpuFanPoint>();
+}
+
+/// <summary>
+/// Reglas que se aplican a la curva del ventilador. La interfaz usa las mismas para que
+/// lo que ves en la gráfica sea lo que se escribe en el controlador.
+/// </summary>
+public static class FanCurvePolicy
+{
+    /// <summary>Temperatura a partir de la cual actúa el mínimo opcional.</summary>
+    public const int FloorTemperatureC = 55;
+
+    /// <summary>Nivel mínimo opcional desde <see cref="FloorTemperatureC"/>.</summary>
+    public const int FloorPercent = 30;
+
+    /// <summary>
+    /// Puntos ordenados y saneados: dentro de rango, por encima del mínimo del controlador
+    /// y sin bajar cuando sube la temperatura.
+    /// </summary>
+    public static List<GpuFanPoint> Normalize(IReadOnlyList<GpuFanPoint> points, int minimumPercent)
+    {
+        var min = Math.Clamp(minimumPercent, 0, 100);
+        var list = new List<GpuFanPoint>(points.Count);
+        foreach (var point in points)
+            list.Add(new GpuFanPoint(Math.Clamp(point.TemperatureC, 20, 100), Math.Clamp(point.FanPercent, min, 100)));
+        list.Sort((a, b) => a.TemperatureC.CompareTo(b.TemperatureC));
+
+        // Si el ventilador baja al subir la temperatura, la GPU se calienta y pierde FPS.
+        for (var i = 1; i < list.Count; i++)
+        {
+            if (list[i].FanPercent >= list[i - 1].FanPercent) continue;
+            list[i] = new GpuFanPoint(list[i].TemperatureC, list[i - 1].FanPercent);
+        }
+        return list;
+    }
+
+    /// <summary>Porcentaje interpolado de unos puntos ya normalizados.</summary>
+    public static int PercentAt(IReadOnlyList<GpuFanPoint> normalized, int temperatureC)
+    {
+        if (normalized.Count == 0) return 0;
+        var desired = normalized[0].FanPercent;
+        for (var i = 0; i < normalized.Count - 1; i++)
+        {
+            var low = normalized[i];
+            var high = normalized[i + 1];
+            if (temperatureC <= low.TemperatureC) { desired = low.FanPercent; break; }
+            if (temperatureC >= high.TemperatureC) { desired = high.FanPercent; continue; }
+            var span = Math.Max(1, high.TemperatureC - low.TemperatureC);
+            desired = (int)Math.Round(low.FanPercent
+                + (high.FanPercent - low.FanPercent) * (temperatureC - low.TemperatureC) / (double)span);
+            break;
+        }
+        return desired;
+    }
+
+    /// <summary>
+    /// La curva que se aplica de verdad, ya normalizada y con el mínimo de 55 °C si está activo.
+    /// </summary>
+    public static List<GpuFanPoint> Applied(IReadOnlyList<GpuFanPoint> points, bool floorEnabled, int minimumPercent)
+    {
+        var list = Normalize(points, minimumPercent);
+        if (!floorEnabled) return list;
+        for (var i = 0; i < list.Count; i++)
+        {
+            if (list[i].TemperatureC < FloorTemperatureC || list[i].FanPercent >= FloorPercent) continue;
+            list[i] = new GpuFanPoint(list[i].TemperatureC, FloorPercent);
+        }
+        return list;
+    }
 }
 
 /// <summary>Resultado de una escritura en la GPU.</summary>

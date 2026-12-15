@@ -97,6 +97,12 @@ public sealed class EngineService : IDisposable
         }
         catch
         {
+            try { _residentTimer?.Dispose(); } catch { }
+            try { _gpuTimer?.Dispose(); } catch { }
+            try { _timer?.Dispose(); } catch { }
+            _residentTimer = null;
+            _gpuTimer = null;
+            _timer = null;
             ReleaseInstanceGate();
             IsRunning = false;
             return false;
@@ -151,7 +157,10 @@ public sealed class EngineService : IDisposable
 
             if (settings.RevLimiterEnabled)
             {
-                _revLimiter.Tick(true);
+                var customGames = settings.CustomTurboExecutables.Count > 0
+                    ? new HashSet<string>(settings.CustomTurboExecutables, StringComparer.OrdinalIgnoreCase)
+                    : null;
+                _revLimiter.Tick(true, customGameExecutables: customGames);
                 PublishStatus(RevLimiterService.StatusPath, _revLimiter.LastActionSummary, ref _lastRevLimiterStatus);
             }
             else if (_revLimiter.ActiveThrottledCount > 0 || _lastRevLimiterStatus != "RevLimiter desactivado.")
@@ -170,18 +179,41 @@ public sealed class EngineService : IDisposable
                     var memList = StandbyListService.GetMemoryListSnapshot();
                     var standbyThreshold = Math.Clamp(settings.StandbyThresholdMb, 256, 32768);
                     var freeThreshold = Math.Clamp(settings.FreeRamThresholdMb, 512, 32768);
-                    var cooldownSec = Math.Max(15, pollSec * 3);
+                    var cooldownSec = Math.Max(60, pollSec * 6);
 
                     if (memList.Supported
                         && memList.StandbyMb >= standbyThreshold
                         && memList.FreeMb <= freeThreshold
-                        && (now - _lastStandbyPurge).TotalSeconds >= cooldownSec
-                        && StandbyListService.PurgeStandbyOnly(out var freed))
+                        && (now - _lastStandbyPurge).TotalSeconds >= cooldownSec)
                     {
-                        _lastStandbyPurge = now;
-                        var msg = $"Vigilante Standby purgó {freed:N0} MB ({DateTime.Now:HH:mm:ss}).";
-                        EngineLog.Write("[STANDBY] " + msg);
-                        PublishStatus(StandbyListService.StatusPath, msg, ref _lastStandbyStatus);
+                        // Purga segura: respeta juegos/detección y no toca la caché de archivos
+                        // ni el working set de las apps. Nunca se usa la purga en bruto.
+                        var purge = _memory.PurgeStandby(settings.CustomTurboExecutables.Count > 0
+                            ? new HashSet<string>(settings.CustomTurboExecutables, StringComparer.OrdinalIgnoreCase)
+                            : null);
+                        if (purge.standbyPurged)
+                        {
+                            _lastStandbyPurge = now;
+                            var msg = $"Vigilante Standby liberó {purge.recoveredMb:N0} MB ({DateTime.Now:HH:mm:ss}).";
+                            EngineLog.Write("[STANDBY] " + msg);
+                            PublishStatus(StandbyListService.StatusPath, msg, ref _lastStandbyStatus);
+                        }
+                        else if (purge.gameDetected || purge.detectionFailed)
+                        {
+                            // Mismo enfriamiento que una purga real: evita repetir la detección
+                            // de procesos en cada tic mientras el juego sigue abierto.
+                            _lastStandbyPurge = now;
+                            var reason = purge.gameDetected ? "hay un juego abierto" : "no se pudo verificar la protección";
+                            var msg = $"Vigilante Standby: purga omitida ({reason}).";
+                            EngineLog.Write("[STANDBY] " + msg);
+                            PublishStatus(StandbyListService.StatusPath, msg, ref _lastStandbyStatus);
+                        }
+                        else
+                        {
+                            PublishStatus(StandbyListService.StatusPath,
+                                "No se pudo purgar Standby (requiere permisos de administrador).",
+                                ref _lastStandbyStatus);
+                        }
                     }
                     else if (string.IsNullOrEmpty(_lastStandbyStatus) || _lastStandbyStatus == "Vigilante Standby en espera.")
                     {
@@ -231,23 +263,38 @@ public sealed class EngineService : IDisposable
     {
         if (!settings.RamAutoEnabled) return;
 
-        var interval = Math.Max(30, settings.RamIntervalSeconds);
+        var interval = Math.Max(120, settings.RamIntervalSeconds);
         if ((DateTime.UtcNow - _lastRam).TotalSeconds < interval) return;
         if (cpuLoad is not < 82) return;
 
         var status = _memory.GetStatus();
-        var lowAvailable = status.AvailableMb < Math.Max(128, settings.RamMinAvailableMb);
-        var highUsage = status.UsedPercent >= Math.Clamp(settings.RamMaxUsedPercent, 50, 99);
-        if (!lowAvailable && !highUsage) return;
+        // Con más de 4 GB libres no hay presión: limpiar solo provoca recargas.
+        if (status.AvailableMb > 4096) return;
+
+        var lowAvailable = status.AvailableMb < Math.Max(512, settings.RamMinAvailableMb);
+        var highUsage = status.UsedPercent >= Math.Clamp(settings.RamMaxUsedPercent, 70, 99);
+        if ((!lowAvailable && !highUsage) || status.UsedPercent < 70) return;
 
         _lastRam = DateTime.UtcNow;
         try
         {
-            var (_, recoveredMb, trimmed, protectedCount, gameDetected, standbyPurged, detectionFailed) = _memory.Clean();
+            // La limpieza automática no purga Standby ni caché de archivos; solo recorta
+            // working sets grandes y sin ventana.
+            var customGames = settings.CustomTurboExecutables.Count > 0
+                ? new HashSet<string>(settings.CustomTurboExecutables, StringComparer.OrdinalIgnoreCase)
+                : null;
+            var (_, recoveredMb, trimmed, protectedCount, gameDetected, _, detectionFailed) =
+                _memory.Clean(purgeStandby: false, customGameExecutables: customGames);
+            if (gameDetected || detectionFailed)
+            {
+                EngineLog.Write(detectionFailed
+                    ? "[RAM] Limpieza automática omitida: no se pudo verificar la protección de procesos."
+                    : "[RAM] Limpieza automática omitida: hay un juego en ejecución.");
+                return;
+            }
+
             EngineLog.Write($"[RAM] Limpieza automática: {trimmed} procesos ajustados, {recoveredMb} MB recuperados"
-                + (gameDetected ? $", {protectedCount} protegidos por juego" : "")
-                + (standbyPurged ? ", lista Standby purgada" : "")
-                + (detectionFailed ? "; la protección de procesos no se pudo verificar" : "") + ".");
+                + (protectedCount > 0 ? $", {protectedCount} protegidos por juego" : "") + ".");
         }
         catch (Exception ex)
         {
@@ -267,7 +314,11 @@ public sealed class EngineService : IDisposable
         var hours = Math.Max(1, settings.CleanerIntervalHours);
         if ((DateTime.UtcNow - _lastClean).TotalHours < hours) return;
 
-        if (cpuLoad is not < 75 || IsGameSession())
+        var customGames = settings.CustomTurboExecutables.Count > 0
+            ? new HashSet<string>(settings.CustomTurboExecutables, StringComparer.OrdinalIgnoreCase)
+            : null;
+
+        if (cpuLoad is not < 75 || IsGameSession(customGames))
         {
             // Se reintenta en un minuto, no en cada ciclo del motor.
             _lastClean = DateTime.UtcNow.AddHours(-hours).AddMinutes(1);
@@ -276,7 +327,15 @@ public sealed class EngineService : IDisposable
 
         try
         {
-            var result = _cleaner.Clean(settings);
+            var result = _cleaner.Clean(settings, customGames);
+            if (result.Details.StartsWith("Limpieza omitida", StringComparison.Ordinal))
+            {
+                // Si el juego se abrió entre la comprobación y la limpieza, se reintenta en un minuto.
+                _lastClean = DateTime.UtcNow.AddHours(-hours).AddMinutes(1);
+                EngineLog.Write("[LIMPIADOR] Limpieza automática omitida: " + result.Details);
+                return;
+            }
+
             _lastClean = DateTime.UtcNow;
             _settings.UpdateLastCleanUtc(DateTime.UtcNow);
             EngineLog.Write($"[LIMPIADOR] Limpieza automática: {result.Items} elementos, {result.SizeText}.");
@@ -292,12 +351,12 @@ public sealed class EngineService : IDisposable
     /// true si hay un juego abierto o si la detección no es fiable. En ambos casos la
     /// limpieza programada no se ejecuta.
     /// </summary>
-    private static bool IsGameSession()
+    private static bool IsGameSession(IReadOnlySet<string>? customGameExecutables = null)
     {
         var processes = Process.GetProcesses();
         try
         {
-            var protection = ProcessProtection.Detect(processes);
+            var protection = ProcessProtection.Detect(processes, customGameExecutables);
             return protection.GameDetected || protection.DetectionFailed;
         }
         catch { return true; }
@@ -316,6 +375,11 @@ public sealed class EngineService : IDisposable
         {
             _settings.Reload();
             var settings = _settings.Current;
+
+            // Sin curvas ni ajustes de GPU no hace falta cargar NVAPI cada 3 s.
+            if (!settings.GpuFanCurveEnabled && !settings.GpuTuningApplied
+                && !settings.GpuVfApplied && !settings.GpuFanManualActive)
+                return;
 
             if (!_gpu.Initialize())
             {
@@ -514,7 +578,12 @@ public sealed class EngineService : IDisposable
         }
 
         var result = _gpu.ApplyFanCurve(
-            new GpuFanCurve { Enabled = true, Points = settings.GpuFanPoints },
+            new GpuFanCurve
+            {
+                Enabled = true,
+                MinimumFloor = settings.GpuFanMinimumFloor,
+                Points = settings.GpuFanPoints
+            },
             snapshot.TemperatureC);
         if (!result.Success)
         {

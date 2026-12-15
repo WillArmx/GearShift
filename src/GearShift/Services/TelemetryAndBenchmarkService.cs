@@ -177,7 +177,7 @@ public static class TelemetryAndBenchmarkService
     {
         var payload = new
         {
-            GearShiftVersion = "2.0.0",
+            GearShiftVersion = "2.1.0",
             ExportedAt = DateTime.Now,
             settings.TurboEnabled,
             settings.RevLimiterEnabled,

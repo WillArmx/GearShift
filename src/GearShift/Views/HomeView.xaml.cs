@@ -102,9 +102,22 @@ public partial class HomeView : UserControl, IPageActions
         if (vm.AutopilotReport is null)
             await vm.RunAutopilotDiagnosticAsync();
 
+        if (vm.AutopilotReport is null)
+        {
+            ThemedMessageBox.Show(
+                string.IsNullOrWhiteSpace(vm.StatusText)
+                    ? "No se pudo completar el diagnóstico. Inténtalo de nuevo cuando no haya un juego abierto."
+                    : vm.StatusText,
+                "Autopilot",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+            return;
+        }
+
         var (pending, profileName) = vm.PreviewAutopilotProfile();
         if (pending == 0)
         {
+            vm.ClearSelection();
             ThemedMessageBox.Show(
                 $"Tu equipo ya tiene todos los ajustes del perfil «{profileName}» aplicados.",
                 "Autopilot",
@@ -120,7 +133,12 @@ public partial class HomeView : UserControl, IPageActions
             MessageBoxButton.YesNo,
             MessageBoxImage.Question,
             MessageBoxResult.Yes);
-        if (answer != MessageBoxResult.Yes) return;
+        if (answer != MessageBoxResult.Yes)
+        {
+            // PreviewAutopilotProfile ya marcó los ajustes; al cancelar no debe quedar selección.
+            vm.ClearSelection();
+            return;
+        }
 
         var (ok, fail) = await vm.ApplyAutopilotProfileAsync();
         if (fail > 0)
@@ -165,7 +183,7 @@ public partial class HomeView : UserControl, IPageActions
 
     private async void QuickCleanup_Click(object sender, RoutedEventArgs e)
     {
-        if (Vm is { } vm) await vm.RunBusyAsync(x => x.ExecuteSystemAction("system.cleanup_temp"));
+        if (Vm is { } vm) await vm.QuickCleanTempAsync();
     }
 
     private async void UndoAll_Click(object sender, RoutedEventArgs e)

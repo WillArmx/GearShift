@@ -50,16 +50,11 @@ public sealed class TweakService
                 }
 
                 var hasRestoreData = HasRestoreData(t);
-                var verified = t.IsAction || detected.HasValue;
-                var applied = detected.GetValueOrDefault(false) && !t.IsAction;
+                var verified = detected.HasValue;
+                var applied = detected.GetValueOrDefault(false);
                 string note;
 
-                if (t.IsAction)
-                {
-                    note = "Acción puntual";
-                    _backup.SetTweakState(t.Id, false);
-                }
-                else if (detected.HasValue)
+                if (detected.HasValue)
                 {
                     note = applied
                         ? (t.Reversible
@@ -87,7 +82,10 @@ public sealed class TweakService
                 };
                 if (dispatcher is null || dispatcher.CheckAccess()) update();
                 // BeginInvoke: Invoke desde un hilo de trabajo esperaría a la UI y colgaría la app.
-                else dispatcher.BeginInvoke(update);
+                else
+                {
+                    try { dispatcher.BeginInvoke(update); } catch { }
+                }
             }
         }
         finally
@@ -96,13 +94,19 @@ public sealed class TweakService
         }
     }
 
+    /// <summary>Relee los respaldos compartidos tras importarlos desde otra carpeta.</summary>
+    public void ReloadBackups() => _backup.Reload();
+
     /// <summary>El cambio se ve en la interfaz: se aplica siempre en el hilo de UI.</summary>
     private static void SetAppliedOnUi(Tweak tweak, bool applied)
     {
         var dispatcher = System.Windows.Application.Current?.Dispatcher;
         Action update = () => tweak.IsApplied = applied;
         if (dispatcher is null || dispatcher.CheckAccess()) update();
-        else dispatcher.BeginInvoke(update);
+        else
+        {
+            try { dispatcher.BeginInvoke(update); } catch { }
+        }
     }
 
     private bool HasRestoreData(Tweak tweak)
@@ -191,7 +195,10 @@ public sealed class TweakService
             "net.system_responsiveness",
             "net.games_mmcss",
             "net.tcp_ack_nodelay",
-            "system.ntfs_last_access_off"
+            "system.ntfs_last_access_off",
+            // Acciones que ahora viven fuera del catálogo (Limpiador y botones de restauración).
+            "system.cleanup_temp",
+            "system.restore_point"
         };
 
         foreach (var id in retiredIds)
@@ -260,7 +267,7 @@ public sealed class TweakService
         var failed = 0;
         var unavailable = 0;
 
-        foreach (var tweak in tweaks.Where(t => !t.IsAction).GroupBy(t => t.Id).Select(g => g.First()))
+        foreach (var tweak in tweaks.GroupBy(t => t.Id).Select(g => g.First()))
         {
             bool hasAnyBackup;
             try

@@ -23,7 +23,6 @@ public static class TcpLatencyService
     }
 
     private static string BackupPath => Path.Combine(AppDataPaths.SharedDirectory, "tcp-latency-backup.json");
-    private static string ExistingBackupPath => AppDataPaths.ResolveSharedFile("tcp-latency-backup.json");
 
     public static bool HasRestoreData
     {
@@ -31,8 +30,8 @@ public static class TcpLatencyService
         {
             try
             {
-                if (!File.Exists(ExistingBackupPath)) return false;
-                var list = JsonSerializer.Deserialize<List<InterfaceBackup>>(File.ReadAllText(ExistingBackupPath));
+                if (!File.Exists(BackupPath)) return false;
+                var list = JsonSerializer.Deserialize<List<InterfaceBackup>>(File.ReadAllText(BackupPath));
                 return list is { Count: > 0 };
             }
             catch { return false; }
@@ -47,17 +46,23 @@ public static class TcpLatencyService
             if (ids.Count == 0)
                 return (false, "No se encontraron interfaces de red físicas activas.");
 
+            var hadBackup = File.Exists(BackupPath);
             var backups = new List<InterfaceBackup>();
-            if (File.Exists(ExistingBackupPath))
+            if (hadBackup)
             {
                 try
                 {
-                    backups = JsonSerializer.Deserialize<List<InterfaceBackup>>(File.ReadAllText(ExistingBackupPath)) ?? new();
+                    backups = JsonSerializer.Deserialize<List<InterfaceBackup>>(File.ReadAllText(BackupPath)) ?? new();
                 }
-                catch { backups = new(); }
+                catch (Exception ex)
+                {
+                    return (false, "El respaldo TCP/IP existente no es válido; no se cambió nada: " + ex.Message);
+                }
+                if (backups.Count == 0)
+                    return (false, "El respaldo TCP/IP existente está vacío; no se cambió nada.");
             }
 
-            var applied = 0;
+            var targets = new List<string>();
             foreach (var id in ids)
             {
                 var subKey = $@"{InterfacesKey}\{id}";
@@ -69,24 +74,68 @@ public static class TcpLatencyService
                     backups.Add(new InterfaceBackup
                     {
                         Id = id,
-                        TcpAckFrequency = ReadInt(key, "TcpAckFrequency"),
-                        TcpNoDelay = ReadInt(key, "TCPNoDelay"),
-                        TcpDelAckTicks = ReadInt(key, "TcpDelAckTicks")
+                        TcpAckFrequency = RegistryHelper.ReadInt(key, "TcpAckFrequency"),
+                        TcpNoDelay = RegistryHelper.ReadInt(key, "TCPNoDelay"),
+                        TcpDelAckTicks = RegistryHelper.ReadInt(key, "TcpDelAckTicks")
                     });
                 }
-
-                key.SetValue("TcpAckFrequency", 1, RegistryValueKind.DWord);
-                key.SetValue("TCPNoDelay", 1, RegistryValueKind.DWord);
-                key.SetValue("TcpDelAckTicks", 0, RegistryValueKind.DWord);
-                applied++;
+                targets.Add(id);
             }
 
-            if (applied == 0)
-                return (false, "No se pudo escribir la configuración TCP en las interfaces activas.");
+            if (targets.Count == 0)
+                return (false, "No se pudo abrir la configuración TCP de las interfaces activas. Ejecuta GearShift como administrador.");
 
+            // El respaldo se escribe antes de tocar el registro: si la app se cierra a medias,
+            // los valores originales ya están guardados y la reversión sigue disponible.
             Directory.CreateDirectory(AppDataPaths.SharedDirectory);
             File.WriteAllText(BackupPath, JsonSerializer.Serialize(backups, new JsonSerializerOptions { WriteIndented = true }));
-            return (true, $"Baja latencia TCP/IP aplicada en {applied} interfaz(es).");
+
+            try
+            {
+                foreach (var id in targets)
+                {
+                    var subKey = $@"{InterfacesKey}\{id}";
+                    using var key = Registry.LocalMachine.OpenSubKey(subKey, true)
+                        ?? throw new IOException($"No se pudo abrir la interfaz {id}.");
+
+                    key.SetValue("TcpAckFrequency", 1, RegistryValueKind.DWord);
+                    key.SetValue("TCPNoDelay", 1, RegistryValueKind.DWord);
+                    key.SetValue("TcpDelAckTicks", 0, RegistryValueKind.DWord);
+
+                    if (RegistryHelper.ReadInt(key, "TcpAckFrequency") != 1
+                        || RegistryHelper.ReadInt(key, "TCPNoDelay") != 1
+                        || RegistryHelper.ReadInt(key, "TcpDelAckTicks") != 0)
+                        throw new IOException($"Windows no confirmó los valores TCP de la interfaz {id}.");
+                }
+            }
+            catch (Exception ex)
+            {
+                // Vuelta atrás de todo lo tocado en esta ejecución, usando los originales guardados.
+                var rollbackFailed = false;
+                foreach (var id in targets)
+                {
+                    try
+                    {
+                        var entry = backups.FirstOrDefault(b => b.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
+                        using var key = Registry.LocalMachine.OpenSubKey($@"{InterfacesKey}\{id}", true);
+                        if (entry is null || key is null) { rollbackFailed = true; continue; }
+                        RegistryHelper.RestoreInt(key, "TcpAckFrequency", entry.TcpAckFrequency);
+                        RegistryHelper.RestoreInt(key, "TCPNoDelay", entry.TcpNoDelay);
+                        RegistryHelper.RestoreInt(key, "TcpDelAckTicks", entry.TcpDelAckTicks);
+                    }
+                    catch { rollbackFailed = true; }
+                }
+
+                if (!rollbackFailed)
+                {
+                    if (!hadBackup) { try { File.Delete(BackupPath); } catch { } }
+                    return (false, "No se pudo aplicar la configuración TCP. Se recuperaron los valores anteriores. " + ex.Message);
+                }
+
+                return (false, "No se pudo aplicar la configuración TCP y la reversión quedó incompleta. El respaldo se conserva. " + ex.Message);
+            }
+
+            return (true, $"Baja latencia TCP/IP aplicada y verificada en {targets.Count} interfaz(es).");
         }
         catch (Exception ex)
         {
@@ -96,7 +145,7 @@ public static class TcpLatencyService
 
     public static (bool Success, string Message) Restore()
     {
-        var path = ExistingBackupPath;
+        var path = BackupPath;
         if (!File.Exists(path))
             return (false, "No existe respaldo previo de TCP/IP.");
 
@@ -107,20 +156,23 @@ public static class TcpLatencyService
                 return (false, "El respaldo de TCP/IP está vacío.");
 
             var restored = 0;
+            var missing = 0;
             foreach (var entry in backups)
             {
                 var subKey = $@"{InterfacesKey}\{entry.Id}";
                 using var key = Registry.LocalMachine.OpenSubKey(subKey, true);
-                if (key is null) continue;
+                if (key is null) { missing++; continue; }
 
-                RestoreOrDelete(key, "TcpAckFrequency", entry.TcpAckFrequency);
-                RestoreOrDelete(key, "TCPNoDelay", entry.TcpNoDelay);
-                RestoreOrDelete(key, "TcpDelAckTicks", entry.TcpDelAckTicks);
+                RegistryHelper.RestoreInt(key, "TcpAckFrequency", entry.TcpAckFrequency);
+                RegistryHelper.RestoreInt(key, "TCPNoDelay", entry.TcpNoDelay);
+                RegistryHelper.RestoreInt(key, "TcpDelAckTicks", entry.TcpDelAckTicks);
                 restored++;
             }
 
             try { File.Delete(path); } catch { }
-            return (true, $"Configuración TCP/IP restaurada en {restored} interfaz(es).");
+            return (true, missing == 0
+                ? $"Configuración TCP/IP restaurada en {restored} interfaz(es)."
+                : $"Configuración TCP/IP restaurada en {restored} interfaz(es); {missing} ya no existen en este equipo.");
         }
         catch (Exception ex)
         {
@@ -139,9 +191,9 @@ public static class TcpLatencyService
             {
                 using var key = Registry.LocalMachine.OpenSubKey($@"{InterfacesKey}\{id}", false);
                 if (key is null) return false;
-                if (ReadInt(key, "TcpAckFrequency") != 1
-                    || ReadInt(key, "TCPNoDelay") != 1
-                    || ReadInt(key, "TcpDelAckTicks") != 0)
+                if (RegistryHelper.ReadInt(key, "TcpAckFrequency") != 1
+                    || RegistryHelper.ReadInt(key, "TCPNoDelay") != 1
+                    || RegistryHelper.ReadInt(key, "TcpDelAckTicks") != 0)
                     return false;
             }
             return true;
@@ -163,17 +215,4 @@ public static class TcpLatencyService
             .ToList();
     }
 
-    private static int? ReadInt(RegistryKey key, string name)
-    {
-        var val = key.GetValue(name);
-        if (val is null) return null;
-        try { return Convert.ToInt32(val); }
-        catch { return null; }
-    }
-
-    private static void RestoreOrDelete(RegistryKey key, string name, int? value)
-    {
-        if (value.HasValue) key.SetValue(name, value.Value, RegistryValueKind.DWord);
-        else key.DeleteValue(name, false);
-    }
 }

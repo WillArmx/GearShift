@@ -86,7 +86,7 @@ public sealed partial class MainViewModel
 
         CustomTurboExecutables.Add(name);
         Settings.CustomTurboExecutables = CustomTurboExecutables.ToList();
-        _settingsService.Save();
+        _settingsService.ScheduleSave();
         AppendLog($"[TURBO] Ejecutable personalizado añadido: {name}.exe", LogLevel.Info);
     }
 
@@ -97,7 +97,7 @@ public sealed partial class MainViewModel
         if (match is null) return;
         CustomTurboExecutables.Remove(match);
         Settings.CustomTurboExecutables = CustomTurboExecutables.ToList();
-        _settingsService.Save();
+        _settingsService.ScheduleSave();
         AppendLog($"[TURBO] Ejecutable personalizado quitado: {match}.exe", LogLevel.Info);
     }
 
@@ -118,7 +118,7 @@ public sealed partial class MainViewModel
             var normalized = value is 38 or 42 or 22 ? value : 38;
             if (Settings.Win32PriorityPreset == normalized) return;
             Settings.Win32PriorityPreset = normalized;
-            _settingsService.Save();
+            _settingsService.ScheduleSave();
             OnPropertyChanged();
 
             var tweak = _catalogTweaks.FirstOrDefault(t => t.Id == "perf.win32_priority");
@@ -154,7 +154,7 @@ public sealed partial class MainViewModel
         get => Settings.RamMinAvailableMb;
         set
         {
-            Settings.RamMinAvailableMb = Math.Clamp(value, 128, 262144);
+            Settings.RamMinAvailableMb = Math.Clamp(value, 512, 262144);
             _settingsService.ScheduleSave();
             OnPropertyChanged();
         }
@@ -164,17 +164,17 @@ public sealed partial class MainViewModel
         get => Settings.RamMaxUsedPercent;
         set
         {
-            Settings.RamMaxUsedPercent = Math.Clamp(value, 50, 99);
+            Settings.RamMaxUsedPercent = Math.Clamp(value, 70, 99);
             _settingsService.ScheduleSave();
             OnPropertyChanged();
         }
     }
     public int RamIntervalSeconds
     {
-        get => Math.Max(30, Settings.RamIntervalSeconds);
+        get => Math.Max(120, Settings.RamIntervalSeconds);
         set
         {
-            Settings.RamIntervalSeconds = Math.Clamp(value, 30, 86400);
+            Settings.RamIntervalSeconds = Math.Clamp(value, 120, 86400);
             _settingsService.ScheduleSave();
             OnPropertyChanged();
         }
@@ -380,6 +380,43 @@ public sealed partial class MainViewModel
         finally { _startupLoading = false; }
     }
 
+    /// <summary>
+    /// Importa respaldos de una carpeta elegida por el usuario. No sobrescribe archivos
+    /// existentes y refresca el estado de los ajustes con el respaldo recién copiado.
+    /// </summary>
+    public async Task ImportBackupsAsync(string folder)
+    {
+        if (string.IsNullOrWhiteSpace(folder)) return;
+
+        var result = await Task.Run(() => BackupImportService.ImportFrom(folder));
+        if (result.Error is not null)
+        {
+            StatusText = "No se pudieron importar los respaldos: " + result.Error;
+            AppendLog("[RESPALDOS] " + StatusText, LogLevel.Warning);
+            return;
+        }
+
+        if (result.Imported == 0 && result.Existing == 0 && result.Invalid == 0)
+        {
+            StatusText = "No se encontraron respaldos de GearShift en esa carpeta.";
+            AppendLog("[RESPALDOS] " + StatusText, LogLevel.Warning);
+            return;
+        }
+
+        StatusText = $"Respaldos importados: {result.Imported}. Ya existían: {result.Existing}. Inválidos: {result.Invalid}.";
+        AppendLog("[RESPALDOS] " + StatusText, result.Imported > 0 ? LogLevel.Success : LogLevel.Info);
+
+        if (result.Imported > 0)
+        {
+            _ = Task.Run(() =>
+            {
+                _tweakService.ReloadBackups();
+                _tweakService.RefreshAppliedStates(_catalogTweaks);
+                RunOnUI(() => FilteredTweaks.Refresh());
+            });
+        }
+    }
+
     public void SetStartupEnabled(StartupApp app, bool enabled)
     {
         var (ok, message) = _startupService.SetEnabled(app, enabled);
@@ -415,10 +452,18 @@ public sealed partial class MainViewModel
         Settings.Theme = ThemeService.ToSettingValue(mode);
         _settingsService.ScheduleSave();
         ThemeService.Apply(mode, Settings.FollowSystemAccent);
+        // Si el tema efectivo no cambió (p. ej. «Sistema» ya era oscuro), ThemeChanged no se
+        // dispara; la selección sí debe reflejarse igualmente.
+        OnPropertyChanged(nameof(ThemeSelection));
+        AppendLog($"Tema cambiado a {ThemeSelection.ToLowerInvariant()}.");
+    }
+
+    /// <summary>Mantiene sincronizados los textos de apariencia al cambiar el tema o el acento.</summary>
+    private void OnThemeChanged()
+    {
         OnPropertyChanged(nameof(ThemeSelection));
         OnPropertyChanged(nameof(ThemeDescription));
         OnPropertyChanged(nameof(AccentHex));
-        AppendLog($"Tema cambiado a {ThemeSelection.ToLowerInvariant()}.");
     }
 
     // ---------- Reglas por aplicación ----------
@@ -490,8 +535,7 @@ public sealed partial class MainViewModel
                 return;
             }
 
-            // El motor escribe este archivo: se abre con acceso compartido para no fallar
-            // si lo tiene abierto en ese instante.
+            // El motor escribe este archivo desde otro proceso. Se abre compartido para no fallar.
             string line;
             using (var stream = new FileStream(TurboService.StatusPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
             using (var reader = new StreamReader(stream))

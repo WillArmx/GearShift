@@ -91,6 +91,9 @@ public static class ThemeService
         var changed = palette.IsLight != Current.IsLight || palette.Accent != Current.Accent;
         Current = palette;
         PushToResources(palette);
+        // La ventana (marco DWM) y las páginas con pinceles propios también deben reaccionar
+        // cuando el cambio viene del usuario, no solo cuando lo detecta el vigilante del sistema.
+        if (changed) ThemeChanged?.Invoke();
         return changed;
     }
 
@@ -122,14 +125,22 @@ public static class ThemeService
         if (System.Threading.Interlocked.Exchange(ref _watchGuard, 1) == 1) return;
         try
         {
-            var palette = Build(_mode, GetAccentColor());
-            if (palette.IsLight == Current.IsLight && palette.Accent == Current.Accent) return;
-            Current = palette;
             var app = Application.Current;
             if (app is null) return;
+
+            // La detección es barata y se puede hacer en el hilo del temporizador, pero la
+            // aplicación de la paleta se hace en el hilo de UI y se recalcula allí: así un
+            // cambio manual de tema ocurrido mientras tanto nunca se pisa con datos obsoletos.
+            var palette = Build(ThemeMode.Auto, GetAccentColor());
+            if (palette.IsLight == Current.IsLight && palette.Accent == Current.Accent) return;
+
             app.Dispatcher.BeginInvoke(new Action(() =>
             {
-                PushToResources(palette);
+                if (_mode != ThemeMode.Auto) return;
+                var latest = Build(ThemeMode.Auto, GetAccentColor());
+                if (latest.IsLight == Current.IsLight && latest.Accent == Current.Accent) return;
+                Current = latest;
+                PushToResources(latest);
                 ThemeChanged?.Invoke();
             }));
         }

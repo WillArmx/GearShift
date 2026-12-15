@@ -60,8 +60,6 @@ public sealed class Tweak : INotifyPropertyChanged
     /// <summary>Número mínimo de valores de Registro que debe contener el respaldo.</summary>
     public int RequiredRestoreEntries { get; init; }
     public string? Notes { get => _notes; set { if (_notes != value) { _notes = value; OnPropertyChanged(); } } }
-    /// <summary>Si es true, es una acción puntual (limpieza, crear restore point) más que un estado persistente.</summary>
-    public bool IsAction { get; init; }
     public bool IsWin32PriorityTweak => Id == "perf.win32_priority";
 
     // Runtime
@@ -109,7 +107,7 @@ public sealed class Tweak : INotifyPropertyChanged
     /// </summary>
     public bool IsSupported { get; set; } = true;
 
-    public bool CanApply => IsSupported && IsStateVerified && !IsApplied && !IsAction;
+    public bool CanApply => IsSupported && IsStateVerified && !IsApplied;
     public bool CanRevert => IsApplied && IsStateVerified && Reversible && HasRestoreData;
     public string StatusNote { get => _statusNote; set { _statusNote = value; OnPropertyChanged(); } }
 

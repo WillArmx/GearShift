@@ -4,6 +4,8 @@ using System.IO;
 namespace GearShift.Services;
 
 // Rutas de datos: en portátil junto al exe; en instalado en %AppData%/%ProgramData%\GearShift.
+// Cada entrega usa su propia carpeta. No buscamos respaldos en la otra: al pasar de
+// portátil a instalada no sabemos dónde estaba antes y podríamos restaurar cosas de otro equipo.
 public static class AppDataPaths
 {
     public const string FolderName = "GearShift";

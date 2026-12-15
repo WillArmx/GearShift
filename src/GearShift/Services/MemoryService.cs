@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Threading;
@@ -56,9 +57,6 @@ public sealed class MemoryService
     private static extern IntPtr GetCurrentProcess();
 
     [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern bool SetSystemFileCacheSize(UIntPtr minimumFileCacheSize, UIntPtr maximumFileCacheSize, uint flags);
-
-    [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool CloseHandle(IntPtr handle);
 
     [DllImport("user32.dll")]
@@ -70,13 +68,30 @@ public sealed class MemoryService
     // Solo se vacían procesos que ocupen una cantidad apreciable de memoria. Vaciar el
     // working set de todos los procesos provoca recargas de página y tirones en el juego o
     // en la app que el usuario está usando; por debajo de este umbral no compensa.
-    private const long TrimMinimumWorkingSetMb = 96;
+    private const long TrimMinimumWorkingSetMb = 128;
 
     private const int SystemMemoryListInformation = 0x50;
     private const int MemoryPurgeStandbyList = 4;
     private const uint TokenAdjustPrivileges = 0x0020;
     private const uint TokenQuery = 0x0008;
     private const uint SePrivilegeEnabled = 0x0002;
+
+    private static readonly object PrivilegeLock = new();
+    private static bool _cleanPrivilegesEnabled;
+
+    /// <summary>RAM física total en MB. Devuelve 0 si Windows no responde.</summary>
+    public static long TotalPhysicalMb
+    {
+        get
+        {
+            try
+            {
+                var memory = new MEMORYSTATUSEX { dwLength = (uint)Marshal.SizeOf<MEMORYSTATUSEX>() };
+                return GlobalMemoryStatusEx(ref memory) ? (long)(memory.ullTotalPhys / (1024 * 1024)) : 0;
+            }
+            catch { return 0; }
+        }
+    }
 
     public MemoryStatus GetStatus()
     {
@@ -91,16 +106,15 @@ public sealed class MemoryService
     }
 
     public (MemoryStatus status, long recoveredMb, int trimmedProcesses, int protectedProcesses,
-        bool gameDetected, bool standbyPurged, bool detectionFailed) Clean(bool purgeStandby = true)
+        bool gameDetected, bool standbyPurged, bool detectionFailed) Clean(
+        bool purgeStandby = true, IReadOnlySet<string>? customGameExecutables = null)
     {
         var before = GetStatus();
         var processes = Process.GetProcesses();
-        var protection = ProcessProtection.Detect(processes);
+        var protection = ProcessProtection.Detect(processes, customGameExecutables);
         var trimmed = 0;
 
-        EnablePrivilege("SeDebugPrivilege");
-        EnablePrivilege("SeIncreaseQuotaPrivilege");
-        EnablePrivilege("SeProfileSingleProcessPrivilege");
+        EnableCleanPrivileges();
 
         var cleanerThread = Thread.CurrentThread;
         var previousThreadPriority = cleanerThread.Priority;
@@ -111,7 +125,8 @@ public sealed class MemoryService
 
         try
         {
-            if (!protection.DetectionFailed)
+            // Si hay un juego, no tocamos nada: recargar páginas cuesta más que los MB que se ganan.
+            if (!protection.SkipWorkingSetTrim)
             {
                 foreach (var process in processes)
                 {
@@ -121,7 +136,13 @@ public sealed class MemoryService
                         if (!ProcessProtection.CanTrimProcess(
                             process.Id, process.ProcessName, protection.ProtectedProcessIds)) continue;
 
+                        // Los servicios de sesión 0 son del sistema. Recortarlos puede dar pausas globales.
+                        try { if (process.SessionId == 0) continue; } catch { continue; }
+
                         if (process.WorkingSet64 < TrimMinimumWorkingSetMb * 1024 * 1024) continue;
+
+                        // Si la app tiene ventana, se deja quieta. Al volver se notaría el tirón.
+                        if (process.MainWindowHandle != IntPtr.Zero) continue;
 
                         if (EmptyWorkingSet(process.Handle))
                             trimmed++;
@@ -139,10 +160,7 @@ public sealed class MemoryService
 
         var standbyPurged = false;
         if (purgeStandby && !protection.SkipStandbyPurge)
-        {
-            FlushFileCacheWorkingSet();
             standbyPurged = PurgeStandbyList();
-        }
 
         var after = GetStatus();
         var recovered = Math.Max(0, after.AvailableMb - before.AvailableMb);
@@ -151,17 +169,18 @@ public sealed class MemoryService
     }
 
     /// <summary>
-    /// Purga solo la lista Standby y la caché de archivos. No toca los working sets de las apps.
-    /// Se omite si hay un juego abierto o si la protección no se pudo verificar.
+    /// Purga la Standby sin tocar working sets ni la caché de archivos. Se salta si hay un
+    /// juego abierto o si la detección falla.
     /// </summary>
-    public (MemoryStatus status, long recoveredMb, bool standbyPurged, bool gameDetected, bool detectionFailed) PurgeStandby()
+    public (MemoryStatus status, long recoveredMb, bool standbyPurged, bool gameDetected, bool detectionFailed) PurgeStandby(
+        IReadOnlySet<string>? customGameExecutables = null)
     {
         var before = GetStatus();
         var processes = Process.GetProcesses();
         ProcessProtectionSnapshot protection;
         try
         {
-            protection = ProcessProtection.Detect(processes);
+            protection = ProcessProtection.Detect(processes, customGameExecutables);
         }
         catch
         {
@@ -175,11 +194,8 @@ public sealed class MemoryService
         if (protection.SkipStandbyPurge)
             return (before, 0, false, protection.GameDetected, protection.DetectionFailed);
 
-        EnablePrivilege("SeDebugPrivilege");
-        EnablePrivilege("SeIncreaseQuotaPrivilege");
-        EnablePrivilege("SeProfileSingleProcessPrivilege");
+        EnableCleanPrivileges();
 
-        FlushFileCacheWorkingSet();
         var purged = PurgeStandbyList();
         var after = GetStatus();
         return (after, Math.Max(0, after.AvailableMb - before.AvailableMb), purged, false, false);
@@ -213,17 +229,19 @@ public sealed class MemoryService
         }
     }
 
-    private static bool FlushFileCacheWorkingSet()
+    public static void EnsureProfilePrivilege()
     {
-        try
+        lock (PrivilegeLock)
         {
-            // -1 en minimo y maximo vacia el working set de la cache de archivos del sistema.
-            return SetSystemFileCacheSize(new UIntPtr(ulong.MaxValue), new UIntPtr(ulong.MaxValue), 0);
+            if (_cleanPrivilegesEnabled) return;
+            EnablePrivilege("SeDebugPrivilege");
+            EnablePrivilege("SeIncreaseQuotaPrivilege");
+            EnablePrivilege("SeProfileSingleProcessPrivilege");
+            _cleanPrivilegesEnabled = true;
         }
-        catch { return false; }
     }
 
-    public static void EnsureProfilePrivilege() => EnablePrivilege("SeProfileSingleProcessPrivilege");
+    private static void EnableCleanPrivileges() => EnsureProfilePrivilege();
 
     private static void EnablePrivilege(string name)
     {

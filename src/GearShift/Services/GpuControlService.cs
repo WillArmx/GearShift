@@ -26,8 +26,12 @@ public sealed class GpuControlService : IDisposable
     private const int DefaultMinFanPercent = 30;
     private const int ThermalThrottleC = 83;
     private const int ThermalEmergencyC = 90;
+    // Por debajo de 55 °C se respeta la curva del usuario. Desde 55 °C, con el mínimo activo,
+    // el ventilador no baja del 30 %. Si se para con la GPU caliente, acaba en throttling.
+    private const int CurveFanFloorC = FanCurvePolicy.FloorTemperatureC;
+    private const int CurveFanFloorPercent = FanCurvePolicy.FloorPercent;
     private const int VoltageToleranceUv = 1000;
-    // Número máximo de escalones V/F que expone el controlador (índices 0..126).
+    // Número máximo de escalones V/F que expone el controlador (índices 0..254).
     private const int VfPointCount = 255;
 
     // Rangos del modo avanzado. El controlador sigue imponiendo sus propios límites y toda
@@ -50,6 +54,8 @@ public sealed class GpuControlService : IDisposable
     private GpuFanApi _fanApi = GpuFanApi.None;
     private uint _fanCoolerId;
     private int _lastFanLevel = -1;
+    private DateTime _lastFanWriteUtc = DateTime.MinValue;
+    private int _lastCurveTemperatureC = int.MinValue;
     private int _minFanPercent = DefaultMinFanPercent;
     private bool _fanManualActive;
     private bool _curveSuspended;
@@ -908,6 +914,7 @@ public sealed class GpuControlService : IDisposable
                     _fanApi = GpuFanApi.Classic;
                     _fanManualActive = true;
                     _lastFanLevel = (int)level;
+                    _lastFanWriteUtc = DateTime.UtcNow;
                     SetStatus($"Ventilador fijado al {level}% (NVAPI clásica).");
                     RaiseLog(GpuLogLevel.Info, "[GPU] " + _lastStatus);
                     return GpuControlResult.Ok(_lastStatus);
@@ -928,6 +935,7 @@ public sealed class GpuControlService : IDisposable
                     _fanApi = GpuFanApi.Client;
                     _fanManualActive = true;
                     _lastFanLevel = (int)level;
+                    _lastFanWriteUtc = DateTime.UtcNow;
                     SetStatus($"Ventilador fijado al {level}% (NVAPI Client).");
                     RaiseLog(GpuLogLevel.Info, "[GPU] " + _lastStatus);
                     return GpuControlResult.Ok(_lastStatus);
@@ -1049,43 +1057,46 @@ public sealed class GpuControlService : IDisposable
         if (temperatureC >= ThermalEmergencyC)
         {
             _curveSuspended = true;
-            var result = SetFanAuto();
+            SetFanAuto();
             RaiseLog(GpuLogLevel.Error,
                 $"[GPU] Seguridad: {temperatureC} °C. Curva detenida y ventilador devuelto al automático.");
             return GpuControlResult.Fail($"Temperatura crítica ({temperatureC} °C): curva detenida por seguridad.");
         }
 
-        var points = curve.Points
-            .OrderBy(p => p.TemperatureC)
-            .Select(p => new GpuFanPoint(
-                Math.Clamp(p.TemperatureC, 20, 100),
-                Math.Clamp(p.FanPercent, _minFanPercent, 100)))
-            .ToList();
+        // Puntos ordenados y sin bajadas. La interfaz dibuja esta misma curva.
+        var points = FanCurvePolicy.Normalize(curve.Points, _minFanPercent);
+        var desired = FanCurvePolicy.PercentAt(points, temperatureC);
 
-        var desired = points[0].FanPercent;
-        if (points.Count > 1)
-        {
-            for (var i = 0; i < points.Count - 1; i++)
-            {
-                var low = points[i];
-                var high = points[i + 1];
-                if (temperatureC <= low.TemperatureC) { desired = low.FanPercent; break; }
-                if (temperatureC >= high.TemperatureC) { desired = high.FanPercent; continue; }
-                var span = Math.Max(1, high.TemperatureC - low.TemperatureC);
-                desired = (int)Math.Round(low.FanPercent
-                    + (high.FanPercent - low.FanPercent) * (temperatureC - low.TemperatureC) / (double)span);
-                break;
-            }
-        }
-
+        // El mínimo es opcional; si está apagado, se aplica la curva tal cual.
+        if (curve.MinimumFloor && temperatureC >= CurveFanFloorC)
+            desired = Math.Max(desired, CurveFanFloorPercent);
         if (temperatureC >= ThermalThrottleC) desired = 100;
         desired = Math.Clamp(desired, _minFanPercent, 100);
 
-        // Histéresis suave: evita escribir en cada tic por variaciones de 1%.
-        if (_fanManualActive && Math.Abs(desired - _lastFanLevel) < 2)
-            return GpuControlResult.Ok($"Curva activa: {desired}% a {temperatureC} °C.");
+        // Si ya está en ese nivel, no hay nada que escribir. A 83 °C el objetivo se queda en 100 %.
+        if (_fanManualActive && desired == _lastFanLevel)
+        {
+            _lastCurveTemperatureC = temperatureC;
+            return GpuControlResult.Ok($"Curva activa: {_lastFanLevel}% a {temperatureC} °C.");
+        }
 
-        return SetFanLevel(desired);
+        // Histéresis: no movemos el ventilador por 1 °C o un 2 %. La protección a 83 °C
+        // escribe siempre, sin esperar.
+        var thermal = temperatureC >= ThermalThrottleC;
+        if (!thermal && _fanManualActive)
+        {
+            var smallChange = Math.Abs(desired - _lastFanLevel) < 5
+                && _lastCurveTemperatureC != int.MinValue
+                && Math.Abs(temperatureC - _lastCurveTemperatureC) < 3;
+            var tooSoon = (DateTime.UtcNow - _lastFanWriteUtc).TotalMilliseconds < 3500;
+            _lastCurveTemperatureC = temperatureC;
+            if (smallChange || tooSoon)
+                return GpuControlResult.Ok($"Curva activa: {_lastFanLevel}% a {temperatureC} °C.");
+        }
+
+        var result = SetFanLevel(desired);
+        if (result.Success) _lastCurveTemperatureC = temperatureC;
+        return result;
     }
 
     /// <summary>

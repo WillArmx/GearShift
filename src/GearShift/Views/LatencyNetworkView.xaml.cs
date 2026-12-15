@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using GearShift.Services;
@@ -6,7 +7,7 @@ using GearShift.ViewModels;
 
 namespace GearShift.Views;
 
-public partial class LatencyNetworkView : UserControl
+public partial class LatencyNetworkView : UserControl, IPageActions
 {
     public LatencyNetworkView()
     {
@@ -20,6 +21,12 @@ public partial class LatencyNetworkView : UserControl
                 await vm.RefreshLatencyAndInterruptsAsync();
         };
     }
+
+    public void FocusSearch() { }
+    public bool ClearFilters() => false;
+    public Task RefreshAsync() => DataContext is MainViewModel vm
+        ? vm.RefreshLatencyAndInterruptsAsync()
+        : Task.CompletedTask;
 
     private void PciList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {

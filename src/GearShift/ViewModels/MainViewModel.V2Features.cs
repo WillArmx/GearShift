@@ -18,7 +18,10 @@ public sealed partial class MainViewModel
     private CancellationTokenSource? _residentCts;
     private Task? _residentTask;
     private int _v2TickRunning;
+    private int _latencyRefreshRunning;
+    private int _defenderRefreshRunning;
     private DateTime _lastStandbyPurgeUtc = DateTime.MinValue;
+    private DateTime _lastStandbyCheckUtc = DateTime.MinValue;
 
     private CpuTopologyInfo? _cpuTopology;
     public CpuTopologyInfo CpuTopology => _cpuTopology ??= CpuTopologyService.Detect();
@@ -246,7 +249,8 @@ public sealed partial class MainViewModel
 
             var cts = new CancellationTokenSource();
             _residentCts = cts;
-            var interval = TimeSpan.FromSeconds(Math.Clamp(Settings.StandbyPollSeconds, 2, 60));
+            // El RevLimiter necesita tics de 2 s. El intervalo de Standby se aplica aparte.
+            var interval = TimeSpan.FromSeconds(2);
             _residentTask = Task.Run(() => RunResidentServicesLoopAsync(interval, cts.Token), cts.Token);
         }
     }
@@ -318,32 +322,52 @@ public sealed partial class MainViewModel
             {
                 if (token.IsCancellationRequested) break;
 
-                if (Settings.StandbyWatcherEnabled)
+                if (Settings.StandbyWatcherEnabled
+                    && (DateTime.UtcNow - _lastStandbyCheckUtc).TotalSeconds >= Math.Clamp(Settings.StandbyPollSeconds, 2, 60))
                 {
+                    _lastStandbyCheckUtc = DateTime.UtcNow;
                     var memList = StandbyListService.GetMemoryListSnapshot();
-                    var cooldownSec = Math.Max(15, Settings.StandbyPollSeconds * 3);
+                    var cooldownSec = Math.Max(60, Settings.StandbyPollSeconds * 6);
                     if (memList.Supported
                         && memList.StandbyMb >= Settings.StandbyThresholdMb
                         && memList.FreeMb <= Settings.FreeRamThresholdMb
                         && (DateTime.UtcNow - _lastStandbyPurgeUtc).TotalSeconds >= cooldownSec)
                     {
-                        if (StandbyListService.PurgeStandbyOnly(out var freed))
+                        // La purga pasa por MemoryService: respeta la protección de juegos y
+                        // no toca working sets ni la caché de archivos. Nunca se usa la purga en bruto.
+                        var purge = _memoryService.PurgeStandby(CustomGameSet());
+                        if (purge.standbyPurged)
                         {
                             _lastStandbyPurgeUtc = DateTime.UtcNow;
                             var updated = StandbyListService.GetMemoryListSnapshot();
-                            var msg = $"Vigilante Standby purgó {freed:N0} MB ({DateTime.Now:HH:mm:ss}).";
+                            var msg = $"Vigilante Standby liberó {purge.recoveredMb:N0} MB ({DateTime.Now:HH:mm:ss}).";
                             RunOnUI(() =>
                             {
                                 StandbySnapshot = updated;
                                 StandbyActionText = msg;
                             });
                         }
+                        else if (purge.gameDetected || purge.detectionFailed)
+                        {
+                            // Se aplica el mismo enfriamiento que a una purga real para no
+                            // repetir la detección de procesos en cada tic.
+                            _lastStandbyPurgeUtc = DateTime.UtcNow;
+                            var reason = purge.gameDetected ? "hay un juego abierto" : "no se pudo verificar la protección";
+                            RunOnUI(() => StandbyActionText = $"Vigilante Standby: purga omitida ({reason}).");
+                        }
+                        else
+                        {
+                            RunOnUI(() => StandbyActionText = "No se pudo purgar Standby. Ejecuta GearShift como administrador.");
+                        }
                     }
                 }
 
                 if (Settings.RevLimiterEnabled)
                 {
-                    _revLimiterService.Tick(true);
+                    var customGames = Settings.CustomTurboExecutables.Count > 0
+                        ? new HashSet<string>(Settings.CustomTurboExecutables, StringComparer.OrdinalIgnoreCase)
+                        : null;
+                    _revLimiterService.Tick(true, customGameExecutables: customGames);
                     RunOnUI(() => OnPropertyChanged(nameof(RevLimiterStatusText)));
                 }
             }
@@ -355,6 +379,15 @@ public sealed partial class MainViewModel
     public void RefreshV2TelemetryTick()
     {
         if (Interlocked.Exchange(ref _v2TickRunning, 1) == 1) return;
+
+        // La CPU del sistema también alimenta el panel de Inicio y el diagnóstico de
+        // cuello de botella; no debe depender de haber abierto la página de procesos.
+        var sampledCpu = _processService.SampleSystemCpuUsage();
+        if (sampledCpu is { } cpuValue)
+        {
+            _systemCpuPercent = cpuValue;
+            OnPropertyChanged(nameof(SystemCpuText));
+        }
 
         var cpuPct = _systemCpuPercent;
         var gpuLoad = GpuStatus.IsAvailable ? (double?)GpuStatus.GpuLoadPercent : null;
@@ -382,22 +415,6 @@ public sealed partial class MainViewModel
         });
     }
 
-    public async Task PurgeStandbyOnlyAsync()
-    {
-        var ok = await Task.Run(() => StandbyListService.PurgeStandbyOnly(out var freed) ? freed : -1);
-        if (ok >= 0)
-        {
-            StandbyActionText = $"Standby List purgada manualmente: {ok:N0} MB liberados.";
-            StandbySnapshot = await Task.Run(StandbyListService.GetMemoryListSnapshot);
-            RefreshMemory();
-            StatusText = StandbyActionText;
-        }
-        else
-        {
-            StatusText = "No se pudo purgar la Standby List (requiere permisos de administrador).";
-        }
-    }
-
     public async Task RunTimerMeasureAsync()
     {
         StatusText = "Midiendo precisión real del temporizador...";
@@ -407,18 +424,42 @@ public sealed partial class MainViewModel
 
     public async Task RefreshLatencyAndInterruptsAsync()
     {
+        if (Interlocked.Exchange(ref _latencyRefreshRunning, 1) == 1) return;
         StatusText = "Escaneando dispositivos PCIe, colas RSS y latencia DPC...";
-        CurrentDpc = await Task.Run(() => _latencyService.SampleDpc());
-        var pci = await Task.Run(() => _latencyService.EnumeratePciDevices());
-        var rss = await Task.Run(() => _latencyService.GetNicRssInfo());
+        try
+        {
+            CurrentDpc = await Task.Run(() => _latencyService.SampleDpc());
 
-        PciInterruptDevices.Clear();
-        foreach (var d in pci) PciInterruptDevices.Add(d);
+            // El DPC se puede leer en partida. PCIe y RSS usan WMI/PowerShell, así que esperan.
+            var customGames = CustomGameSet();
+            var session = await Task.Run(() =>
+            {
+                var game = ProcessProtection.IsGameSession(out var failed, customGames);
+                return (Game: game, Failed: failed);
+            });
+            if (session.Game || session.Failed)
+            {
+                StatusText = session.Game
+                    ? "DPC actualizado. El escaneo PCIe/RSS se pospone: hay un juego abierto."
+                    : "DPC actualizado. El escaneo PCIe/RSS se pospuso por seguridad.";
+                return;
+            }
 
-        NicRssAdapters.Clear();
-        foreach (var n in rss) NicRssAdapters.Add(n);
+            var pci = await Task.Run(() => _latencyService.EnumeratePciDevices());
+            var rss = await Task.Run(() => _latencyService.GetNicRssInfo());
 
-        StatusText = $"Detectados {pci.Count} dispositivos PCIe y {rss.Count} adaptadores RSS.";
+            PciInterruptDevices.Clear();
+            foreach (var d in pci) PciInterruptDevices.Add(d);
+
+            NicRssAdapters.Clear();
+            foreach (var n in rss) NicRssAdapters.Add(n);
+
+            StatusText = $"Detectados {pci.Count} dispositivos PCIe y {rss.Count} adaptadores RSS.";
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _latencyRefreshRunning, 0);
+        }
     }
 
     public async Task ApplyPciInterruptPolicyAsync(PciInterruptDevice dev, bool enableMsi, long mask)
@@ -548,11 +589,34 @@ public sealed partial class MainViewModel
 
     public async Task RefreshDefenderAndStorageAsync()
     {
-        var folders = await Task.Run(DefenderAndStorageService.DetectGameFolders);
-        var st = await Task.Run(DefenderAndStorageService.GetStatus);
-        GameFolders.Clear();
-        foreach (var f in folders) GameFolders.Add(f);
-        StorageDisplayStatus = st;
+        if (Interlocked.Exchange(ref _defenderRefreshRunning, 1) == 1) return;
+        try
+        {
+            // Detectar exclusiones y discos usa PowerShell. En partida, mejor no.
+            var customGames = CustomGameSet();
+            var session = await Task.Run(() =>
+            {
+                var game = ProcessProtection.IsGameSession(out var failed, customGames);
+                return (Game: game, Failed: failed);
+            });
+            if (session.Game || session.Failed)
+            {
+                StatusText = session.Game
+                    ? "Escaneo de Defender/almacenamiento pospuesto: hay un juego abierto."
+                    : "Escaneo pospuesto: no se pudo verificar la protección de procesos.";
+                return;
+            }
+
+            var folders = await Task.Run(DefenderAndStorageService.DetectGameFolders);
+            var st = await Task.Run(DefenderAndStorageService.GetStatus);
+            GameFolders.Clear();
+            foreach (var f in folders) GameFolders.Add(f);
+            StorageDisplayStatus = st;
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _defenderRefreshRunning, 0);
+        }
     }
 
     public async Task ToggleDefenderExclusionAsync(GameLibraryFolder folder)
@@ -603,6 +667,21 @@ public sealed partial class MainViewModel
 
     public async Task RunAutopilotDiagnosticAsync()
     {
+        // El diagnóstico lanza PowerShell/WMI. En partida se pospone.
+        var customGames = CustomGameSet();
+        var session = await Task.Run(() =>
+        {
+            var game = ProcessProtection.IsGameSession(out var failed, customGames);
+            return (Game: game, Failed: failed);
+        });
+        if (session.Game || session.Failed)
+        {
+            StatusText = session.Game
+                ? "Diagnóstico pospuesto: hay un juego abierto."
+                : "Diagnóstico pospuesto: no se pudo verificar la protección de procesos.";
+            return;
+        }
+
         StatusText = "Ejecutando diagnóstico Autopilot del hardware...";
         var memList = await Task.Run(StandbyListService.GetMemoryListSnapshot);
         var dpc = await Task.Run(() => _latencyService.SampleDpc());

@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -50,6 +51,33 @@ public partial class App : Application
         };
     }
 
+    private static bool _bindingTraceEnabled;
+
+    /// <summary>
+    /// Escribe en «binding-errors.log» los avisos de enlace de WPF. Solo se activa con
+    /// GEARSHIFT_UI_DIAG_DIR (diagnóstico) o en el modo de captura de pantallas.
+    /// </summary>
+    private static void EnableBindingDiagnostics(string directory)
+    {
+        if (_bindingTraceEnabled) return;
+        try
+        {
+            Directory.CreateDirectory(directory);
+            var listener = new TextWriterTraceListener(Path.Combine(directory, "binding-errors.log"));
+            // La cabecera crea el archivo aunque no haya avisos: así se distingue «sin errores»
+            // de «diagnóstico no activo».
+            listener.WriteLine($"[{DateTime.Now:O}] Diagnóstico de enlaces WPF activo (nivel Warning).");
+            listener.Flush();
+            PresentationTraceSources.Refresh();
+            var source = PresentationTraceSources.DataBindingSource;
+            source.Listeners.Add(listener);
+            source.Switch.Level = SourceLevels.Warning;
+            Trace.AutoFlush = true;
+            _bindingTraceEnabled = true;
+        }
+        catch { }
+    }
+
     private static void LogCrash(Exception? ex)
     {
         if (ex is null) return;
@@ -88,6 +116,11 @@ public partial class App : Application
         // Detecta el modo de entrega (portátil / instalado) antes de cualquier servicio
         // que dependa de la ubicación de la configuración o del motor residente.
         AppMode.Initialize(e.Args);
+
+        // Diagnóstico opcional: registra los errores de enlace de WPF en un archivo.
+        var diagnosticDirectory = Environment.GetEnvironmentVariable("GEARSHIFT_UI_DIAG_DIR");
+        if (!string.IsNullOrWhiteSpace(diagnosticDirectory))
+            EnableBindingDiagnostics(diagnosticDirectory);
 
         // El desinstalador ejecuta una preparación silenciosa ANTES de borrar el programa.
         // --revert-tweaks se conserva como alias compatible con instaladores anteriores.
@@ -173,6 +206,7 @@ public partial class App : Application
         try
         {
             Directory.CreateDirectory(directory);
+            EnableBindingDiagnostics(directory);
             var width = ReadShotDimension("--ui-shot-width=", "GEARSHIFT_UI_SHOT_WIDTH", "", 1320);
             var height = ReadShotDimension("--ui-shot-height=", "GEARSHIFT_UI_SHOT_HEIGHT", "", 820);
             var maximize = Environment.GetCommandLineArgs().Any(argument =>
@@ -445,7 +479,25 @@ public partial class App : Application
             }
         }
 
-        if (summary.Failed > 0 || irqFailed > 0 || !gpuRestored || !locationRestored)
+        // Los programas de inicio desactivados desde GearShift también vuelven a su estado original.
+        var startupRestored = true;
+        try
+        {
+            var startup = new StartupAppsService();
+            if (startup.HasBackupState)
+            {
+                var (startupOk, _, startupMessage) = startup.RestoreAll();
+                EngineLog.Write("[UNINSTALL] Programas de inicio: " + startupMessage);
+                startupRestored = startupOk;
+            }
+        }
+        catch (Exception ex)
+        {
+            EngineLog.Write("[UNINSTALL] No se pudieron restaurar los programas de inicio: " + ex.Message);
+            startupRestored = false;
+        }
+
+        if (summary.Failed > 0 || irqFailed > 0 || !gpuRestored || !locationRestored || !startupRestored)
         {
             EngineLog.Write("[UNINSTALL] Full Remove incompleto; se conservan los datos de recuperación.");
             return 6;

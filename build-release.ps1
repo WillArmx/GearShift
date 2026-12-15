@@ -8,9 +8,15 @@ Set-StrictMode -Version Latest
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $project = Join-Path $root "src/GearShift/GearShift.csproj"
 $setupScript = Join-Path $root "src/GearShift/Setup/GearShift.iss"
+$setupOutput = Join-Path $root "src/GearShift/Setup/Output"
 $installedPublish = Join-Path $root "publish/win-x64"
 $portablePublish = Join-Path $root "publish/portable-win-x64"
-$portableZip = Join-Path $root "publish/GearShift-Portable-2.0.0.zip"
+
+$versionMatch = Select-String -LiteralPath $project -Pattern '<Version>([^<]+)</Version>' | Select-Object -First 1
+if (-not $versionMatch) { throw "No se encontró la versión en GearShift.csproj." }
+$version = $versionMatch.Matches[0].Groups[1].Value.Trim()
+$portableZip = Join-Path $root "publish/GearShift-Portable-$version.zip"
+$setupFile = Join-Path $setupOutput "GearShift-Setup-$version.exe"
 
 Write-Host "[1/5] Limpiando las publicaciones anteriores..." -ForegroundColor Cyan
 foreach ($directory in @($installedPublish, $portablePublish)) {
@@ -20,6 +26,10 @@ foreach ($directory in @($installedPublish, $portablePublish)) {
 }
 if (Test-Path -LiteralPath $portableZip) {
     Remove-Item -LiteralPath $portableZip -Force
+}
+if (Test-Path -LiteralPath $setupOutput) {
+    Get-ChildItem -LiteralPath $setupOutput -Filter "GearShift-Setup-*.exe" -File |
+        Remove-Item -Force
 }
 
 Write-Host "[2/5] Publicando la entrega instalada..." -ForegroundColor Cyan
@@ -59,8 +69,11 @@ $iscc = $isccCandidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Ob
 if (-not $iscc) {
     throw "No se encontró ISCC.exe. Instala Inno Setup 6 o posterior."
 }
-& $iscc $setupScript
+& $iscc "/DMyAppVersion=$version" $setupScript
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup falló al compilar el instalador." }
+if (-not (Test-Path -LiteralPath $setupFile)) {
+    throw "Inno Setup terminó, pero no se encontró $setupFile."
+}
 
 Write-Host "[5/5] Verificando el aislamiento de las dos entregas..." -ForegroundColor Cyan
 if (Test-Path -LiteralPath (Join-Path $installedPublish ".portable")) {
@@ -84,5 +97,5 @@ finally {
 }
 
 Write-Host "Listo." -ForegroundColor Green
-Write-Host "Instalador: src/GearShift/Setup/Output/GearShift-Setup-2.0.0.exe"
-Write-Host "Portátil:   publish/GearShift-Portable-2.0.0.zip"
+Write-Host "Instalador: src/GearShift/Setup/Output/GearShift-Setup-$version.exe"
+Write-Host "Portátil:   publish/GearShift-Portable-$version.zip"

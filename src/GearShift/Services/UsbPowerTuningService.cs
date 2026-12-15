@@ -21,7 +21,6 @@ public static class UsbPowerTuningService
     }
 
     private static string BackupPath => Path.Combine(AppDataPaths.SharedDirectory, "usb-input-power-backup.json");
-    private static string ExistingBackupPath => AppDataPaths.ResolveSharedFile("usb-input-power-backup.json");
 
     public static bool HasRestoreData
     {
@@ -29,8 +28,8 @@ public static class UsbPowerTuningService
         {
             try
             {
-                if (!File.Exists(ExistingBackupPath)) return false;
-                var list = JsonSerializer.Deserialize<List<UsbDeviceBackup>>(File.ReadAllText(ExistingBackupPath));
+                if (!File.Exists(BackupPath)) return false;
+                var list = JsonSerializer.Deserialize<List<UsbDeviceBackup>>(File.ReadAllText(BackupPath));
                 return list is { Count: > 0 };
             }
             catch { return false; }
@@ -45,45 +44,108 @@ public static class UsbPowerTuningService
             if (paths.Count == 0)
                 return (false, "No se detectaron periféricos USB/HID compatibles.");
 
+            var hadBackup = File.Exists(BackupPath);
             var backups = new List<UsbDeviceBackup>();
-            if (File.Exists(ExistingBackupPath))
+            if (hadBackup)
             {
                 try
                 {
-                    backups = JsonSerializer.Deserialize<List<UsbDeviceBackup>>(File.ReadAllText(ExistingBackupPath)) ?? new();
+                    backups = JsonSerializer.Deserialize<List<UsbDeviceBackup>>(File.ReadAllText(BackupPath)) ?? new();
                 }
-                catch { backups = new(); }
+                catch (Exception ex)
+                {
+                    // Un respaldo ilegible no se pisa con los valores ya modificados: sin una
+                    // línea base válida no se puede garantizar la reversión.
+                    return (false, "El respaldo de energía USB/HID no es válido; no se cambió nada: " + ex.Message);
+                }
             }
 
-            var applied = 0;
+            var added = new List<UsbDeviceBackup>();
             foreach (var regPath in paths)
             {
-                using var key = Registry.LocalMachine.CreateSubKey(regPath, true);
+                if (backups.Any(b => b.DeviceParamsPath.Equals(regPath, StringComparison.OrdinalIgnoreCase)))
+                    continue;
+
+                using var key = Registry.LocalMachine.OpenSubKey(regPath, true);
                 if (key is null) continue;
 
-                if (!backups.Any(b => b.DeviceParamsPath.Equals(regPath, StringComparison.OrdinalIgnoreCase)))
+                var entry = new UsbDeviceBackup
                 {
-                    backups.Add(new UsbDeviceBackup
-                    {
-                        DeviceParamsPath = regPath,
-                        EnhancedPowerManagementEnabled = ReadInt(key, "EnhancedPowerManagementEnabled"),
-                        AllowIdleIrpInD3 = ReadInt(key, "AllowIdleIrpInD3"),
-                        DeviceSelectiveSuspended = ReadInt(key, "DeviceSelectiveSuspended")
-                    });
-                }
-
-                key.SetValue("EnhancedPowerManagementEnabled", 0, RegistryValueKind.DWord);
-                key.SetValue("AllowIdleIrpInD3", 0, RegistryValueKind.DWord);
-                key.SetValue("DeviceSelectiveSuspended", 0, RegistryValueKind.DWord);
-                applied++;
+                    DeviceParamsPath = regPath,
+                    EnhancedPowerManagementEnabled = RegistryHelper.ReadInt(key, "EnhancedPowerManagementEnabled"),
+                    AllowIdleIrpInD3 = RegistryHelper.ReadInt(key, "AllowIdleIrpInD3"),
+                    DeviceSelectiveSuspended = RegistryHelper.ReadInt(key, "DeviceSelectiveSuspended")
+                };
+                backups.Add(entry);
+                added.Add(entry);
             }
 
-            if (applied == 0)
+            if (backups.Count == 0)
+                return (false, "No se pudieron leer los parámetros de los periféricos USB/HID.");
+
+            // El respaldo se escribe antes de tocar el Registro. Si falla, no se aplica nada.
+            if (added.Count > 0 || !hadBackup)
+            {
+                try
+                {
+                    Directory.CreateDirectory(AppDataPaths.SharedDirectory);
+                    File.WriteAllText(BackupPath, JsonSerializer.Serialize(backups,
+                        new JsonSerializerOptions { WriteIndented = true }));
+                }
+                catch (Exception ex)
+                {
+                    return (false, "No se pudo guardar el respaldo de energía USB/HID; no se cambió nada: " + ex.Message);
+                }
+            }
+
+            var applied = new List<UsbDeviceBackup>();
+            try
+            {
+                foreach (var entry in backups)
+                {
+                    using var key = Registry.LocalMachine.OpenSubKey(entry.DeviceParamsPath, true);
+                    if (key is null) continue;
+
+                    key.SetValue("EnhancedPowerManagementEnabled", 0, RegistryValueKind.DWord);
+                    key.SetValue("AllowIdleIrpInD3", 0, RegistryValueKind.DWord);
+                    key.SetValue("DeviceSelectiveSuspended", 0, RegistryValueKind.DWord);
+                    if (RegistryHelper.ReadInt(key, "EnhancedPowerManagementEnabled") != 0
+                        || RegistryHelper.ReadInt(key, "AllowIdleIrpInD3") != 0
+                        || RegistryHelper.ReadInt(key, "DeviceSelectiveSuspended") != 0)
+                        throw new IOException("Windows no confirmó los valores de energía del dispositivo " + entry.DeviceParamsPath + ".");
+
+                    applied.Add(entry);
+                }
+            }
+            catch (Exception ex)
+            {
+                var rollbackFailed = false;
+                foreach (var entry in applied)
+                {
+                    try
+                    {
+                        using var key = Registry.LocalMachine.OpenSubKey(entry.DeviceParamsPath, true);
+                        if (key is null) { rollbackFailed = true; continue; }
+                        RegistryHelper.RestoreInt(key, "EnhancedPowerManagementEnabled", entry.EnhancedPowerManagementEnabled);
+                        RegistryHelper.RestoreInt(key, "AllowIdleIrpInD3", entry.AllowIdleIrpInD3);
+                        RegistryHelper.RestoreInt(key, "DeviceSelectiveSuspended", entry.DeviceSelectiveSuspended);
+                    }
+                    catch { rollbackFailed = true; }
+                }
+
+                if (!rollbackFailed)
+                {
+                    if (!hadBackup) { try { File.Delete(BackupPath); } catch { } }
+                    return (false, "No se pudo aplicar el ajuste USB/HID; se recuperaron los valores anteriores. " + ex.Message);
+                }
+
+                return (false, "No se pudo aplicar el ajuste USB/HID y la reversión quedó incompleta. El respaldo se conserva. " + ex.Message);
+            }
+
+            if (applied.Count == 0)
                 return (false, "No se pudieron actualizar los parámetros de energía USB/HID.");
 
-            Directory.CreateDirectory(AppDataPaths.SharedDirectory);
-            File.WriteAllText(BackupPath, JsonSerializer.Serialize(backups, new JsonSerializerOptions { WriteIndented = true }));
-            return (true, $"Ahorro de energía desactivado en {applied} periférico(s) USB/HID (requiere reconexión o reinicio).");
+            return (true, $"Ahorro de energía desactivado en {applied.Count} periférico(s) USB/HID (requiere reconexión o reinicio).");
         }
         catch (Exception ex)
         {
@@ -93,7 +155,7 @@ public static class UsbPowerTuningService
 
     public static (bool Success, string Message) Restore()
     {
-        var path = ExistingBackupPath;
+        var path = BackupPath;
         if (!File.Exists(path))
             return (false, "No existe respaldo previo de energía USB/HID.");
 
@@ -109,9 +171,9 @@ public static class UsbPowerTuningService
                 using var key = Registry.LocalMachine.OpenSubKey(entry.DeviceParamsPath, true);
                 if (key is null) continue;
 
-                RestoreOrDelete(key, "EnhancedPowerManagementEnabled", entry.EnhancedPowerManagementEnabled);
-                RestoreOrDelete(key, "AllowIdleIrpInD3", entry.AllowIdleIrpInD3);
-                RestoreOrDelete(key, "DeviceSelectiveSuspended", entry.DeviceSelectiveSuspended);
+                RegistryHelper.RestoreInt(key, "EnhancedPowerManagementEnabled", entry.EnhancedPowerManagementEnabled);
+                RegistryHelper.RestoreInt(key, "AllowIdleIrpInD3", entry.AllowIdleIrpInD3);
+                RegistryHelper.RestoreInt(key, "DeviceSelectiveSuspended", entry.DeviceSelectiveSuspended);
                 restored++;
             }
 
@@ -135,9 +197,9 @@ public static class UsbPowerTuningService
             {
                 using var key = Registry.LocalMachine.OpenSubKey(regPath, false);
                 if (key is null) return false;
-                if (ReadInt(key, "EnhancedPowerManagementEnabled") != 0
-                    || ReadInt(key, "AllowIdleIrpInD3") != 0
-                    || ReadInt(key, "DeviceSelectiveSuspended") != 0)
+                if (RegistryHelper.ReadInt(key, "EnhancedPowerManagementEnabled") != 0
+                    || RegistryHelper.ReadInt(key, "AllowIdleIrpInD3") != 0
+                    || RegistryHelper.ReadInt(key, "DeviceSelectiveSuspended") != 0)
                     return false;
             }
             return true;
@@ -165,17 +227,4 @@ public static class UsbPowerTuningService
         return list;
     }
 
-    private static int? ReadInt(RegistryKey key, string name)
-    {
-        var val = key.GetValue(name);
-        if (val is null) return null;
-        try { return Convert.ToInt32(val); }
-        catch { return null; }
-    }
-
-    private static void RestoreOrDelete(RegistryKey key, string name, int? value)
-    {
-        if (value.HasValue) key.SetValue(name, value.Value, RegistryValueKind.DWord);
-        else key.DeleteValue(name, false);
-    }
 }

@@ -7,5 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\..\src\GearShift\Services\AppMode.cs" Link="AppMode.cs" />
+    <Compile Include="..\..\src\GearShift\Models\GpuModels.cs" Link="GpuModels.cs" />
   </ItemGroup>
 </Project>

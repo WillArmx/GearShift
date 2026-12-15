@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using GearShift.Models;
+using GearShift.Services;
 
 namespace GearShift.Tweaks;
 
@@ -9,15 +10,13 @@ public static class ProfileCatalog
     private static bool Baseline(Tweak tweak)
         => tweak.Category != TweakCategory.Debloat
            && tweak.Recommended
-           && tweak.Risk == RiskLevel.Seguro
-           && !tweak.IsAction;
+           && tweak.Risk == RiskLevel.Seguro;
 
     private static bool LaptopPerformance(Tweak tweak)
         => tweak.Id is
             "perf.visual_effects"
             or "perf.menu_delay"
             or "perf.startup_delay"
-            or "perf.svchost_split_threshold"
             or "perf.browser_background"
             or "gaming.game_mode"
             or "gaming.disable_game_dvr"
@@ -33,8 +32,11 @@ public static class ProfileCatalog
         // rompen superposiciones y capturas: no se marcan solos para no afectar el uso diario.
         if (tweak.Category == TweakCategory.Gaming)
         {
-            if (tweak.Id is "gaming.nvidia_telemetry" or "gaming.nvidia_per_core_dpc" && !hasNvidia)
+            if ((tweak.Id is "gaming.nvidia_telemetry" or "gaming.nvidia_per_core_dpc") && !hasNvidia)
                 return false;
+            // HAGS depende del controlador y del juego: en algunos equipos provoca micro-tirones.
+            // No se marca solo; el usuario lo activa a mano y lo revierte si le va peor.
+            if (tweak.Id == "gaming.hags") return false;
             return tweak.Risk != RiskLevel.Avanzado;
         }
 
@@ -55,20 +57,14 @@ public static class ProfileCatalog
             "perf.browser_background" => true,
             "perf.power_throttling" => true,
             "perf.win32_priority" => true,
-            "perf.svchost_split_threshold" => true,
-            "perf.disable_memory_compression" => HasEnoughRam(system),
+            // Desactivar la compresión de memoria puede aumentar la paginación si la RAM se
+            // llena. No se aplica en un perfil de un clic: solo a mano.
             "perf.power_plan_high" => !system.IsLaptop,
             _ => false
         };
     }
 
-    private static bool HasEnoughRam(SystemSnapshot system)
-    {
-        var value = system.Ram.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
-        var normalized = value?.Replace(',', '.');
-        return double.TryParse(normalized, System.Globalization.NumberStyles.Float,
-            System.Globalization.CultureInfo.InvariantCulture, out var gb) && gb >= 15.5;
-    }
+
 
     // Ajustes que un perfil de un clic nunca debe marcar: reducen la seguridad (HVCI), dependen del
     // hardware/driver (NIC, MSI Mode), desactivan hibernación o degradan la búsqueda diaria.
@@ -78,11 +74,14 @@ public static class ProfileCatalog
         "net.nic_low_latency",
         "perf.search_indexing_pause",
         "gaming.gpu_msi_mode",
-        "perf.hibernation_off"
+        "perf.hibernation_off",
+        // Agrupar svchost reduce el aislamiento entre servicios y no aporta FPS medibles:
+        // queda como ajuste manual, fuera de los perfiles de un clic.
+        "perf.svchost_split_threshold"
     };
 
     private static bool Advanced(Tweak tweak)
-        => tweak.Category != TweakCategory.Debloat && !tweak.IsAction && !ManualOnlyIds.Contains(tweak.Id);
+        => tweak.Category != TweakCategory.Debloat && !ManualOnlyIds.Contains(tweak.Id);
 
     public static IReadOnlyList<ProfileDefinition> All { get; } = new List<ProfileDefinition>
     {
@@ -101,7 +100,7 @@ public static class ProfileCatalog
         new(
             ProfileKind.Gaming,
             "Gaming",
-            "Prioriza juegos: Modo Juego, HAGS, captura en segundo plano, ajustes de CPU, memoria y latencia. La desactivación de compresión solo se marca automáticamente con aproximadamente 16 GB de RAM o más; revisa los cambios moderados antes de aplicarlos. Los ajustes avanzados no se marcan solos.",
+            "Prioriza juegos: Modo Juego, captura en segundo plano, ajustes de CPU, memoria y latencia. HAGS y la desactivación de compresión de memoria quedan fuera de la selección automática porque dependen del equipo y pueden causar tirones; actívalos a mano si los necesitas. Los ajustes avanzados no se marcan solos.",
             (t, s) => Baseline(t) || GamingPerformance(t, s)),
 
         new(

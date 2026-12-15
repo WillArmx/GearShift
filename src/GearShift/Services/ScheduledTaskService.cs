@@ -39,18 +39,14 @@ public static class ScheduledTaskService
         AppDataPaths.SharedDirectory,
         "scheduled-task-backup.json");
 
-    private static string ExistingBackupPath => AppDataPaths.ResolveSharedFile("scheduled-task-backup.json");
-
     private static readonly string MaintenanceBackupPath = Path.Combine(
         AppDataPaths.SharedDirectory,
         "maintenance-task-backup.json");
 
-    private static string ExistingMaintenanceBackupPath => AppDataPaths.ResolveSharedFile("maintenance-task-backup.json");
-
-    public static bool HasMaintenanceRestoreData => HasValidBackup(ExistingMaintenanceBackupPath);
+    public static bool HasMaintenanceRestoreData => HasValidBackup(MaintenanceBackupPath);
 
     /// <summary>Solo hay restauración si el respaldo contiene tareas válidas.</summary>
-    public static bool HasRestoreData => HasValidBackup(ExistingBackupPath);
+    public static bool HasRestoreData => HasValidBackup(BackupPath);
 
     private static bool HasValidBackup(string path)
     {
@@ -76,26 +72,26 @@ public static class ScheduledTaskService
         catch { return false; }
     }
 
-    public static ScheduledTaskResult Apply() => ApplySet(TelemetryTasks, BackupPath, ExistingBackupPath, "telemetría");
+    public static ScheduledTaskResult Apply() => ApplySet(TelemetryTasks, BackupPath, "telemetría");
 
-    public static ScheduledTaskResult Restore() => RestoreSet(ExistingBackupPath, "telemetría");
+    public static ScheduledTaskResult Restore() => RestoreSet(BackupPath, "telemetría");
 
     public static bool? DetectApplied() => DetectSet(TelemetryTasks);
 
-    public static ScheduledTaskResult ApplyMaintenance() => ApplySet(MaintenanceTasks, MaintenanceBackupPath, ExistingMaintenanceBackupPath, "mantenimiento");
+    public static ScheduledTaskResult ApplyMaintenance() => ApplySet(MaintenanceTasks, MaintenanceBackupPath, "mantenimiento");
 
-    public static ScheduledTaskResult RestoreMaintenance() => RestoreSet(ExistingMaintenanceBackupPath, "mantenimiento");
+    public static ScheduledTaskResult RestoreMaintenance() => RestoreSet(MaintenanceBackupPath, "mantenimiento");
 
     public static bool? DetectMaintenanceApplied() => DetectSet(MaintenanceTasks);
 
-    private static ScheduledTaskResult ApplySet((string Path, string Name)[] tasks, string backupPath, string existingBackupPath, string label)
+    private static ScheduledTaskResult ApplySet((string Path, string Name)[] tasks, string backupPath, string label)
     {
         var result = ShellRunner.PowerShell(BuildApplyScript(tasks, backupPath), 120000);
         if (!result.ok)
         {
-            if (HasValidBackup(existingBackupPath))
+            if (HasValidBackup(backupPath))
             {
-                var rollback = RestoreSet(existingBackupPath, label);
+                var rollback = RestoreSet(backupPath, label);
                 return new(false, rollback.Success
                     ? $"No se pudieron deshabilitar todas las tareas de {label}. Se restauró el estado anterior: " + result.msg
                     : $"No se pudieron deshabilitar todas las tareas de {label} y la restauración quedó incompleta: " + result.msg);
@@ -109,9 +105,9 @@ public static class ScheduledTaskService
             : new(false, $"No se confirmó el estado de las tareas de {label}.");
     }
 
-    private static ScheduledTaskResult RestoreSet(string existingBackupPath, string label)
+    private static ScheduledTaskResult RestoreSet(string backupPath, string label)
     {
-        var result = ShellRunner.PowerShell(BuildRestoreScript(existingBackupPath), 120000);
+        var result = ShellRunner.PowerShell(BuildRestoreScript(backupPath), 120000);
         if (!result.ok) return new(false, result.msg);
 
         var parts = result.stdout.Trim().Split('|');
@@ -149,15 +145,27 @@ public static class ScheduledTaskService
         script.AppendLine("$backupPath = '" + Escape(backupPath) + "'");
         script.Append(BuildTargets(tasks));
         script.AppendLine("$found = [System.Collections.Generic.List[object]]::new()");
+        script.AppendLine("$entries = [System.Collections.Generic.List[object]]::new()");
+        script.AppendLine("if (Test-Path -LiteralPath $backupPath) {");
+        script.AppendLine("    try {");
+        script.AppendLine("        foreach ($old in @(Get-Content -LiteralPath $backupPath -Raw | ConvertFrom-Json)) {");
+        script.AppendLine("            if ($null -ne $old.Path -and $null -ne $old.Name) { $entries.Add($old) }");
+        script.AppendLine("        }");
+        script.AppendLine("    } catch { throw 'El respaldo de tareas existente no es válido. Revierte o elimínalo antes de volver a aplicar.' }");
+        script.AppendLine("}");
         script.AppendLine("foreach ($target in $targets) {");
         script.AppendLine("    $task = Get-ScheduledTask -TaskPath $target.Path -TaskName $target.Name -ErrorAction SilentlyContinue");
         script.AppendLine("    if ($null -eq $task) { continue }");
         script.AppendLine("    $found.Add([pscustomobject]@{ Path = $target.Path; Name = $target.Name; WasEnabled = ($task.State -ne 'Disabled') })");
+        script.AppendLine("    $known = @($entries | Where-Object { $_.Path -eq $target.Path -and $_.Name -eq $target.Name })");
+        script.AppendLine("    if ($known.Count -eq 0) {");
+        script.AppendLine("        $entries.Add([pscustomobject]@{ Path = $target.Path; Name = $target.Name; WasEnabled = ($task.State -ne 'Disabled') })");
+        script.AppendLine("    }");
         script.AppendLine("}");
         script.AppendLine("if ($found.Count -eq 0) { throw 'No se encontraron tareas de telemetría en este equipo.' }");
         script.AppendLine("$directory = Split-Path -Parent $backupPath");
         script.AppendLine("New-Item -ItemType Directory -Path $directory -Force | Out-Null");
-        script.AppendLine("ConvertTo-Json -InputObject @($found.ToArray()) -Depth 4 | Set-Content -LiteralPath $backupPath -Encoding UTF8");
+        script.AppendLine("ConvertTo-Json -InputObject @($entries.ToArray()) -Depth 4 | Set-Content -LiteralPath $backupPath -Encoding UTF8");
         script.AppendLine("$errors = @()");
         script.AppendLine("$changed = 0");
         script.AppendLine("foreach ($entry in $found) {");

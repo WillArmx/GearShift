@@ -24,7 +24,7 @@ public sealed class AppSettings
     public bool RamAutoEnabled { get; set; }
     public int RamMinAvailableMb { get; set; } = 1024;
     public int RamMaxUsedPercent { get; set; } = 85;
-    public int RamIntervalSeconds { get; set; } = 60;
+    public int RamIntervalSeconds { get; set; } = 300;
     public bool StandbyWatcherEnabled { get; set; }
     public int StandbyThresholdMb { get; set; } = 1024;
     public int FreeRamThresholdMb { get; set; } = 4096;
@@ -75,6 +75,12 @@ public sealed class AppSettings
     /// herramientas ni el control automático del driver.
     /// </summary>
     public bool GpuFanManualActive { get; set; }
+
+    /// <summary>
+    /// Mínimo del 30 % desde 55 °C en la curva del ventilador. Está activo por defecto porque
+    /// evita el throttling térmico, pero el usuario puede desactivarlo y verlo en la gráfica.
+    /// </summary>
+    public bool GpuFanMinimumFloor { get; set; } = true;
 
     public List<GpuFanPoint> GpuFanPoints { get; set; } = new()
     {

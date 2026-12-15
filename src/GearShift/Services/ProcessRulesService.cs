@@ -43,6 +43,7 @@ public sealed class ProcessRulesService
                 var rule = rules.FirstOrDefault(r =>
                     string.Equals(r.ProcessName, name, StringComparison.OrdinalIgnoreCase));
                 if (rule is null) continue;
+                if (ProcessProtection.IsProtectedFromManagement(name)) continue;
                 if (string.IsNullOrWhiteSpace(rule.Priority) && rule.AffinityMask <= 0) continue;
 
                 lock (_gate)
@@ -71,6 +72,13 @@ public sealed class ProcessRulesService
     /// <summary>Aplica una regla a un proceso concreto y la marca como atendida.</summary>
     public bool ApplyTo(int pid, ProcessRule rule, ProcessManagerService processes)
     {
+        try
+        {
+            using var process = Process.GetProcessById(pid);
+            if (ProcessProtection.IsProtectedFromManagement(process.ProcessName)) return false;
+        }
+        catch { return false; }
+
         var ok = true;
         if (!string.IsNullOrWhiteSpace(rule.Priority))
             ok &= processes.SetPriority(pid, rule.Priority);

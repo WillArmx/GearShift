@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Text;
 using Microsoft.Win32;
@@ -46,96 +45,6 @@ public static partial class TweakCatalog
         }
     };
 
-
-    private static Tweak CleanupTempTweak() => new()
-    {
-        Id = "system.cleanup_temp",
-        Name = "Limpiar temporales (+24 h) y caché DirectX",
-        Description = "Elimina recursivamente archivos temporales con más de 24 h en TEMP y Windows\\Temp, además de caché antigua de shaders DirectX (D3DSCache). Acción puntual.",
-        Category = TweakCategory.Sistema,
-        Risk = RiskLevel.Seguro,
-        Recommended = false,
-        Reversible = false,
-        IsAction = true,
-        Apply = ctx =>
-        {
-            int deleted = 0;
-            long freedBytes = 0;
-            var cutoff24h = DateTime.UtcNow.AddHours(-24);
-            var cutoff48h = DateTime.UtcNow.AddHours(-48);
-
-            var tempPaths = new[] { Environment.GetEnvironmentVariable("TEMP"), @"C:\Windows\Temp" }
-                .Where(p => !string.IsNullOrWhiteSpace(p))
-                .Select(p => p!)
-                .Distinct(StringComparer.OrdinalIgnoreCase);
-
-            foreach (var root in tempPaths)
-            {
-                CleanDirectoryOlderThan(root, cutoff24h, ref deleted, ref freedBytes, deleteRoot: false);
-            }
-
-            var d3dCache = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "D3DSCache");
-            if (Directory.Exists(d3dCache))
-                CleanDirectoryOlderThan(d3dCache, cutoff48h, ref deleted, ref freedBytes, deleteRoot: false);
-
-            var freedMb = freedBytes / (1024.0 * 1024.0);
-            return new(true, $"Limpieza completada: {deleted} elementos eliminados ({freedMb:0.#} MB liberados).");
-        },
-        Detect = _ => null
-    };
-
-    private static void CleanDirectoryOlderThan(string path, DateTime cutoffUtc, ref int deleted, ref long freedBytes, bool deleteRoot)
-    {
-        if (!Directory.Exists(path)) return;
-
-        try
-        {
-            foreach (var file in Directory.EnumerateFiles(path))
-            {
-                try
-                {
-                    var info = new FileInfo(file);
-                    if (info.LastWriteTimeUtc >= cutoffUtc) continue;
-                    var len = info.Length;
-                    info.Delete();
-                    deleted++;
-                    freedBytes += len;
-                }
-                catch { }
-            }
-
-            foreach (var dir in Directory.EnumerateDirectories(path))
-            {
-                CleanDirectoryOlderThan(dir, cutoffUtc, ref deleted, ref freedBytes, deleteRoot: true);
-            }
-
-            if (deleteRoot && !Directory.EnumerateFileSystemEntries(path).Any())
-            {
-                try { Directory.Delete(path, false); deleted++; } catch { }
-            }
-        }
-        catch { }
-    }
-
-    private static Tweak RestorePointTweak() => new()
-    {
-        Id = "system.restore_point",
-        Name = "Crear punto de restauración",
-        Description = "Crea un punto de restauración del sistema antes de aplicar otros cambios. Muy recomendado. Acción puntual.",
-        Category = TweakCategory.Sistema,
-        Risk = RiskLevel.Seguro,
-        Recommended = true,
-        Reversible = false,
-        IsAction = true,
-        Apply = ctx =>
-        {
-            var (ok, msg) = RestorePointService.Create();
-            return new(ok, msg);
-        },
-        Detect = _ => null
-    };
 
     // Servicios que un equipo doméstico no necesita. 3 = Manual, 4 = Deshabilitado.
     // Los ausentes se omiten, así que la misma lista vale en Windows 10 y 11.

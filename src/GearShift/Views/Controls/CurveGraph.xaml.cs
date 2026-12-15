@@ -126,7 +126,11 @@ public sealed partial class CurveGraph : UserControl
     /// mientras los tiradores siguen siendo solo los puntos de control editables.
     /// </summary>
     public void SetPreviewCurve(IEnumerable<GraphPoint>? points)
-        => _preview = points?.ToList() ?? new List<GraphPoint>();
+    {
+        _preview = points?.ToList() ?? new List<GraphPoint>();
+        // Sin redibujar, la línea conserva la forma anterior y el usuario no ve el cambio.
+        Redraw();
+    }
 
     public void SetPoints(IEnumerable<GraphPoint> points)
     {

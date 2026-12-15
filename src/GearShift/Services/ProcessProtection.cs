@@ -11,24 +11,56 @@ public sealed record ProcessProtectionSnapshot(
     bool GameDetected,
     bool DetectionFailed)
 {
+    /// <summary>
+    /// Con un juego abierto (o si falla la detección) no se recorta nada. Recargar páginas
+    /// cuesta más que los pocos MB que se ganan.
+    /// </summary>
+    public bool SkipWorkingSetTrim => GameDetected || DetectionFailed;
+
     public bool SkipStandbyPurge => GameDetected || DetectionFailed;
 }
 
 public static class ProcessProtection
 {
-    // Solo el nucleus del sistema queda fuera: vaciar su working set puede tumbar la sesion.
-    // El resto (shell, dwm, explorer, servicios en segundo plano) se ajusta al minimo.
-    // shortcut: el nucleus del sistema no se vacia; Windows no lo tolera de forma estable.
+    // Tocar el working set o la prioridad de estos procesos termina en tirones, parpadeos
+    // o audio cortado. Mejor dejarlos en paz.
     private static readonly HashSet<string> CriticalNames = new(StringComparer.OrdinalIgnoreCase)
     {
         "system", "registry", "smss", "csrss", "wininit", "winlogon", "services", "lsass",
         "memory compression"
     };
 
+    private static readonly HashSet<string> MemoryTrimProtectedNames = new(CriticalNames, StringComparer.OrdinalIgnoreCase)
+    {
+        "dwm", "explorer", "sihost", "fontdrvhost", "ctfmon", "taskhostw", "runtimebroker",
+        "shellexperiencehost", "startmenuexperiencehost", "searchhost", "searchapp", "textinputhost",
+        "applicationframehost", "lockapp", "logonui", "wudfhost", "audiodg", "spoolsv",
+        "securityhealthservice", "msmpeng", "nissrv", "sgrmbroker", "lsaiso", "smartscreen",
+        "nvcontainer", "nvdisplay.container", "amdow", "amdfendrsr"
+    };
+
+    // dwm y audiodg no se suspenden ni se matan nunca. Explorer se deja fuera a propósito:
+    // para eso ya hay un botón de reiniciar el shell.
+    private static readonly HashSet<string> ManagementProtectedNames = new(CriticalNames, StringComparer.OrdinalIgnoreCase)
+    {
+        "dwm", "audiodg", "fontdrvhost", "logonui", "securityhealthservice", "msmpeng", "nissrv",
+        "sgrmbroker", "lsaiso", "smartscreen"
+    };
+
+    // El RevLimiter no toca el compositor ni el audio: bajarlos de prioridad rompe el
+    // frame pacing y suena mal.
+    private static readonly HashSet<string> ThrottleProtectedNames = new(MemoryTrimProtectedNames, StringComparer.OrdinalIgnoreCase)
+    {
+        "dwm", "audiodg", "explorer", "searchhost", "searchapp", "textinputhost",
+        "shellexperiencehost", "startmenuexperiencehost", "applicationframehost", "lockapp",
+        "runtimebroker", "sihost", "ctfmon", "fontdrvhost", "taskhostw"
+    };
+
     private static readonly HashSet<string> NonGameProcessNames = new(StringComparer.OrdinalIgnoreCase)
     {
         "steam", "steamwebhelper", "epicgameslauncher", "epicwebhelper", "galaxyclient",
         "ubisoftconnect", "eadesktop", "origin", "battle.net", "riotclientservices",
+        "riotclient", "riotclientux", "leagueclient", "leagueclientux", "goggalaxy",
         "rockstarlauncher", "rockstarservice", "amazongames", "discord", "obs64",
         "overwolf", "gamebar", "gamebarpresencewriter", "nvcontainer", "nvidia share",
         "radeonsoftware", "amdsoftware", "rtss", "msiafterburner", "spotify",
@@ -90,10 +122,34 @@ public static class ProcessProtection
     public static bool IsCriticalProcessName(string? processName)
     {
         if (string.IsNullOrWhiteSpace(processName)) return false;
-        return CriticalNames.Contains(processName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
-            ? processName[..^4]
-            : processName);
+        return CriticalNames.Contains(NormalizeName(processName));
     }
+
+    /// <summary>No se le puede vaciar el working set sin arriesgar tirones o inestabilidad.</summary>
+    public static bool IsProtectedFromMemoryTrim(string? processName)
+    {
+        if (string.IsNullOrWhiteSpace(processName)) return true;
+        return MemoryTrimProtectedNames.Contains(NormalizeName(processName));
+    }
+
+    /// <summary>No se debe cambiar su prioridad, suspender ni finalizar desde la app.</summary>
+    public static bool IsProtectedFromManagement(string? processName)
+    {
+        if (string.IsNullOrWhiteSpace(processName)) return true;
+        return ManagementProtectedNames.Contains(NormalizeName(processName));
+    }
+
+    /// <summary>El RevLimiter no debe bajar la prioridad de estos procesos.</summary>
+    public static bool IsProtectedFromThrottling(string? processName)
+    {
+        if (string.IsNullOrWhiteSpace(processName)) return true;
+        return ThrottleProtectedNames.Contains(NormalizeName(processName));
+    }
+
+    private static string NormalizeName(string processName)
+        => processName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
+            ? processName[..^4]
+            : processName;
 
     public static bool IsKnownGamePath(string? path)
     {
@@ -110,7 +166,9 @@ public static class ProcessProtection
             var normalized = processName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
                 ? processName[..^4]
                 : processName;
-            if (customExecutables.Contains(normalized)) return true;
+            if (customExecutables.Contains(normalized)
+                || customExecutables.Contains(normalized + ".exe"))
+                return true;
         }
         return IsKnownGamePath(path) || IsLikelyGameExecutable(processName);
     }
@@ -135,10 +193,40 @@ public static class ProcessProtection
             && processId != Environment.ProcessId
             && !protectedProcessIds.Contains(processId)
             && !processName.Equals("GearShift", StringComparison.OrdinalIgnoreCase)
-            && !IsCriticalProcessName(processName);
+            && !IsProtectedFromMemoryTrim(processName);
     }
 
-    public static ProcessProtectionSnapshot Detect(Process[] processes)
+    /// <summary>Mira si hay un juego abierto para no lanzar limpiezas o diagnósticos pesados.</summary>
+    public static bool IsGameSession(out bool detectionFailed, IReadOnlySet<string>? customGameExecutables = null)
+    {
+        Process[] processes;
+        try { processes = Process.GetProcesses(); }
+        catch { detectionFailed = true; return false; }
+
+        try
+        {
+            var snapshot = Detect(processes, customGameExecutables);
+            detectionFailed = snapshot.DetectionFailed;
+            return snapshot.GameDetected;
+        }
+        catch
+        {
+            detectionFailed = true;
+            return false;
+        }
+        finally
+        {
+            foreach (var process in processes) process.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// Busca juegos y sus procesos hijos. customGameExecutables sirve para los que están
+    /// fuera de las carpetas típicas.
+    /// </summary>
+    public static ProcessProtectionSnapshot Detect(
+        Process[] processes,
+        IReadOnlySet<string>? customGameExecutables = null)
     {
         var protectedIds = new HashSet<int>();
         var gameDetected = false;
@@ -148,7 +236,9 @@ public static class ProcessProtection
         {
             try
             {
-                if (!IsGameProcess(process.ProcessName, process.MainModule?.FileName))
+                string? path = null;
+                try { path = process.MainModule?.FileName; } catch { }
+                if (!IsGameProcess(process.ProcessName, path, customGameExecutables))
                     continue;
 
                 protectedIds.Add(process.Id);

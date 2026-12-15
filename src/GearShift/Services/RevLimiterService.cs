@@ -22,6 +22,8 @@ public sealed class RevLimiterService : IDisposable
     private readonly Dictionary<int, (DateTime StartUtc, ProcessPriorityClass Original)> _throttled = new();
     private readonly Dictionary<int, (TimeSpan CpuTime, DateTime SampleUtc)> _lastSamples = new();
     private readonly object _sync = new();
+    private ProcessProtectionSnapshot? _protectionCache;
+    private DateTime _protectionCacheUtc;
     private bool _disposed;
 
     public int ActiveThrottledCount
@@ -31,7 +33,8 @@ public sealed class RevLimiterService : IDisposable
 
     public string LastActionSummary { get; private set; } = "RevLimiter en espera.";
 
-    public void Tick(bool enabled, int foregroundPid = 0, IReadOnlySet<int>? protectedPids = null)
+    public void Tick(bool enabled, int foregroundPid = 0, IReadOnlySet<int>? protectedPids = null,
+        IReadOnlySet<string>? customGameExecutables = null)
     {
         if (_disposed) return;
         if (!enabled)
@@ -63,9 +66,13 @@ public sealed class RevLimiterService : IDisposable
                         continue;
                     if (protectedPids is not null && protectedPids.Contains(pid))
                         continue;
-                    if (ProcessProtection.IsCriticalProcessName(proc.ProcessName))
+                    if (ProcessProtection.IsProtectedFromThrottling(proc.ProcessName))
                         continue;
                     try { if (proc.SessionId == 0) continue; } catch { continue; }
+
+                    // No se baja la prioridad de una app que el usuario puede estar viendo
+                    // o usando: el cambio se notaría como tirones al cambiar de ventana.
+                    try { if (proc.MainWindowHandle != IntPtr.Zero) continue; } catch { continue; }
 
                     var cpuTime = proc.TotalProcessorTime;
                     if (_lastSamples.TryGetValue(pid, out var prev))
@@ -78,8 +85,13 @@ public sealed class RevLimiterService : IDisposable
 
                             if (cpuPct >= 28.0 && !_throttled.ContainsKey(pid))
                             {
-                                gameProtected ??= ProcessProtection.Detect(processes);
-                                if (gameProtected.ProtectedProcessIds.Contains(pid))
+                                gameProtected ??= GetProtection(processes, customGameExecutables);
+                                // Si no se pudo verificar qué es un juego, no se arriesga a
+                                // contener un proceso que forme parte de la partida.
+                                if (gameProtected.DetectionFailed
+                                    || gameProtected.ProtectedProcessIds.Contains(pid))
+                                    continue;
+                                if (ProcessProtection.IsProtectedFromThrottling(proc.ProcessName))
                                     continue;
                                 var current = proc.PriorityClass;
                                 if (current is ProcessPriorityClass.Normal or ProcessPriorityClass.AboveNormal)
@@ -114,6 +126,21 @@ public sealed class RevLimiterService : IDisposable
             foreach (var dead in _lastSamples.Keys.Where(id => !seen.Contains(id)).ToList())
                 _lastSamples.Remove(dead);
         }
+    }
+
+    /// <summary>
+    /// Reutiliza la detección de juegos durante unos segundos. Sin esta caché, un proceso
+    /// de fondo que mantenga la CPU alta obligaba a recorrer todos los MainModule cada 2 s.
+    /// </summary>
+    private ProcessProtectionSnapshot GetProtection(Process[] processes, IReadOnlySet<string>? customGames)
+    {
+        var now = DateTime.UtcNow;
+        if (_protectionCache is not null && (now - _protectionCacheUtc).TotalSeconds < 5)
+            return _protectionCache;
+
+        _protectionCache = ProcessProtection.Detect(processes, customGames);
+        _protectionCacheUtc = now;
+        return _protectionCache;
     }
 
     public void RestoreAll()

@@ -36,6 +36,7 @@ public static class DefenderAndStorageService
     private const string CpMinCores = "0cc5b647-c1df-4637-891a-dec35c318583";
 
     private static string CoreParkingBackupFile => Path.Combine(AppDataPaths.SharedDirectory, "core-parking-backup.json");
+    private static string MpoBackupFile => Path.Combine(AppDataPaths.SharedDirectory, "mpo-backup.json");
 
     public static List<GameLibraryFolder> DetectGameFolders()
     {
@@ -71,8 +72,9 @@ public static class DefenderAndStorageService
         }
 
         AddIfExists("Epic Games", Path.Combine(pf, "Epic Games"));
-        AddIfExists("Riot Games", @"C:\Riot Games");
-        AddIfExists("Xbox Games", @"C:\XboxGames");
+        var systemDrive = Path.GetPathRoot(Environment.SystemDirectory) ?? @"C:\";
+        AddIfExists("Riot Games", Path.Combine(systemDrive, "Riot Games"));
+        AddIfExists("Xbox Games", Path.Combine(systemDrive, "XboxGames"));
         AddIfExists("Battle.net", Path.Combine(pf86, "Battle.net"));
 
         var excluded = GetCurrentDefenderExclusions();
@@ -146,10 +148,10 @@ public static class DefenderAndStorageService
             _ => "Sin unidad NVMe detectada para DirectStorage"
         };
 
-        var currentParking = ReadCurrentCoreParkingAcPercent();
-        var parkingText = currentParking.HasValue
-            ? $"Core Parking AC actual: {currentParking.Value}% núcleos activos"
-            : "Core Parking configurable vía powercfg";
+        var currentParking = ReadCurrentCoreParking();
+        var parkingText = currentParking is { } parking
+            ? $"Core Parking AC actual: {parking.Percent}% núcleos activos"
+            : "Core Parking no disponible en el plan de energía actual";
 
         return new StorageAndDisplayStatus(
             mpoDisabled,
@@ -170,13 +172,24 @@ public static class DefenderAndStorageService
                 return false;
             }
             if (disable)
+            {
+                // Se guarda el valor anterior para poder devolverlo exactamente al revertir.
+                if (!SaveMpoBackup(k))
+                {
+                    message = "No se pudo guardar el respaldo de MPO; no se cambió nada.";
+                    return false;
+                }
                 k.SetValue("OverlayTestMode", 5, RegistryValueKind.DWord);
-            else
-                k.DeleteValue("OverlayTestMode", false);
+                message = "MPO desactivado. Es un arreglo para parpadeos o pantalla negra con varios monitores; puede bajar el rendimiento y no sube los FPS. Reinicia para aplicar.";
+                return true;
+            }
 
-            message = disable
-                ? "MPO (Multi-Plane Overlay) desactivado. Reinicia para aplicar."
-                : "MPO restaurado al valor predeterminado de Windows (reinicia para aplicar).";
+            if (!RestoreMpoBackup(k))
+            {
+                message = "No se pudo leer el respaldo de MPO. No se cambió nada.";
+                return false;
+            }
+            message = "MPO restaurado al valor que tenía el equipo (reinicia para aplicar).";
             return true;
         }
         catch (Exception ex)
@@ -186,21 +199,86 @@ public static class DefenderAndStorageService
         }
     }
 
+    /// <summary>Guarda el OverlayTestMode original solo la primera vez; las demás no lo pisan.</summary>
+    private static bool SaveMpoBackup(RegistryKey dwmKey)
+    {
+        if (File.Exists(MpoBackupFile))
+        {
+            try
+            {
+                // Un respaldo ilegible no se pisa: sin él no se podría restaurar MPO.
+                return JsonSerializer.Deserialize<MpoBackup>(File.ReadAllText(MpoBackupFile)) is not null;
+            }
+            catch { return false; }
+        }
+
+        var value = dwmKey.GetValue("OverlayTestMode");
+        var backup = new MpoBackup(HadValue: value is int, Value: value is int number ? number : 0);
+        try
+        {
+            Directory.CreateDirectory(AppDataPaths.SharedDirectory);
+            File.WriteAllText(MpoBackupFile, JsonSerializer.Serialize(backup));
+            return true;
+        }
+        catch { return false; }
+    }
+
+    /// <summary>Devuelve el valor original. Sin respaldo, borra el valor que escribió GearShift.</summary>
+    private static bool RestoreMpoBackup(RegistryKey dwmKey)
+    {
+        if (!File.Exists(MpoBackupFile))
+        {
+            dwmKey.DeleteValue("OverlayTestMode", false);
+            return true;
+        }
+
+        try
+        {
+            var backup = JsonSerializer.Deserialize<MpoBackup>(File.ReadAllText(MpoBackupFile));
+            if (backup is null) return false;
+
+            if (backup.HadValue)
+                dwmKey.SetValue("OverlayTestMode", backup.Value, RegistryValueKind.DWord);
+            else
+                dwmKey.DeleteValue("OverlayTestMode", false);
+
+            File.Delete(MpoBackupFile);
+            return true;
+        }
+        catch { return false; }
+    }
+
+    private sealed record MpoBackup(bool HadValue, int Value);
+
     public static bool SetCoreParkingMinCoresPercent(int percent, out string message)
     {
         var clamped = Math.Clamp(percent, 5, 100);
 
         if (!File.Exists(CoreParkingBackupFile))
         {
-            var prev = ReadCurrentCoreParkingAcPercent();
-            if (prev.HasValue)
+            // Sin valor actual no hay reversión posible: no se aplica ningún cambio.
+            // Se guarda también el plan de energía; si el usuario cambia de plan después,
+            // la reversión debe escribir en el plan correcto y no en el activo.
+            var prev = ReadCurrentCoreParking();
+            if (prev is not { } snapshot)
             {
-                try
+                message = "Este plan de energía no expone Core Parking; no se aplicó ningún cambio.";
+                return false;
+            }
+
+            try
+            {
+                Directory.CreateDirectory(AppDataPaths.SharedDirectory);
+                File.WriteAllText(CoreParkingBackupFile, JsonSerializer.Serialize(new
                 {
-                    Directory.CreateDirectory(AppDataPaths.SharedDirectory);
-                    File.WriteAllText(CoreParkingBackupFile, JsonSerializer.Serialize(new { PreviousAcPercent = prev.Value }));
-                }
-                catch { }
+                    SchemeGuid = snapshot.Scheme,
+                    PreviousAcPercent = snapshot.Percent
+                }));
+            }
+            catch (Exception ex)
+            {
+                message = "No se pudo guardar el respaldo de Core Parking, así que no se cambió nada: " + ex.Message;
+                return false;
             }
         }
 
@@ -223,8 +301,16 @@ public static class DefenderAndStorageService
         try
         {
             using var doc = JsonDocument.Parse(File.ReadAllText(CoreParkingBackupFile));
-            var prev = doc.RootElement.GetProperty("PreviousAcPercent").GetInt32();
-            var r1 = ShellRunner.Run("powercfg.exe", $"/setacvalueindex SCHEME_CURRENT {SubProc} {CpMinCores} {Math.Clamp(prev, 0, 100)}");
+            var root = doc.RootElement;
+            var prev = root.GetProperty("PreviousAcPercent").GetInt32();
+            // Los respaldos anteriores a este cambio no guardan el plan: se usa el activo.
+            var scheme = root.TryGetProperty("SchemeGuid", out var schemeElement)
+                && schemeElement.ValueKind == JsonValueKind.String
+                && !string.IsNullOrWhiteSpace(schemeElement.GetString())
+                    ? schemeElement.GetString()!
+                    : "SCHEME_CURRENT";
+
+            var r1 = ShellRunner.Run("powercfg.exe", $"/setacvalueindex {scheme} {SubProc} {CpMinCores} {Math.Clamp(prev, 0, 100)}");
             var r2 = ShellRunner.Run("powercfg.exe", "/setactive SCHEME_CURRENT");
             if (r1.ok && r2.ok)
             {
@@ -242,13 +328,13 @@ public static class DefenderAndStorageService
         }
     }
 
-    private static int? ReadCurrentCoreParkingAcPercent()
+    private static (string Scheme, int Percent)? ReadCurrentCoreParking()
     {
-        var res = ShellRunner.Run("powercfg.exe", $"/query SCHEME_CURRENT {SubProc} {CpMinCores}");
-        if (!res.ok || string.IsNullOrWhiteSpace(res.stdout)) return null;
-        var m = Regex.Match(res.stdout, @"Current AC Power Setting Index:\s*0x([0-9a-fA-F]+)|Índice de configuración de energía de CA actual:\s*0x([0-9a-fA-F]+)", RegexOptions.IgnoreCase);
-        if (!m.Success) return null;
-        var hex = m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value;
-        return int.TryParse(hex, System.Globalization.NumberStyles.HexNumber, null, out var val) ? val : null;
+        // Misma lectura de powercfg que los ajustes AC del catálogo: una sola implementación
+        // entiende los textos en español, inglés y otros idiomas de Windows.
+        var scheme = PowerSettingsService.GetActiveSchemeGuid();
+        if (scheme is null) return null;
+        var value = PowerSettingsService.QueryAcIndex(scheme, SubProc, CpMinCores);
+        return value.HasValue ? (scheme, (int)Math.Min(value.Value, 100u)) : null;
     }
 }

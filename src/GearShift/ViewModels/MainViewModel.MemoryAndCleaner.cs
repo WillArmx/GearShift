@@ -153,6 +153,11 @@ public sealed partial class MainViewModel
         OnPropertyChanged(nameof(MemoryHistorySummary));
     }
 
+    private HashSet<string>? CustomGameSet()
+        => Settings.CustomTurboExecutables.Count > 0
+            ? new HashSet<string>(Settings.CustomTurboExecutables, StringComparer.OrdinalIgnoreCase)
+            : null;
+
     public async void CleanMemoryNow()
     {
         if (IsBusy) return;
@@ -161,25 +166,30 @@ public sealed partial class MainViewModel
 
         try
         {
-            var result = await Task.Run(() => _memoryService.Clean());
+            var customGames = CustomGameSet();
+            var result = await Task.Run(() => _memoryService.Clean(customGameExecutables: customGames));
             ApplyMemoryStatus(result.status);
             UpdateMemoryHistory();
-            await RefreshTopMemoryAsync();
+            if (!result.gameDetected) await RefreshTopMemoryAsync();
 
             var protection = result.detectionFailed
                 ? "detección incompleta; limpieza omitida por seguridad"
                 : result.gameDetected
-                    ? "juegos detectados y sus procesos protegidos"
+                    ? "juego detectado; limpieza omitida para no provocar tirones"
                     : "sin juegos detectados; procesos no protegidos ajustados";
             var standby = result.standbyPurged ? "Standby purgada" : "Standby conservada";
             RamCleanResultText = result.detectionFailed
                 ? "Limpieza omitida: no se pudo verificar la protección de procesos."
-                : $"{result.recoveredMb} MB liberados · {result.trimmedProcesses} procesos ajustados · {result.protectedProcesses} protegidos · {standby}.";
+                : result.gameDetected
+                    ? "Limpieza omitida: hay un juego abierto. Se reanudará cuando termine."
+                    : $"{result.recoveredMb} MB liberados · {result.trimmedProcesses} procesos ajustados · {result.protectedProcesses} protegidos · {standby}.";
             AppendLog($"[RAM] {result.recoveredMb} MB recuperados; {result.trimmedProcesses} procesos ajustados; {result.protectedProcesses} protegidos; {protection}; {standby}.",
-                result.detectionFailed ? LogLevel.Warning : LogLevel.Success);
+                result.detectionFailed ? LogLevel.Warning : result.gameDetected ? LogLevel.Info : LogLevel.Success);
             StatusText = result.detectionFailed
                 ? "Limpieza omitida: no se pudo validar la protección de procesos."
-                : $"Memoria liberada: {result.recoveredMb} MB. {protection}. {standby}.";
+                : result.gameDetected
+                    ? "Limpieza omitida: hay un juego abierto."
+                    : $"Memoria liberada: {result.recoveredMb} MB. {protection}. {standby}.";
         }
         catch (Exception ex)
         {
@@ -192,7 +202,7 @@ public sealed partial class MainViewModel
         }
     }
 
-    public async void PurgeStandbyNow()
+    public async Task PurgeStandbyAsync()
     {
         if (IsBusy) return;
         IsBusy = true;
@@ -200,8 +210,13 @@ public sealed partial class MainViewModel
 
         try
         {
-            var result = await Task.Run(() => _memoryService.PurgeStandby());
+            var customGames = CustomGameSet();
+            var result = await Task.Run(() => _memoryService.PurgeStandby(customGames));
+            // La tarjeta del vigilante muestra sus propias cifras y su propio mensaje:
+            // tras una purga manual deben reflejar el estado real, igual que en la automática.
+            var snapshot = await Task.Run(StandbyListService.GetMemoryListSnapshot);
             ApplyMemoryStatus(result.status);
+            StandbySnapshot = snapshot;
             UpdateMemoryHistory();
             RamCleanResultText = result.gameDetected
                 ? "Purga cancelada: hay un juego abierto."
@@ -210,6 +225,7 @@ public sealed partial class MainViewModel
                     : result.standbyPurged
                         ? $"{result.recoveredMb} MB liberados al purgar Standby."
                         : "No se pudo purgar Standby. Ejecuta GearShift como administrador.";
+            StandbyActionText = RamCleanResultText;
             AppendLog(RamCleanResultText, result.standbyPurged ? LogLevel.Success : LogLevel.Warning);
             StatusText = RamCleanResultText;
         }
@@ -271,15 +287,26 @@ public sealed partial class MainViewModel
         try
         {
             var settings = Settings;
+            var customGames = CustomGameSet();
             var (result, scan) = await Task.Run(() =>
             {
-                var clean = _cleanerService.Clean(settings);
+                var clean = _cleanerService.Clean(settings, customGames);
                 return (clean, _cleanerService.Scan(settings));
             });
-            settings.LastCleanUtc = DateTime.UtcNow;
-            _settingsService.ScheduleSave();
+            // Solo se escribe esa marca: un guardado completo pisaría los cambios del motor.
             ApplyCleanerScan(scan);
             CleanResultText = $"{result.Items} elementos · {result.SizeText}\n{result.Details}";
+            OnPropertyChanged(nameof(LastCleanText));
+            if (result.Details.StartsWith("Limpieza omitida", StringComparison.Ordinal))
+            {
+                StatusText = result.Details;
+                AppendLog("[LIMPIADOR] " + result.Details, LogLevel.Info);
+                return;
+            }
+
+            var cleanUtc = DateTime.UtcNow;
+            settings.LastCleanUtc = cleanUtc;
+            await Task.Run(() => _settingsService.UpdateLastCleanUtc(cleanUtc));
             OnPropertyChanged(nameof(LastCleanText));
             AppendLog($"[LIMPIADOR] {result.Items} elementos, {result.SizeText}.",
                 result.Items > 0 ? LogLevel.Success : LogLevel.Info);
@@ -289,6 +316,44 @@ public sealed partial class MainViewModel
         {
             StatusText = "No se pudo completar la limpieza.";
             AppendLog($"[LIMPIADOR] Error: {ex.Message}", LogLevel.Error);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    /// <summary>Limpieza rápida de temporales desde Inicio, con el mismo motor que el Limpiador.</summary>
+    public async Task QuickCleanTempAsync()
+    {
+        if (IsBusy)
+        {
+            // Sin este aviso, pulsar durante el escaneo inicial no daba ninguna señal.
+            StatusText = "Espera a que termine la tarea en curso para limpiar los temporales.";
+            return;
+        }
+        IsBusy = true;
+        StatusText = "Limpiando archivos temporales...";
+
+        try
+        {
+            var customGames = CustomGameSet();
+            var result = await Task.Run(() => _cleanerService.CleanTempOnly(customGames));
+            CleanResultText = $"{result.Items} elementos · {result.SizeText}\n{result.Details}";
+            if (result.Details.StartsWith("Limpieza omitida", StringComparison.Ordinal))
+            {
+                StatusText = result.Details;
+                AppendLog("[LIMPIADOR] " + result.Details, LogLevel.Info);
+                return;
+            }
+            AppendLog($"[LIMPIADOR] Temporales: {result.Items} elementos, {result.SizeText}.",
+                result.Items > 0 ? LogLevel.Success : LogLevel.Info);
+            StatusText = $"Temporales limpiados: {result.Items} elementos ({result.SizeText}).";
+        }
+        catch (Exception ex)
+        {
+            StatusText = "No se pudieron limpiar los temporales.";
+            AppendLog("[LIMPIADOR] Error al limpiar temporales: " + ex.Message, LogLevel.Error);
         }
         finally
         {

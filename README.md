@@ -1,30 +1,31 @@
-# GearShift 2.0.0
+# GearShift 2.1.0
 
-Optimizador para Windows 11 (con soporte básico en Windows 10) hecho en WPF y .NET 11. Incluye ajustes de rendimiento y baja latencia, limpieza, liberación de RAM, control de procesos/arranque y afinado de GPU NVIDIA sin depender de runtimes externos.
+Optimizador para Windows 11, con soporte básico de Windows 10. Está hecho en WPF y .NET 11. Reúne ajustes reversibles, limpieza, liberación de RAM, control de procesos y arranque, y afinado de GPU NVIDIA sin instalar runtimes aparte.
 
-## Versiones
+## Dos entregas
 
-- **Portátil**: descomprime el ZIP, deja `GearShift.exe` junto a sus DLL y ábrelo como administrador. Guarda su configuración en la misma carpeta y no instala motor ni tareas en segundo plano.
-- **Instalador**: instala en `Program Files\GearShift` (configuración en `%AppData%\GearShift` y respaldos en `%ProgramData%\GearShift`). Permite activar el motor en segundo plano y el arranque automático. Al desinstalar puedes elegir **Full Remove** (revierte los cambios con respaldo y borra todo) o **Keep tweaks** (quita la app y deja tus ajustes aplicados).
+- **Portátil**: descomprime el ZIP y abre `GearShift.exe` como administrador. Todo queda en esa carpeta: no instala motor ni tareas. Si mueves el EXE, llévate también las DLL.
+- **Instalador**: copia la app a `Program Files\GearShift`; la configuración va a `%AppData%\GearShift` y los respaldos a `%ProgramData%\GearShift`. Puede mantener el motor en segundo plano y arrancar con Windows. Al desinstalar eliges entre restaurar lo que tenga respaldo y borrar todo (**Full Remove**) o quitar la app dejando los ajustes (**Keep tweaks**).
 
-## Qué incluye
+## Qué trae
 
-- **Ajustes y perfiles**: catálogo reversible de rendimiento, red, sistema y debloat, con insignias de riesgo y perfil listo para gaming y baja latencia.
-- **Modo Turbo y reglas**: prioriza el juego activo (CPU, hilo principal, E/S y sin EcoQoS) y aplica prioridad/afinidad guardadas por programa sin pisar cambios manuales en la misma sesión.
-- **GPU NVIDIA (NVAPI)**: telemetría, curvas de ventilador y curva V/F real leída de la tarjeta (127–133 escalones), verificación tras escribir y bloqueo automático de ventilador en portátiles por seguridad.
-- **Limpieza y RAM**: limpieza de temporales y liberación segura de memoria en segundo plano cuando el uso de CPU está bajo.
+- **Ajustes y perfiles**: rendimiento, red, sistema y debloat. Cada cambio guarda el estado anterior cuando se puede revertir, y los perfiles marcan el riesgo.
+- **Turbo y reglas**: sube al juego que está en marcha (CPU, hilo principal, E/S y sin EcoQoS). Las reglas de prioridad y afinidad se aplican por programa.
+- **GPU NVIDIA**: telemetría, curvas de ventilador y curva V/F leída de la tarjeta con NVAPI. Comprueba lo que escribe y bloquea el ventilador manual en portátiles por seguridad. La curva del ventilador usa histéresis para no ir dando saltos.
+- **Limpieza y RAM**: temporales, cachés y liberación de memoria en segundo plano. Si hay un juego abierto, la limpieza espera. No toca el compositor, el audio, el shell ni ventanas abiertas, y no vacía la caché de archivos de Windows.
+- **Reposo**: el motor no carga NVAPI si no hay curvas activas, reutiliza la detección de procesos y solo mira telemetría en las páginas que la enseñan.
 
 ## Compilar
 
-Necesitas el SDK de .NET 11 (con soporte de Windows) e Inno Setup 6 o superior para generar el instalador:
+Hace falta el SDK de .NET 11 e Inno Setup 6 o superior.
 
 ```powershell
 pwsh -File ./build-release.ps1
 ```
 
-El script genera ambas entregas por separado (`publish/win-x64` para el instalador y `publish/portable-win-x64` con el marcador `.portable` para el ZIP) para que no se mezclen los modos.
+Salen dos entregas separadas: `publish/win-x64` para el instalador y `publish/portable-win-x64` para el ZIP. El ZIP lleva `.portable` y la instalación `.installed`, así que no se mezclan.
 
-Para validar la detección de modo instalado/portátil:
+Prueba rápida de los modos:
 
 ```powershell
 dotnet run --project tests/GearShift.ModeTests/GearShift.ModeTests.csproj

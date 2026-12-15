@@ -15,10 +15,11 @@ public static partial class TweakCatalog
     {
         Id = "gaming.hags",
         Name = "Programación de GPU acelerada por hardware (HAGS)",
-        Description = "Activa HAGS si el hardware/controlador lo soporta. Puede mejorar latencia en algunos sistemas; en otros no aporta cambios. Requiere reinicio.",
+        Description = "Activa HAGS si el hardware/controlador lo soporta. Puede mejorar latencia en algunos sistemas; en otros no aporta cambios y en algunos juegos provoca micro-tirones. Requiere reinicio.",
         Category = TweakCategory.Gaming,
         Risk = RiskLevel.Moderado,
         Recommended = false,
+        Notes = "Si notas tirones o menos FPS tras reiniciar, revierte el ajuste y vuelve a reiniciar. No se incluye en ningún perfil de un clic.",
         RequiresRestart = true,
         Apply = ctx =>
         {
@@ -77,6 +78,8 @@ public static partial class TweakCatalog
     };
 
 
+    private const string HighPerformancePlanGuid = "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c";
+
     private static Tweak PowerPlanTweak() => new()
     {
         Id = "perf.power_plan_high",
@@ -91,7 +94,7 @@ public static partial class TweakCatalog
             if (!ctx.Backup.BackupActivePowerPlan("perf.power_plan_high"))
                 return new(false, "No se pudo guardar el plan de energía actual.");
 
-            var result = ShellRunner.Run("powercfg", "/setactive 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c");
+            var result = ShellRunner.Run("powercfg", "/setactive " + HighPerformancePlanGuid);
             if (!result.ok) result = ShellRunner.Run("powercfg", "/setactive SCHEME_MAX");
             if (result.ok) return new(true, "Plan de alto rendimiento activado.");
 
@@ -105,12 +108,11 @@ public static partial class TweakCatalog
         },
         Detect = ctx =>
         {
-            var r = ShellRunner.Run("powercfg", "/getactivescheme");
-            if (!r.ok) return null;
-            var o = r.stdout;
-            return o.Contains("8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c", StringComparison.OrdinalIgnoreCase)
-                || o.Contains("Alto rendimiento", StringComparison.OrdinalIgnoreCase)
-                || o.Contains("High performance", StringComparison.OrdinalIgnoreCase);
+            // Se compara el GUID activo: no depende del idioma ni del texto de powercfg.
+            var active = PowerSettingsService.GetActiveSchemeGuid();
+            return active is null
+                ? null
+                : string.Equals(active, HighPerformancePlanGuid, StringComparison.OrdinalIgnoreCase);
         }
     };
 
@@ -420,7 +422,9 @@ public static partial class TweakCatalog
             const string sub = @"SYSTEM\CurrentControlSet\Control\Power";
             if (!RegistryHelper.TryGetValue(RegistryHive.LocalMachine, "64", sub, "HibernateEnabled", out var val))
                 return null;
-            return val is not null && Convert.ToInt32(val) == 0 && !File.Exists(@"C:\hiberfil.sys");
+            var systemRoot = Path.GetPathRoot(Environment.SystemDirectory) ?? @"C:\";
+            var hiberFile = Path.Combine(systemRoot, "hiberfil.sys");
+            return val is not null && Convert.ToInt32(val) == 0 && !File.Exists(hiberFile);
         }
     };
 
@@ -434,7 +438,7 @@ public static partial class TweakCatalog
         Recommended = false,
         RequiresRestart = true,
         Reversible = true,
-        Notes = "Las GPUs modernas suelen traerlo activo. Respalda el estado original de cada GPU antes de escribir. Requiere reinicio.",
+        Notes = "Las GPUs modernas suelen traerlo activo. Respalda el estado original de cada GPU antes de escribir. Requiere reinicio. Si también ajustas MSI desde Latencia y Red, revierte este ajuste antes de usar el control por dispositivo para no mezclar ambos respaldos.",
         HasCustomRestoreData = () => GpuMsiService.HasRestoreData,
         Apply = _ =>
         {
@@ -453,7 +457,7 @@ public static partial class TweakCatalog
     {
         Id = "perf.win32_priority",
         Name = "Prioridad de primer plano (Win32PrioritySeparation)",
-        Description = "Ajusta la separación de quantums para favorecer al proceso en primer plano (0x26 estándar, 0x2A competitivo/híbrido, 0x16 quantum largo). Reversible.",
+        Description = "Ajusta la separación de quantums para favorecer al proceso en primer plano (0x26 estándar, 0x2A competitivo/híbrido, 0x16 refuerzo medio). Reversible.",
         Category = TweakCategory.Rendimiento,
         Risk = RiskLevel.Moderado,
         Recommended = false,
@@ -496,8 +500,12 @@ public static partial class TweakCatalog
 
     private static int GetTargetSvcHostSplitKb()
     {
-        var totalKb = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / 1024L;
-        return (int)Math.Clamp(totalKb, 3_670_016L, int.MaxValue);
+        // Se usa la RAM física total, no la memoria disponible para el proceso (puede estar
+        // limitada por el contenedor de .NET y dejar el valor corto).
+        var totalKb = MemoryService.TotalPhysicalMb * 1024L;
+        if (totalKb <= 0)
+            totalKb = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / 1024L;
+        return (int)Math.Clamp(totalKb, 3_670_016L, (long)int.MaxValue);
     }
 
     private static Tweak SvcHostSplitThresholdTweak() => new()
@@ -539,8 +547,8 @@ public static partial class TweakCatalog
                 return null;
             if (val is null) return false;
             var actual = Convert.ToInt64(val);
-            var target = (long)GetTargetSvcHostSplitKb();
-            return actual > 3_670_016L && actual >= (target * 95L / 100L);
+            var target = GetTargetSvcHostSplitKb();
+            return actual >= 3_670_016L && actual >= (long)target * 95L / 100L;
         }
     };
 

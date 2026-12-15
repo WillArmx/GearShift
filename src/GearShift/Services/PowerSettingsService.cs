@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text.Json;
@@ -23,14 +24,11 @@ public static class PowerSettingsService
     private static string BackupPathFor(string tweakId)
         => Path.Combine(AppDataPaths.SharedDirectory, $"power-tweak-{tweakId}.json");
 
-    private static string ExistingBackupPathFor(string tweakId)
-        => AppDataPaths.ResolveSharedFile($"power-tweak-{tweakId}.json");
-
     public static bool HasRestoreData(string tweakId)
     {
         try
         {
-            var path = ExistingBackupPathFor(tweakId);
+            var path = BackupPathFor(tweakId);
             if (!File.Exists(path)) return false;
             var backup = JsonSerializer.Deserialize<PowerSettingBackup>(File.ReadAllText(path));
             return backup is not null && !string.IsNullOrWhiteSpace(backup.SchemeGuid);
@@ -56,33 +54,75 @@ public static class PowerSettingsService
         if (!current.HasValue)
             return (false, $"No se pudo leer el estado actual de {label} en el plan activo.");
 
-        try
+        var backupPath = BackupPathFor(tweakId);
+        var hadBackup = File.Exists(backupPath);
+
+        // Si ya está a 0, no hay nada que hacer. Si había respaldo, se queda como estaba.
+        if (current.Value == 0)
         {
-            var backupPath = BackupPathFor(tweakId);
-            var dir = Path.GetDirectoryName(backupPath);
-            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-            File.WriteAllText(backupPath, JsonSerializer.Serialize(new PowerSettingBackup(scheme, current.Value)));
+            return hadBackup
+                ? (true, $"{label} ya estaba desactivado en corriente alterna (AC).")
+                : (true, $"{label} ya estaba desactivado; no se creó un respaldo porque no hubo cambios.");
         }
-        catch (Exception ex)
+
+        if (hadBackup)
         {
-            return (false, $"No se pudo guardar el respaldo de {label}: {ex.Message}");
+            // No pisamos el respaldo: reaplicar no debe convertir el valor original en 0.
+            try
+            {
+                var existing = JsonSerializer.Deserialize<PowerSettingBackup>(File.ReadAllText(backupPath));
+                if (existing is null || string.IsNullOrWhiteSpace(existing.SchemeGuid))
+                    return (false, $"El respaldo de {label} no es válido; no se cambió nada.");
+            }
+            catch (Exception ex)
+            {
+                return (false, $"No se pudo leer el respaldo de {label}: {ex.Message}");
+            }
+        }
+        else
+        {
+            try
+            {
+                var dir = Path.GetDirectoryName(backupPath);
+                if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+                File.WriteAllText(backupPath, JsonSerializer.Serialize(new PowerSettingBackup(scheme, current.Value)));
+            }
+            catch (Exception ex)
+            {
+                return (false, $"No se pudo guardar el respaldo de {label}: {ex.Message}");
+            }
         }
 
         var setRes = ShellRunner.Run("powercfg", $"/setacvalueindex {scheme} {subgroupGuid} {settingGuid} 0");
         if (!setRes.ok)
+        {
+            // No se escribió nada: si el respaldo es nuevo, no debe quedar como si hubiera cambio.
+            if (!hadBackup) { try { File.Delete(backupPath); } catch { } }
             return (false, $"No se pudo desactivar {label} en corriente alterna: {setRes.msg}");
+        }
 
         ShellRunner.Run("powercfg", $"/setactive {scheme}");
 
         if (DetectAcZero(subgroupGuid, settingGuid) != true)
-            return (false, $"Windows no confirmó el cambio en {label}.");
+        {
+            // Windows no confirmó el cambio. Volvemos al valor de antes y, si era un respaldo
+            // nuevo, lo borramos.
+            var rollback = ShellRunner.Run("powercfg", $"/setacvalueindex {scheme} {subgroupGuid} {settingGuid} {current.Value}");
+            ShellRunner.Run("powercfg", $"/setactive {scheme}");
+            if (rollback.ok)
+            {
+                if (!hadBackup) { try { File.Delete(backupPath); } catch { } }
+                return (false, $"Windows no confirmó el cambio en {label}. Se recuperó el valor anterior.");
+            }
+            return (false, $"Windows no confirmó el cambio en {label}. El respaldo se conserva para reintentar la reversión.");
+        }
 
         return (true, $"{label} desactivado en corriente alterna (AC).");
     }
 
     public static (bool ok, string msg) RestoreAc(string tweakId, string subgroupGuid, string settingGuid, string label)
     {
-        var path = ExistingBackupPathFor(tweakId);
+        var path = BackupPathFor(tweakId);
         if (!File.Exists(path))
             return (false, $"No se encontró respaldo previo de {label}.");
 
@@ -112,7 +152,8 @@ public static class PowerSettingsService
         return (true, $"Se restauró la configuración original de {label}.");
     }
 
-    private static string? GetActiveSchemeGuid()
+    /// <summary>Plan de energía activo, compartido con otros servicios que usan powercfg.</summary>
+    public static string? GetActiveSchemeGuid()
     {
         var r = ShellRunner.Run("powercfg", "/getactivescheme");
         if (!r.ok || string.IsNullOrWhiteSpace(r.stdout)) return null;
@@ -120,24 +161,31 @@ public static class PowerSettingsService
         return m.Success ? m.Value : null;
     }
 
-    private static uint? QueryAcIndex(string schemeGuid, string subgroupGuid, string settingGuid)
+    /// <summary>
+    /// Índice AC de una opción del plan. Devuelve null si powercfg no la expone.
+    /// No se busca el texto «AC»/«CA»: en español Windows escribe «corriente alterna», así que
+    /// se usan los dos últimos valores hexadecimales del bloque (AC y, después, DC).
+    /// </summary>
+    public static uint? QueryAcIndex(string schemeGuid, string subgroupGuid, string settingGuid)
     {
         var r = ShellRunner.Run("powercfg", $"/query {schemeGuid} {subgroupGuid} {settingGuid}");
         if (!r.ok || string.IsNullOrWhiteSpace(r.stdout)) return null;
 
         var lines = r.stdout.Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries);
-        foreach (var line in lines)
-        {
-            // En español aparece "CA" ("corriente alterna") y en inglés "AC".
-            var isAcLine = line.Contains(" AC ", StringComparison.OrdinalIgnoreCase)
-                || line.Contains(" CA ", StringComparison.OrdinalIgnoreCase)
-                || line.Contains("AC Power", StringComparison.OrdinalIgnoreCase);
-            if (!isAcLine) continue;
+        var settingStart = Array.FindIndex(lines, line =>
+            line.Contains(settingGuid, StringComparison.OrdinalIgnoreCase));
+        if (settingStart < 0) return null;
 
-            var m = HexIndexRegex.Match(line);
-            if (m.Success && uint.TryParse(m.Groups[1].Value, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var val))
-                return val;
+        var values = new List<uint>();
+        for (var i = settingStart + 1; i < lines.Length; i++)
+        {
+            var m = HexIndexRegex.Match(lines[i]);
+            if (m.Success && uint.TryParse(m.Groups[1].Value, NumberStyles.HexNumber,
+                CultureInfo.InvariantCulture, out var value))
+                values.Add(value);
         }
-        return null;
+
+        if (values.Count == 0) return null;
+        return values.Count == 1 ? values[0] : values[^2];
     }
 }

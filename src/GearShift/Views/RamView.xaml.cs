@@ -23,7 +23,5 @@ public partial class RamView : UserControl, IPageActions
 
     private void CleanNow_Click(object sender, RoutedEventArgs e) => Vm?.CleanMemoryNow();
 
-    private void PurgeStandby_Click(object sender, RoutedEventArgs e) => Vm?.PurgeStandbyNow();
-
     private void Save_Click(object sender, RoutedEventArgs e) => Vm?.SaveSettings();
 }

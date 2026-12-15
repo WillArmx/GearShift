@@ -52,7 +52,8 @@
                     <StackPanel>
                         <TextBlock Text="{DynamicResource Str_Settings_DataBackups}" Style="{StaticResource SectionTitle}"/>
                         <TextBlock Style="{StaticResource MutedText}" FontSize="12.5" Margin="0,5,0,0" Text="{DynamicResource Str_Settings_DataDesc}"/>
-                        <WrapPanel Margin="0,13,0,0"><Button Content="{DynamicResource Str_Settings_OpenDataFolder}" Click="OpenDataFolder_Click" Style="{StaticResource ToolbarButton}" Margin="0,0,7,7"/><Button Content="{DynamicResource Str_Settings_SaveConfig}" Style="{StaticResource PrimaryButton}" Click="Save_Click" Margin="0,0,7,7"/><Button Content="Exportar perfil JSON" Style="{StaticResource ToolbarButton}" Click="ExportProfile_Click" Margin="0,0,0,7"/></WrapPanel>
+                        <WrapPanel Margin="0,13,0,0"><Button Content="{DynamicResource Str_Settings_OpenDataFolder}" Click="OpenDataFolder_Click" Style="{StaticResource ToolbarButton}" Margin="0,0,7,7"/><Button Content="{DynamicResource Str_Settings_ImportBackups}" Click="ImportBackups_Click" Style="{StaticResource ToolbarButton}" Margin="0,0,7,7"/><Button Content="{DynamicResource Str_Settings_SaveConfig}" Style="{StaticResource PrimaryButton}" Click="Save_Click" Margin="0,0,7,7"/><Button Content="Exportar perfil JSON" Style="{StaticResource ToolbarButton}" Click="ExportProfile_Click" Margin="0,0,0,7"/></WrapPanel>
+                        <TextBlock Style="{StaticResource MutedText}" FontSize="11.5" TextWrapping="Wrap" Margin="0,2,0,0" Text="{DynamicResource Str_Settings_ImportBackupsHint}"/>
                     </StackPanel>
                 </Border>
 

@@ -81,13 +81,21 @@ public sealed class ProcessManagerService
         return rows.OrderByDescending(row => row.MemoryMb).ToList();
     }
 
-    /// <summary>Lista ligera para la vista de RAM; no muestrea CPU ni altera los contadores del centro de control.</summary>
+    /// <summary>Lista ligera para la vista de RAM; no muestrea CPU, afinidad ni prioridad.</summary>
     public List<ProcessRow> TopMemoryConsumers(int count)
     {
         var rows = new List<ProcessRow>();
         foreach (var process in Process.GetProcesses())
         {
-            try { rows.Add(ReadRow(process, 0)); }
+            try
+            {
+                rows.Add(new ProcessRow
+                {
+                    Id = process.Id,
+                    Name = process.ProcessName,
+                    MemoryMb = Math.Round(process.WorkingSet64 / 1048576.0, 1)
+                });
+            }
             catch { }
             finally { process.Dispose(); }
         }
@@ -162,8 +170,12 @@ public sealed class ProcessManagerService
     private static bool CanManage(Process process)
     {
         if (process.Id <= 4 || process.Id == Environment.ProcessId) return false;
-        if (ProcessProtection.IsCriticalProcessName(process.ProcessName)) return false;
-        try { return process.SessionId != 0 && process.SessionId == Process.GetCurrentProcess().SessionId; }
+        if (ProcessProtection.IsProtectedFromManagement(process.ProcessName)) return false;
+        try
+        {
+            using var current = Process.GetCurrentProcess();
+            return process.SessionId != 0 && process.SessionId == current.SessionId;
+        }
         catch { return false; }
     }
 
@@ -242,6 +254,7 @@ public sealed class ProcessManagerService
         {
             using var process = Process.GetProcessById(pid);
             if (!CanManage(process)) return false;
+            if (ProcessProtection.IsProtectedFromMemoryTrim(process.ProcessName)) return false;
             return EmptyWorkingSet(process.Handle);
         }
         catch { return false; }

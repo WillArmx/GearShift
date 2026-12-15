@@ -156,6 +156,17 @@ try
     Assert(ProcessProtection.IsCriticalProcessName("csrss"), "csrss protegido");
     Assert(ProcessProtection.IsCriticalProcessName("Memory Compression"), "Memory Compression protegido");
     Assert(!ProcessProtection.CanTrimProcess(100, "lsass", new HashSet<int>()), "lsass no recortable");
+    Assert(!ProcessProtection.CanTrimProcess(100, "dwm", new HashSet<int>()), "dwm no recortable (evita stutter)");
+    Assert(!ProcessProtection.CanTrimProcess(100, "explorer", new HashSet<int>()), "explorer no recortable");
+    Assert(!ProcessProtection.CanTrimProcess(100, "audiodg", new HashSet<int>()), "audiodg no recortable");
+    Assert(ProcessProtection.IsProtectedFromThrottling("dwm"), "dwm nunca se baja de prioridad");
+    Assert(ProcessProtection.IsProtectedFromThrottling("audiodg"), "audiodg nunca se baja de prioridad");
+    Assert(ProcessProtection.IsProtectedFromManagement("dwm"), "dwm no se puede suspender/finalizar");
+    Assert(ProcessProtection.CanTrimProcess(100, "notepad", new HashSet<int>()), "un proceso normal sigue siendo recortable");
+    Assert(new ProcessProtectionSnapshot(new HashSet<int>(), true, false).SkipWorkingSetTrim,
+        "un juego abierto impide recortar working sets");
+    Assert(new ProcessProtectionSnapshot(new HashSet<int>(), false, true).SkipWorkingSetTrim,
+        "una detección fallida impide recortar working sets");
     Assert(ProcessProtection.IsGameProcess("cs2", @"C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive\game\bin\win64\cs2.exe"), "Juego Steam detectado");
     Assert(!ProcessProtection.IsGameProcess("steamwebhelper", @"C:\Program Files (x86)\Steam\steamwebhelper.exe"), "Launcher excluido de juegos");
 
@@ -205,6 +216,8 @@ try
     {
         vm.Dispose();
     }
+
+    TestMemoryCleanerSkipsWhileGameIsRunning(tempDir);
 
     RunHardeningStressTests(tempDir, sysInfo);
 
@@ -293,6 +306,36 @@ static void Assert(bool condition, string label)
     if (!condition) throw new InvalidOperationException("Falló la prueba: " + label);
 }
 
+static void TestMemoryCleanerSkipsWhileGameIsRunning(string tempDir)
+{
+    // Un ejecutable en una carpeta "\games\" se detecta como juego por la misma regla que
+    // usa la app. Con él abierto, la limpieza no debe recortar ningún working set.
+    var games = Path.Combine(tempDir, "games");
+    Directory.CreateDirectory(games);
+    var fakeGame = Path.Combine(games, "GearShiftFakeGame.exe");
+    File.Copy(Path.Combine(Environment.SystemDirectory, "cmd.exe"), fakeGame, true);
+
+    using var process = Process.Start(new ProcessStartInfo(fakeGame, "/c ping -n 10 127.0.0.1 >nul")
+    {
+        UseShellExecute = false,
+        CreateNoWindow = true,
+        WorkingDirectory = games
+    });
+    if (process is null) return;
+
+    try
+    {
+        System.Threading.Thread.Sleep(350);
+        var result = new MemoryService().Clean(purgeStandby: false);
+        Assert(result.gameDetected, "Juego simulado detectado por la ruta");
+        Assert(result.trimmedProcesses == 0, "No se recorta ningún working set con un juego abierto");
+    }
+    finally
+    {
+        try { if (!process.HasExited) process.Kill(true); } catch { }
+    }
+}
+
 static void RunHardeningStressTests(string tempDir, SystemInfoService sysInfo)
 {
     // A. Recuperación ante settings.json corrupto + migración ProBalanceEnabled -> RevLimiterEnabled + clamping
@@ -317,6 +360,14 @@ static void RunHardeningStressTests(string tempDir, SystemInfoService sysInfo)
     // B. Concurrencia sobre SettingsService (Save + Reload + UpdateLastCleanUtc en paralelo)
     var concurrentPath = Path.Combine(settingsDir, "concurrent.json");
     var sConc = new SettingsService(concurrentPath);
+
+    // Los valores automáticos demasiado agresivos se normalizan al cargar: limpiar RAM cada
+    // 30 s con solo un 50 % de uso provoca recargas de página y tirones.
+    var ramPath = Path.Combine(settingsDir, "ram-clamp.json");
+    File.WriteAllText(ramPath, "{\"RamMaxUsedPercent\":50,\"RamIntervalSeconds\":30}");
+    var sRam = new SettingsService(ramPath);
+    Assert(sRam.Current.RamMaxUsedPercent == 70, "RamMaxUsedPercent mínimo seguro (70)");
+    Assert(sRam.Current.RamIntervalSeconds == 120, "RamIntervalSeconds mínimo seguro (120)");
     var tasks = Enumerable.Range(0, 8).Select(i => Task.Run(() =>
     {
         for (var j = 0; j < 15; j++)
@@ -388,6 +439,8 @@ static void RunHardeningStressTests(string tempDir, SystemInfoService sysInfo)
     };
     var irqOk = lat.ApplyInterruptPolicy(fakeDev, true, 1, failBackup, out var irqMsg);
     Assert(!irqOk && !string.IsNullOrWhiteSpace(irqMsg), "ApplyInterruptPolicy falla limpiamente sin permisos/dispositivo");
+    Assert(!lat.ResetInterruptPolicy(fakeDev, out var resetNoBackupMsg) && !string.IsNullOrWhiteSpace(resetNoBackupMsg),
+        "ResetInterruptPolicy no borra valores sin respaldo propio");
     lat.RestoreAllStored();
     Console.WriteLine("OK_HARDENING_STRESS: SettingsRecovery + Concurrency + EngineGate + ProtectedRegistry + LatencyRestore");
 }

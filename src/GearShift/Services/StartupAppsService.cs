@@ -59,9 +59,9 @@ public sealed class StartupAppsService
             @"Software\Microsoft\Windows\CurrentVersion\Run",
             @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run", null, false);
 
-        yield return new("Usuario · 32 bits", RegistryHive.CurrentUser, "64",
-            @"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run",
-            @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run32", null, false);
+        // HKCU\Software\Microsoft\Windows\CurrentVersion\Run es compartida entre 32 y 64
+        // bits; no existe una ubicación WOW6432Node separada para el usuario. La entrada
+        // "Usuario · 32 bits" anterior apuntaba a una clave que Windows no usa.
 
         yield return new("Equipo", RegistryHive.LocalMachine, "64",
             @"SOFTWARE\Microsoft\Windows\CurrentVersion\Run",
@@ -242,7 +242,8 @@ public sealed class StartupAppsService
             if (approved is null) return (false, "No se pudo abrir el estado de inicio de Windows.");
 
             var original = approved.GetValue(entry.ValueName) as byte[];
-            SaveOriginalState(app.Id, original);
+            if (!SaveOriginalState(app.Id, original))
+                return (false, "No se pudo guardar el estado original; no se cambió nada.");
 
             var data = original is { Length: >= 12 } ? (byte[])original.Clone() : new byte[12];
             data[0] = (byte)(enabled ? 2 : 3);
@@ -316,7 +317,7 @@ public sealed class StartupAppsService
         return (failed == 0, restored, message);
     }
 
-    private void SaveOriginalState(string id, byte[]? original)
+    private bool SaveOriginalState(string id, byte[]? original)
     {
         try
         {
@@ -324,7 +325,7 @@ public sealed class StartupAppsService
                 ? JsonSerializer.Deserialize<StateFile>(File.ReadAllText(StatePath)) ?? new StateFile()
                 : new StateFile();
 
-            if (state.Items.ContainsKey(id)) return;
+            if (state.Items.ContainsKey(id)) return true;
             state.Items[id] = new BackupEntry
             {
                 Data = original is null ? null : Convert.ToBase64String(original)
@@ -334,7 +335,8 @@ public sealed class StartupAppsService
             var temporary = StatePath + ".tmp";
             File.WriteAllText(temporary, JsonSerializer.Serialize(state));
             File.Move(temporary, StatePath, true);
+            return true;
         }
-        catch { }
+        catch { return false; }
     }
 }

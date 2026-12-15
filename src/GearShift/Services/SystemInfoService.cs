@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Management;
 using System.Security.Principal;
@@ -58,6 +59,16 @@ public sealed class SystemInfoService
 
     private static string GetCpu()
     {
+        // Lectura directa del Registro: evita una consulta WMI en el arranque de la UI.
+        try
+        {
+            using var key = Registry.LocalMachine.OpenSubKey(
+                @"HARDWARE\DESCRIPTION\System\CentralProcessor\0");
+            var name = key?.GetValue("ProcessorNameString")?.ToString()?.Trim();
+            if (!string.IsNullOrWhiteSpace(name)) return name;
+        }
+        catch { }
+
         try
         {
             using var searcher = new ManagementObjectSearcher("SELECT Name FROM Win32_Processor");
@@ -70,14 +81,11 @@ public sealed class SystemInfoService
 
     private static string GetRam()
     {
+        // La API nativa es más rápida y no depende del servicio WMI.
         try
         {
-            using var searcher = new ManagementObjectSearcher("SELECT TotalPhysicalMemory FROM Win32_ComputerSystem");
-            foreach (var obj in searcher.Get().Cast<ManagementObject>())
-            {
-                if (obj["TotalPhysicalMemory"] is ulong bytes)
-                    return $"{bytes / (1024.0 * 1024 * 1024):0.#} GB";
-            }
+            var totalMb = MemoryService.TotalPhysicalMb;
+            if (totalMb > 0) return $"{totalMb / 1024.0:0.#} GB";
         }
         catch { }
         return "Desconocido";
@@ -121,9 +129,23 @@ public sealed class SystemInfoService
     {
         try
         {
+            var names = new List<string>();
             using var searcher = new ManagementObjectSearcher("SELECT Name FROM Win32_VideoController");
             foreach (var obj in searcher.Get().Cast<ManagementObject>())
-                return obj["Name"]?.ToString() ?? "GPU";
+            {
+                var name = (obj["Name"]?.ToString() ?? "").Trim();
+                if (name.Length == 0 || name.Contains("Microsoft Basic", StringComparison.OrdinalIgnoreCase))
+                    continue;
+                if (!names.Contains(name, StringComparer.OrdinalIgnoreCase))
+                    names.Add(name);
+            }
+
+            if (names.Count > 0)
+            {
+                // Se conservan todas las GPU: en equipos con iGPU + dGPU la primera del WMI
+                // puede ser la integrada y ocultar que hay una NVIDIA/AMD discreta.
+                return string.Join(" / ", names);
+            }
         }
         catch { }
         return "Desconocido";

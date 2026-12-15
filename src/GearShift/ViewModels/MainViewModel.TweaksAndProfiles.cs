@@ -146,7 +146,7 @@ public sealed partial class MainViewModel
     public void SelectRecommended()
     {
         foreach (var t in AllTweaks.Where(t => t.Category != TweakCategory.Debloat))
-            t.IsSelected = t.Recommended && t.Risk == RiskLevel.Seguro && t.CanApply && !t.IsAction;
+            t.IsSelected = t.Recommended && t.Risk == RiskLevel.Seguro && t.CanApply;
         RunOnUI(() => FilteredTweaks.Refresh());
         AppendLog("TWEAKS recomendados seleccionados. Debloat se gestiona por separado.");
     }
@@ -255,17 +255,6 @@ public sealed partial class MainViewModel
                         : "No se pudo reiniciar el Explorador; ábrelo desde el Administrador de tareas.";
                 });
             });
-    }
-
-    public void ExecuteSystemAction(string tweakId)
-    {
-        var tweak = _catalogTweaks.FirstOrDefault(t => t.Id == tweakId);
-        if (tweak is null) { StatusText = $"Tweak {tweakId} no encontrado."; return; }
-        StatusText = $"Ejecutando: {tweak.Name}...";
-        var res = _tweakService.Apply(tweak, message => AppendLog(message));
-        AppendLog($"[ACCIÓN] {tweak.Name}: {(res.Success ? "OK" : "ERROR")} - {res.Message}",
-            res.Success ? LogLevel.Success : LogLevel.Error);
-        StatusText = res.Success ? $"Acción completada: {tweak.Name}." : $"Error en acción: {tweak.Name}.";
     }
 
     // ---------- Inicio de Windows ----------

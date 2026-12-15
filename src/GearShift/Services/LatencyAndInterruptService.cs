@@ -77,6 +77,7 @@ public sealed class LatencyAndInterruptService : IDisposable
         public int MaxProcessors { get; set; }
     }
 
+    private readonly object _sampleSync = new();
     private PerformanceCounter? _dpcPercent;
     private PerformanceCounter? _irqPercent;
     private PerformanceCounter? _dpcsPerSec;
@@ -87,28 +88,33 @@ public sealed class LatencyAndInterruptService : IDisposable
 
     public DpcSample SampleDpc()
     {
-        EnsureCounters();
-        double dpc = 0, irq = 0, rate = 0;
-        try
+        // La telemetría periódica y la actualización manual pueden coincidir; los contadores
+        // de rendimiento no son seguros entre hilos y sus lecturas se mezclarían.
+        lock (_sampleSync)
         {
-            if (_dpcPercent is not null) dpc = Math.Round(_dpcPercent.NextValue(), 2);
-            if (_irqPercent is not null) irq = Math.Round(_irqPercent.NextValue(), 2);
-            if (_dpcsPerSec is not null) rate = Math.Round(_dpcsPerSec.NextValue(), 0);
+            EnsureCounters();
+            double dpc = 0, irq = 0, rate = 0;
+            try
+            {
+                if (_dpcPercent is not null) dpc = Math.Round(_dpcPercent.NextValue(), 2);
+                if (_irqPercent is not null) irq = Math.Round(_irqPercent.NextValue(), 2);
+                if (_dpcsPerSec is not null) rate = Math.Round(_dpcsPerSec.NextValue(), 0);
+            }
+            catch { }
+
+            var health = (dpc + irq) switch
+            {
+                <= 1.5 => "Óptima (sin picos DPC/ISR)",
+                <= 4.5 => "Moderada (carga normal de drivers)",
+                _ => "Elevada (revisa drivers de red, audio o USB)"
+            };
+
+            var hint = dpc + irq > 3.5
+                ? "Sugerencia: separa GPU, USB xHCI y Red en núcleos distintos en la subpestaña MSI-X."
+                : "Carga de interrupciones estable.";
+
+            return new DpcSample(dpc, irq, rate, health, hint);
         }
-        catch { }
-
-        var health = (dpc + irq) switch
-        {
-            <= 1.5 => "Óptima (sin picos DPC/ISR)",
-            <= 4.5 => "Moderada (carga normal de drivers)",
-            _ => "Elevada (revisa drivers de red, audio o USB)"
-        };
-
-        var hint = dpc + irq > 3.5
-            ? "Sugerencia: separa GPU, USB xHCI y Red en núcleos distintos en la subpestaña MSI-X."
-            : "Carga de interrupciones estable.";
-
-        return new DpcSample(dpc, irq, rate, health, hint);
     }
 
     private void EnsureCounters()
@@ -217,54 +223,79 @@ public sealed class LatencyAndInterruptService : IDisposable
     public bool ApplyInterruptPolicy(PciInterruptDevice device, bool enableMsi, long affinityMask, BackupService backup, out string error)
     {
         error = "";
+        if (!TryLoadJsonDict<IrqBackupEntry>(IrqBackupFile, out var dict, out var readError))
+        {
+            error = "El respaldo de IRQ no es válido; no se cambió nada: " + readError;
+            return false;
+        }
+
+        // El respaldo va antes de escribir. Si la app se cierra a medias, todavía se puede
+        // restaurar lo de antes.
+        var hadBackup = dict.ContainsKey(device.InstanceId);
+        if (!hadBackup)
+        {
+            // El respaldo se guarda antes de escribir: si la escritura falla o la app se
+            // cierra a medias, la restauración exacta sigue disponible.
+            dict[device.InstanceId] = new IrqBackupEntry
+            {
+                RegistryPath = device.RegistryPath,
+                MsiKeyExisted = device.MsiKeyExisted,
+                MsiSupported = device.MsiSupported,
+                PolicyExisted = device.PolicyExisted,
+                DevicePolicy = device.DevicePolicy,
+                AffinityMask = device.AffinityMask
+            };
+            try
+            {
+                SaveJsonDictAtomic(IrqBackupFile, dict);
+            }
+            catch (Exception ex)
+            {
+                dict.Remove(device.InstanceId);
+                error = "No se pudo guardar el respaldo de IRQ; no se cambió nada: " + ex.Message;
+                return false;
+            }
+        }
+
         try
         {
             var msiPath = $@"{device.RegistryPath}\Device Parameters\Interrupt Management\MessageSignaledInterruptProperties";
             var affPath = $@"{device.RegistryPath}\Device Parameters\Interrupt Management\Affinity Policy";
 
-            using (var msiKey = Registry.LocalMachine.CreateSubKey(msiPath, true))
+            using (var msiKey = Registry.LocalMachine.CreateSubKey(msiPath, true)
+                ?? throw new IOException("No se pudo abrir la clave MSI del dispositivo."))
             {
-                msiKey?.SetValue("MSISupported", enableMsi ? 1 : 0, RegistryValueKind.DWord);
+                msiKey.SetValue("MSISupported", enableMsi ? 1 : 0, RegistryValueKind.DWord);
+                if (msiKey.GetValue("MSISupported") is not int written || written != (enableMsi ? 1 : 0))
+                    throw new IOException("Windows no confirmó MSISupported en el dispositivo.");
             }
 
-            using (var affKey = Registry.LocalMachine.CreateSubKey(affPath, true))
+            using (var affKey = Registry.LocalMachine.CreateSubKey(affPath, true)
+                ?? throw new IOException("No se pudo abrir la clave de afinidad del dispositivo."))
             {
-                if (affKey is not null)
+                if (affinityMask > 0)
                 {
-                    if (affinityMask > 0)
-                    {
-                        affKey.SetValue("DevicePolicy", 4, RegistryValueKind.DWord);
-                        affKey.SetValue("AssignmentSetOverride", BitConverter.GetBytes(affinityMask), RegistryValueKind.Binary);
-                    }
-                    else
-                    {
-                        affKey.DeleteValue("DevicePolicy", false);
-                        affKey.DeleteValue("AssignmentSetOverride", false);
-                    }
+                    affKey.SetValue("DevicePolicy", 4, RegistryValueKind.DWord);
+                    affKey.SetValue("AssignmentSetOverride", BitConverter.GetBytes(affinityMask), RegistryValueKind.Binary);
                 }
-            }
-
-            Directory.CreateDirectory(AppDataPaths.SharedDirectory);
-            var dict = LoadJsonDict<IrqBackupEntry>(IrqBackupFile);
-            if (!dict.ContainsKey(device.InstanceId))
-            {
-                dict[device.InstanceId] = new IrqBackupEntry
+                else
                 {
-                    RegistryPath = device.RegistryPath,
-                    MsiKeyExisted = device.MsiKeyExisted,
-                    MsiSupported = device.MsiSupported,
-                    PolicyExisted = device.PolicyExisted,
-                    DevicePolicy = device.DevicePolicy,
-                    AffinityMask = device.AffinityMask
-                };
-                SaveJsonDictAtomic(IrqBackupFile, dict);
+                    affKey.DeleteValue("DevicePolicy", false);
+                    affKey.DeleteValue("AssignmentSetOverride", false);
+                }
             }
 
             return true;
         }
         catch (Exception ex)
         {
-            error = ex.Message;
+            // Si algo falla, deshacemos con el respaldo que acabamos de guardar. Si la vuelta
+            // atrás también falla, dejamos el respaldo para reintentarlo.
+            if (ResetInterruptPolicy(device, out var rollbackError))
+                error = "No se pudo aplicar la política de interrupciones; se recuperó el estado anterior. " + ex.Message;
+            else
+                error = "No se pudo aplicar la política y la reversión quedó incompleta. El respaldo se conserva. "
+                    + ex.Message + " / " + rollbackError;
             return false;
         }
     }
@@ -274,53 +305,51 @@ public sealed class LatencyAndInterruptService : IDisposable
         error = "";
         try
         {
-            var dict = LoadJsonDict<IrqBackupEntry>(IrqBackupFile);
-            var hasBackup = dict.TryGetValue(device.InstanceId, out var entry);
+            if (!TryLoadJsonDict<IrqBackupEntry>(IrqBackupFile, out var dict, out var readError))
+            {
+                error = "El respaldo de IRQ no es válido: " + readError;
+                return false;
+            }
+            if (!dict.TryGetValue(device.InstanceId, out var entry) || entry is null)
+            {
+                // Sin respaldo no borramos nada. Podrían ser valores del usuario o del
+                // fabricante, y la interfaz solo debe deshacer lo que escribió GearShift.
+                error = "No hay un respaldo de GearShift para este dispositivo; no se cambió nada.";
+                return false;
+            }
 
             var msiPath = $@"{device.RegistryPath}\Device Parameters\Interrupt Management\MessageSignaledInterruptProperties";
             var affPath = $@"{device.RegistryPath}\Device Parameters\Interrupt Management\Affinity Policy";
 
-            if (hasBackup && entry is not null)
+            using (var msiKey = Registry.LocalMachine.OpenSubKey(msiPath, true))
             {
-                using (var msiKey = Registry.LocalMachine.OpenSubKey(msiPath, true))
+                if (msiKey is not null)
                 {
-                    if (msiKey is not null)
-                    {
-                        if (entry.MsiKeyExisted)
-                            msiKey.SetValue("MSISupported", entry.MsiSupported ? 1 : 0, RegistryValueKind.DWord);
-                        else
-                            msiKey.DeleteValue("MSISupported", false);
-                    }
+                    if (entry.MsiKeyExisted)
+                        msiKey.SetValue("MSISupported", entry.MsiSupported ? 1 : 0, RegistryValueKind.DWord);
+                    else
+                        msiKey.DeleteValue("MSISupported", false);
                 }
-
-                using (var affKey = Registry.LocalMachine.OpenSubKey(affPath, true))
-                {
-                    if (affKey is not null)
-                    {
-                        if (entry.PolicyExisted)
-                            affKey.SetValue("DevicePolicy", entry.DevicePolicy, RegistryValueKind.DWord);
-                        else
-                            affKey.DeleteValue("DevicePolicy", false);
-
-                        if (entry.AffinityMask > 0)
-                            affKey.SetValue("AssignmentSetOverride", BitConverter.GetBytes(entry.AffinityMask), RegistryValueKind.Binary);
-                        else
-                            affKey.DeleteValue("AssignmentSetOverride", false);
-                    }
-                }
-
-                dict.Remove(device.InstanceId);
-                SaveJsonDictAtomic(IrqBackupFile, dict);
             }
-            else
+
+            using (var affKey = Registry.LocalMachine.OpenSubKey(affPath, true))
             {
-                using var affKey = Registry.LocalMachine.OpenSubKey(affPath, true);
                 if (affKey is not null)
                 {
-                    affKey.DeleteValue("DevicePolicy", false);
-                    affKey.DeleteValue("AssignmentSetOverride", false);
+                    if (entry.PolicyExisted)
+                        affKey.SetValue("DevicePolicy", entry.DevicePolicy, RegistryValueKind.DWord);
+                    else
+                        affKey.DeleteValue("DevicePolicy", false);
+
+                    if (entry.AffinityMask > 0)
+                        affKey.SetValue("AssignmentSetOverride", BitConverter.GetBytes(entry.AffinityMask), RegistryValueKind.Binary);
+                    else
+                        affKey.DeleteValue("AssignmentSetOverride", false);
                 }
             }
+
+            dict.Remove(device.InstanceId);
+            SaveJsonDictAtomic(IrqBackupFile, dict);
             return true;
         }
         catch (Exception ex)
@@ -362,29 +391,37 @@ public sealed class LatencyAndInterruptService : IDisposable
         var maxCore = Math.Min(Environment.ProcessorCount - 1, safeBase + safeQueues - 1);
 
         var safeName = nic.AdapterName.Replace("'", "''");
+
+        // Guardamos el respaldo antes de tocar la NIC. Si falla, no aplicamos nada.
+        try
+        {
+            Directory.CreateDirectory(AppDataPaths.SharedDirectory);
+            if (!TryLoadJsonDict<RssBackupEntry>(RssBackupFile, out var backups, out var readError))
+            {
+                message = "El respaldo RSS no es válido; no se cambió nada: " + readError;
+                return false;
+            }
+            if (!backups.ContainsKey(nic.AdapterName))
+            {
+                backups[nic.AdapterName] = new RssBackupEntry
+                {
+                    Enabled = nic.RssEnabled,
+                    BaseProcessorNumber = nic.BaseProcessorNumber,
+                    MaxProcessorNumber = nic.MaxProcessorNumber,
+                    MaxProcessors = Math.Max(1, nic.MaxProcessors)
+                };
+                SaveJsonDictAtomic(RssBackupFile, backups);
+            }
+        }
+        catch (Exception ex)
+        {
+            message = "No se pudo guardar el respaldo RSS; no se cambió nada: " + ex.Message;
+            return false;
+        }
+
         var cmd = $"Enable-NetAdapterRss -Name '{safeName}' -ErrorAction SilentlyContinue; " +
                   $"Set-NetAdapterRss -Name '{safeName}' -BaseProcessorNumber {safeBase} -MaxProcessorNumber {maxCore} -MaxProcessors {safeQueues}";
         var res = ShellRunner.PowerShell(cmd);
-        if (res.ok)
-        {
-            try
-            {
-                Directory.CreateDirectory(AppDataPaths.SharedDirectory);
-                var backups = LoadJsonDict<RssBackupEntry>(RssBackupFile);
-                if (!backups.ContainsKey(nic.AdapterName))
-                {
-                    backups[nic.AdapterName] = new RssBackupEntry
-                    {
-                        Enabled = nic.RssEnabled,
-                        BaseProcessorNumber = nic.BaseProcessorNumber,
-                        MaxProcessorNumber = nic.MaxProcessorNumber,
-                        MaxProcessors = Math.Max(1, nic.MaxProcessors)
-                    };
-                    SaveJsonDictAtomic(RssBackupFile, backups);
-                }
-            }
-            catch { }
-        }
         message = res.ok
             ? $"RSS de '{nic.AdapterName}' alineado a CPU {safeBase}–{maxCore} ({safeQueues} colas)."
             : (string.IsNullOrWhiteSpace(res.msg) ? "No se pudo aplicar Set-NetAdapterRss." : res.msg);
@@ -473,10 +510,19 @@ public sealed class LatencyAndInterruptService : IDisposable
         var candidateCores = GetPreferredNonZeroCores(topo);
         var applied = 0;
         var failed = 0;
+        var skipped = 0;
         var idx = 0;
 
         foreach (var dev in devices)
         {
+            // MSI en un dispositivo que no lo soporta puede romper USB o red. En automático
+            // no lo intentamos.
+            if (!dev.MsiSupported)
+            {
+                skipped++;
+                continue;
+            }
+
             var core = candidateCores[idx % candidateCores.Count];
             idx++;
             if (ApplyInterruptPolicy(dev, enableMsi: true, 1L << core, backup, out _))
@@ -486,8 +532,9 @@ public sealed class LatencyAndInterruptService : IDisposable
         }
 
         message = failed == 0
-            ? $"MSI/MSI-X y afinidad optimizados en {applied} dispositivos (GPU, USB/xHCI y Red) fuera del núcleo 0. Reinicia para aplicar."
-            : $"Optimizados {applied} dispositivos ({failed} con error). Reinicia para aplicar los cambios.";
+            ? $"MSI/MSI-X y afinidad optimizados en {applied} dispositivos fuera del núcleo 0"
+              + (skipped > 0 ? $"; {skipped} sin soporte MSI omitidos." : ".") + " Reinicia para aplicar."
+            : $"Optimizados {applied} dispositivos ({failed} con error, {skipped} omitidos). Reinicia para aplicar los cambios.";
         return (applied, failed);
     }
 
@@ -578,6 +625,8 @@ public sealed class LatencyAndInterruptService : IDisposable
 
     private static void SaveJsonDictAtomic<T>(string path, Dictionary<string, T> dict)
     {
+        var directory = Path.GetDirectoryName(path);
+        if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
         var json = JsonSerializer.Serialize(dict, new JsonSerializerOptions { WriteIndented = true });
         var tmp = path + ".tmp";
         File.WriteAllText(tmp, json);
@@ -589,13 +638,25 @@ public sealed class LatencyAndInterruptService : IDisposable
 
     private static Dictionary<string, T> LoadJsonDict<T>(string path)
     {
+        return TryLoadJsonDict<T>(path, out var dict, out _) ? dict : new();
+    }
+
+    private static bool TryLoadJsonDict<T>(string path, out Dictionary<string, T> dict, out string error)
+    {
+        dict = new();
+        error = "";
+        if (!File.Exists(path)) return true;
         try
         {
-            if (File.Exists(path))
-                return JsonSerializer.Deserialize<Dictionary<string, T>>(File.ReadAllText(path)) ?? new();
+            dict = JsonSerializer.Deserialize<Dictionary<string, T>>(File.ReadAllText(path)) ?? new();
+            return true;
         }
-        catch { }
-        return new();
+        catch (Exception ex)
+        {
+            error = ex.Message;
+            dict = new();
+            return false;
+        }
     }
 
     private static NicRssInfo ParseRssElement(JsonElement el) => new()
@@ -610,8 +671,16 @@ public sealed class LatencyAndInterruptService : IDisposable
 
     public void Dispose()
     {
-        _dpcPercent?.Dispose();
-        _irqPercent?.Dispose();
-        _dpcsPerSec?.Dispose();
+        // Espera a que termine cualquier muestreo en curso antes de liberar los contadores:
+        // NextValue() sobre un contador liberado lanzaría ObjectDisposedException.
+        lock (_sampleSync)
+        {
+            _dpcPercent?.Dispose();
+            _irqPercent?.Dispose();
+            _dpcsPerSec?.Dispose();
+            _dpcPercent = null;
+            _irqPercent = null;
+            _dpcsPerSec = null;
+        }
     }
 }

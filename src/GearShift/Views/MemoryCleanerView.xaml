@@ -24,7 +24,7 @@
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
-            <views:RamView Grid.Row="0"/>
+            <views:RamView x:Name="RamHost" Grid.Row="0"/>
             <Border Grid.Row="1" Style="{StaticResource Card}" Padding="16,12" Margin="0,12,0,0">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -71,7 +71,7 @@
                     <TextBlock Text="{Binding StorageDisplayStatus.DirectStorageSummary}" Style="{StaticResource MutedText}" FontSize="12" Margin="0,2,0,0"/>
                 </StackPanel>
             </Border>
-            <views:CleanerView Grid.Row="1"/>
+            <views:CleanerView x:Name="CleanerHost" Grid.Row="1"/>
         </Grid>
     </Grid>
 </UserControl>

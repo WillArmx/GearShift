@@ -65,8 +65,24 @@ public sealed class CleanerService
         return new CleanScanResult(categories, totalBytes, totalItems);
     }
 
-    public CleanResult Clean(AppSettings settings)
+    public CleanResult Clean(AppSettings settings, IReadOnlySet<string>? customGameExecutables = null)
     {
+        // Limpiar mientras juegas compite por disco y se nota al cargar texturas o cambiar
+        // de zona. Mejor esperar a que cierres.
+        var running = Process.GetProcesses();
+        try
+        {
+            var protection = ProcessProtection.Detect(running, customGameExecutables);
+            if (protection.GameDetected)
+                return new CleanResult(0, 0, "Limpieza omitida: hay un juego abierto.");
+            if (protection.DetectionFailed)
+                return new CleanResult(0, 0, "Limpieza omitida: no se pudo verificar la protección de procesos.");
+        }
+        finally
+        {
+            foreach (var process in running) process.Dispose();
+        }
+
         int items = 0;
         long bytes = 0;
         var details = new List<string>();
@@ -130,6 +146,22 @@ public sealed class CleanerService
         return new CleanResult(items, bytes, string.Join("\n", details));
     }
 
+    /// <summary>
+    /// Limpia solo los temporales del sistema con la misma implementación que el Limpiador.
+    /// No toca cachés de navegadores, papelera, DNS ni miniaturas.
+    /// </summary>
+    public CleanResult CleanTempOnly(IReadOnlySet<string>? customGameExecutables = null) => Clean(new AppSettings
+    {
+        CleanTemp = true,
+        CleanBrowserCache = false,
+        CleanRecycleBin = false,
+        CleanDns = false,
+        CleanThumbnails = false,
+        CleanCrashDumps = false,
+        CleanShaderCache = false,
+        CleanAppCaches = false
+    }, customGameExecutables);
+
     private static List<CleanTarget> BuildTargets(AppSettings settings)
     {
         var targets = new List<CleanTarget>();
@@ -140,7 +172,7 @@ public sealed class CleanerService
         if (settings.CleanTemp)
             Add(targets, "Archivos temporales", null,
                 Environment.GetEnvironmentVariable("TEMP"),
-                @"C:\Windows\Temp");
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Temp"));
 
         if (settings.CleanBrowserCache)
         {

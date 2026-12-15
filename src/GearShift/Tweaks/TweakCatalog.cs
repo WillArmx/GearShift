@@ -1,8 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Text;
 using Microsoft.Win32;
 using GearShift.Models;
 using GearShift.Services;
@@ -100,8 +97,8 @@ public static partial class TweakCatalog
             (RegistryHive.CurrentUser, "64", @"Control Panel\Accessibility\StickyKeys", "Flags", "506", RegistryValueKind.String, "510")),
 
         // ===================== Sistema / mantenimiento =====================
-        CleanupTempTweak(),
-        RestorePointTweak(),
+        // La limpieza de temporales vive en el Limpiador y el punto de restauración en los
+        // botones de Inicio, Tweaks y Debloat: no se repiten en el catálogo.
         ServicesTrimTweak(),
         FastStartupTweak(),
         TelemetryTasksTweak(),
@@ -168,7 +165,7 @@ public static partial class TweakCatalog
         // El identificador se conserva por compatibilidad con los respaldos ya creados.
         RegToggle("system.storage_sense_aggressive", "Activar Storage Sense (limpieza automática)", "Enciende la limpieza automática de Windows con la programación actual del equipo. No activa el borrado de Descargas ni de la Papelera.", TweakCategory.Sistema, RiskLevel.Seguro, true,
             (RegistryHive.CurrentUser, "64", @"SOFTWARE\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy", "01", 1, RegistryValueKind.DWord, 0)),
-        RegToggle("perf.disable_memory_compression", "Desactivar compresión de memoria", "Reduce uso de CPU en sistemas con RAM suficiente.", TweakCategory.Rendimiento, RiskLevel.Moderado, false,
+        RegToggle("perf.disable_memory_compression", "Desactivar compresión de memoria", "Reduce el uso de CPU de la compresión, pero si la RAM se llena Windows pagina más y pueden aparecer tirones. Úsalo solo con RAM de sobra y revierte si empeora.", TweakCategory.Rendimiento, RiskLevel.Moderado, false,
             (RegistryHive.LocalMachine, "64", @"SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management", "DisableMemoryCompression", 1, RegistryValueKind.DWord, 0)),
         RegToggle("perf.browser_background", "Desactivar Edge y Chrome en segundo plano", "Impide el inicio anticipado y la ejecución en segundo plano de Edge y Chrome. Reduce RAM y procesos; el navegador puede abrir algo más lento.", TweakCategory.Rendimiento, RiskLevel.Seguro, false,
             (RegistryHive.LocalMachine, "64", @"SOFTWARE\Policies\Microsoft\Edge", "StartupBoostEnabled", 0, RegistryValueKind.DWord, null),

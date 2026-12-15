@@ -119,6 +119,24 @@ public static class RegistryHelper
         catch { return false; }
     }
 
+    /// <summary>Lee un DWord de una clave ya abierta; null si no existe o no es un número.</summary>
+    public static int? ReadInt(RegistryKey key, string name)
+    {
+        try
+        {
+            var value = key.GetValue(name);
+            return value is null ? null : Convert.ToInt32(value);
+        }
+        catch { return null; }
+    }
+
+    /// <summary>Devuelve un DWord a su valor original, o borra la entrada si no existía.</summary>
+    public static void RestoreInt(RegistryKey key, string name, int? original)
+    {
+        if (original.HasValue) key.SetValue(name, original.Value, RegistryValueKind.DWord);
+        else key.DeleteValue(name, false);
+    }
+
     public static RegistryView GetView(string view) => view?.ToLowerInvariant() switch
     {
         "32" or "registry32" => RegistryView.Registry32,

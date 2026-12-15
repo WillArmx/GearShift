@@ -135,6 +135,18 @@ public partial class SettingsView : UserControl, IPageActions
         }
     }
 
+    private async void ImportBackups_Click(object sender, RoutedEventArgs e)
+    {
+        if (Vm is not { } vm) return;
+        var dialog = new Microsoft.Win32.OpenFolderDialog
+        {
+            Title = LocalizationService.T("Str_Settings_ImportBackupsTitle", "Elegir carpeta con respaldos"),
+            Multiselect = false
+        };
+        if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
+        await vm.ImportBackupsAsync(dialog.FolderName);
+    }
+
     private void OpenDataFolder_Click(object sender, RoutedEventArgs e)
     {
         try

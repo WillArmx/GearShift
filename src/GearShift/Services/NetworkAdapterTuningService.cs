@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace GearShift.Services;
 
@@ -12,20 +13,15 @@ public static class NetworkAdapterTuningService
         AppDataPaths.SharedDirectory,
         "nic-advanced-backup.json");
 
-    /// <summary>
-    /// Respaldo existente: el de la carpeta compartida vigente o, si ahí no está, el de la
-    /// anterior. Solo se lee; el ajuste se sigue guardando en la carpeta vigente.
-    /// </summary>
-    private static string ExistingBackupPath => AppDataPaths.ResolveSharedFile("nic-advanced-backup.json");
-
     public static bool HasRestoreData
     {
         get
         {
+            PruneRetiredRssEntries();
             try
             {
-                if (!File.Exists(ExistingBackupPath)) return false;
-                using var document = JsonDocument.Parse(File.ReadAllText(ExistingBackupPath));
+                if (!File.Exists(BackupPath)) return false;
+                using var document = JsonDocument.Parse(File.ReadAllText(BackupPath));
                 if (document.RootElement.ValueKind != JsonValueKind.Array
                     || document.RootElement.GetArrayLength() == 0)
                     return false;
@@ -49,6 +45,7 @@ public static class NetworkAdapterTuningService
     /// <summary>Comprueba los valores actuales; la mera existencia del respaldo no confirma que el ajuste siga activo.</summary>
     public static bool? DetectApplied()
     {
+        PruneRetiredRssEntries();
         var script = """
             $ErrorActionPreference = 'Stop'
             $backupPath = '__EXISTING_BACKUP_PATH__'
@@ -81,7 +78,7 @@ public static class NetworkAdapterTuningService
             }
 
             $true | ConvertTo-Json -Compress
-            """.Replace("__EXISTING_BACKUP_PATH__", ExistingBackupPath.Replace("'", "''"));
+            """.Replace("__EXISTING_BACKUP_PATH__", BackupPath.Replace("'", "''"));
 
         var result = ShellRunner.PowerShell(script);
         if (!result.ok || !bool.TryParse(result.stdout.Trim(), out var applied))
@@ -91,13 +88,12 @@ public static class NetworkAdapterTuningService
 
     public static NetworkAdapterTuningResult ApplyLowLatency()
     {
+        PruneRetiredRssEntries();
         var script = """
             $ErrorActionPreference = 'Stop'
             $backupPath = '__BACKUP_PATH__'
-            $existingBackupPath = '__EXISTING_BACKUP_PATH__'
-            if ((Test-Path -LiteralPath $backupPath) -or (Test-Path -LiteralPath $existingBackupPath)) { throw 'Ya existe un respaldo de propiedades de red. Revierte el ajuste antes de volver a aplicarlo.' }
+            if (Test-Path -LiteralPath $backupPath) { throw 'Ya existe un respaldo de propiedades de red. Revierte el ajuste antes de volver a aplicarlo.' }
 
-            $wifiSkippedKeys = @('*PowerSaveMode', '*ULPMode', '*FlowControl')
             $targets = @(
                 @{ Keyword = '*InterruptModeration'; Value = '0' },
                 @{ Keyword = '*EEE'; Value = '0' },
@@ -105,8 +101,9 @@ public static class NetworkAdapterTuningService
                 @{ Keyword = '*PowerSaveMode'; Value = '0' },
                 @{ Keyword = '*ULPMode'; Value = '0' },
                 @{ Keyword = '*GigaLite'; Value = '0' },
-                @{ Keyword = '*GreenEthernet'; Value = '0' },
-                @{ Keyword = '*RSS'; Value = '1' }
+                @{ Keyword = '*GreenEthernet'; Value = '0' }
+                // RSS queda fuera: la página Latencia y Red lo controla por adaptador, con
+                // colas y afinidad propias, y un segundo respaldo pisaría esa configuración.
             )
             $entries = [System.Collections.Generic.List[object]]::new()
             $adapterTags = [System.Collections.Generic.List[string]]::new()
@@ -115,12 +112,14 @@ public static class NetworkAdapterTuningService
             foreach ($adapter in @(Get-NetAdapter -Physical -ErrorAction Stop | Where-Object Status -eq 'Up')) {
                 $isWifi = ($adapter.PhysicalMediaType -match '802\.11|Wireless') -or ($adapter.InterfaceDescription -match 'Wi-Fi|Wireless|WLAN')
                 $adapterTags.Add(($adapter.Name + $(if ($isWifi) { ' (Wi-Fi)' } else { ' (Ethernet)' })))
+                # El Wi-Fi no se toca: desactivar Interrupt Moderation o EEE en una tarjeta
+                # inalámbrica puede bajar el caudal y causar cortes y tirones.
+                if ($isWifi) { $skipped += $targets.Count; continue }
+
                 $properties = @(Get-NetAdapterAdvancedProperty -Name $adapter.Name -AllProperties -ErrorAction Stop)
                 foreach ($target in $targets) {
                     $keyword = $target.Keyword
                     $targetValue = $target.Value
-                    # En Wi-Fi evitamos tocar ahorro de energía / flow control porque suelen causar cortes.
-                    if ($isWifi -and ($wifiSkippedKeys -contains $keyword)) { $skipped++; continue }
 
                     $property = $properties | Where-Object RegistryKeyword -eq $keyword | Select-Object -First 1
                     if ($null -eq $property) { $skipped++; continue }
@@ -138,7 +137,7 @@ public static class NetworkAdapterTuningService
                 }
             }
 
-            if ($entries.Count -eq 0) { throw 'No hay adaptadores activos con propiedades compatibles que acepten el valor desactivado.' }
+            if ($entries.Count -eq 0) { throw 'No hay adaptadores Ethernet activos con propiedades compatibles que acepten el valor desactivado.' }
 
             $directory = Split-Path -Parent $backupPath
             New-Item -ItemType Directory -Path $directory -Force | Out-Null
@@ -191,8 +190,7 @@ public static class NetworkAdapterTuningService
             }
 
             Write-Output ("VO_RESULT|APPLIED|{0}|{1}|{2}" -f $entries.Count, $skipped, ($adapterTags -join ', '))
-            """.Replace("__BACKUP_PATH__", BackupPath.Replace("'", "''"))
-                .Replace("__EXISTING_BACKUP_PATH__", ExistingBackupPath.Replace("'", "''"));
+            """.Replace("__BACKUP_PATH__", BackupPath.Replace("'", "''"));
 
         // Recorre todas las tarjetas y verifica cada propiedad: con varias NIC y WPF
         // lento el ajuste puede pasar del minuto, y un corte a medias dejaría parte
@@ -206,12 +204,47 @@ public static class NetworkAdapterTuningService
         var confirmed = parts.Length >= 4 && parts[0] == "VO_RESULT" && parts[1] == "APPLIED";
         var adaptersNote = parts.Length >= 5 && !string.IsNullOrWhiteSpace(parts[4]) ? $" Adaptadores: {parts[4]}." : "";
         return new(confirmed, confirmed
-            ? $"{parts[2]} propiedades ajustadas (incl. RSS); {parts[3]} omitidas.{adaptersNote} Respaldo guardado."
+            ? $"{parts[2]} propiedades ajustadas; {parts[3]} omitidas.{adaptersNote} Respaldo guardado."
             : "No se confirmó la aplicación de los cambios.");
+    }
+
+    /// <summary>
+    /// Migración: este ajuste ya no controla RSS (lo hace la página Latencia y Red con su propio
+    /// respaldo). Se quitan del respaldo antiguo esas entradas para que una reversión no pise
+    /// la alineación de colas. Si solo contenía RSS, el respaldo se borra.
+    /// </summary>
+    private static void PruneRetiredRssEntries()
+    {
+        try
+        {
+            var path = BackupPath;
+            if (!File.Exists(path)) return;
+            if (JsonNode.Parse(File.ReadAllText(path)) is not JsonArray entries) return;
+
+            var removed = false;
+            for (var i = entries.Count - 1; i >= 0; i--)
+            {
+                if (!string.Equals(entries[i]?["RegistryKeyword"]?.GetValue<string>(), "*RSS",
+                        StringComparison.OrdinalIgnoreCase))
+                    continue;
+                entries.RemoveAt(i);
+                removed = true;
+            }
+
+            if (!removed) return;
+            if (entries.Count == 0)
+            {
+                File.Delete(path);
+                return;
+            }
+            File.WriteAllText(path, entries.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+        }
+        catch { }
     }
 
     public static NetworkAdapterTuningResult Restore()
     {
+        PruneRetiredRssEntries();
         var script = """
             $ErrorActionPreference = 'Stop'
             $backupPath = '__EXISTING_BACKUP_PATH__'
@@ -243,7 +276,7 @@ public static class NetworkAdapterTuningService
 
             Remove-Item -LiteralPath $backupPath -Force -ErrorAction Stop
             Write-Output ("VO_RESULT|RESTORED|{0}" -f $entries.Count)
-            """.Replace("__EXISTING_BACKUP_PATH__", ExistingBackupPath.Replace("'", "''"));
+            """.Replace("__EXISTING_BACKUP_PATH__", BackupPath.Replace("'", "''"));
 
         // Mismo margen que en la aplicación: restaurar todas las tarjetas también
         // puede tardar más de un minuto.

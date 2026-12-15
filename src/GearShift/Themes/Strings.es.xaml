@@ -33,6 +33,9 @@
     <sys:String x:Key="Str_Settings_DataBackups">Datos y respaldos</sys:String>
     <sys:String x:Key="Str_Settings_DataDesc">La configuración se guarda de forma atómica en %AppData%\GearShift. Los respaldos están en %ProgramData%\GearShift.</sys:String>
     <sys:String x:Key="Str_Settings_OpenDataFolder">Abrir carpeta de datos</sys:String>
+    <sys:String x:Key="Str_Settings_ImportBackups">Importar respaldos…</sys:String>
+    <sys:String x:Key="Str_Settings_ImportBackupsHint">Copia los respaldos que falten desde otra carpeta, por ejemplo la de la versión portátil. No sobrescribe los que ya existen.</sys:String>
+    <sys:String x:Key="Str_Settings_ImportBackupsTitle">Elegir carpeta con respaldos</sys:String>
     <sys:String x:Key="Str_Settings_SaveConfig">Guardar configuración</sys:String>
     <sys:String x:Key="Str_Settings_About">Acerca de GearShift</sys:String>
     <sys:String x:Key="Str_Settings_AboutDesc">Detector de estado real, tweaks reversibles, centro de control, limpieza de RAM y limpiador programado. Windows 11 con soporte principal; Windows 10, secundario.</sys:String>

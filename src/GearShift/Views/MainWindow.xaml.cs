@@ -283,34 +283,11 @@ public partial class MainWindow : Window
 
     private UserControl? CurrentPage => PageHost.Content as UserControl;
 
+    // Todas las páginas implementan IPageActions: cada una decide qué recargar en F5.
     private async System.Threading.Tasks.Task RefreshCurrentPageAsync()
     {
         if (_vm.IsBusy) return;
-        if (CurrentPage is IPageActions page)
-        {
-            await page.RefreshAsync();
-            return;
-        }
-
-        switch (_currentIndex)
-        {
-            case 0:
-                _vm.RefreshMemory();
-                break;
-            case 2:
-                await _vm.RefreshProcessesAsync();
-                break;
-            case 3:
-                await _vm.RefreshLatencyAndInterruptsAsync();
-                break;
-            case 4:
-                _vm.RefreshMemory();
-                await _vm.RefreshTopMemoryAsync();
-                break;
-            case 5:
-                await _vm.RefreshGpuAsync();
-                break;
-        }
+        if (CurrentPage is IPageActions page) await page.RefreshAsync();
     }
 
     private void HelpHint_Click(object sender, MouseButtonEventArgs e) => ShowShortcuts();
@@ -348,7 +325,6 @@ public partial class MainWindow : Window
         // La telemetría GPU ya se lee una vez durante la inicialización. El sondeo periódico
         // solo continúa si la página GPU está visible o la curva del ventilador está activa.
         await _vm.RefreshTopMemoryAsync();
-        if (_currentIndex == 3) await _vm.RefreshProcessesAsync();
     }
 
     /// <summary>
@@ -380,7 +356,9 @@ public partial class MainWindow : Window
             _vm.RefreshTurboStatus();
             _vm.RefreshResidentStatusFromEngine();
             _vm.RefreshMemory();
-            _vm.RefreshV2TelemetryTick();
+            // La telemetría DPC/Standby solo se muestra en Inicio, Latencia y Memoria. No se
+            // muestrea en las demás páginas: son llamadas nativas que no aportan nada allí.
+            if (_currentIndex is 0 or 3 or 4) _vm.RefreshV2TelemetryTick();
             // Solo se sondea NVAPI si la página GPU está visible o si el motor no puede
             // mantener la curva del ventilador (modo de respaldo).
             if (_currentIndex == 5 || (_vm.GpuFanCurveEnabled && !_vm.EngineRunning))
@@ -392,7 +370,7 @@ public partial class MainWindow : Window
                 else
                     _vm.AppendLog("[GPU] El controlador no respondió en el ciclo de telemetría.", LogLevel.Warning);
             }
-            if (_tickCount % 5 == 0) await _vm.RefreshTopMemoryAsync();
+            if (_tickCount % 5 == 0 && _currentIndex is 0 or 4) await _vm.RefreshTopMemoryAsync();
             if (_currentIndex == 2) await _vm.RefreshProcessesAsync();
         }
         catch (Exception ex)

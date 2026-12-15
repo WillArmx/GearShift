@@ -226,10 +226,11 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
     public MainViewModel()
     {
         var version = Assembly.GetEntryAssembly()?.GetName().Version;
-        AppVersion = version is null ? "0.4.0" : $"{version.Major}.{version.Minor}.{version.Build}";
+        AppVersion = version is null ? "2.1.0" : $"{version.Major}.{version.Minor}.{version.Build}";
         VersionLine = $"v{AppVersion}  ·  Windows 10 / 11";
 
         LocalizationService.Apply(Settings.Language);
+        ThemeService.ThemeChanged += OnThemeChanged;
         System = _systemInfo.GetSnapshot();
         NetworkAdapters = NetworkInfoService.GetAdapters();
         _engineLauncher = new EngineLauncher();
@@ -283,7 +284,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
             if (!string.IsNullOrWhiteSpace(item)) CustomTurboExecutables.Add(item.Trim());
         }
         foreach (var tweak in _catalogTweaks) tweak.IsSupported = IsTargetSupported(tweak, System);
-        foreach (var t in _catalogTweaks.Where(t => !t.IsAction))
+        foreach (var t in _catalogTweaks)
         {
             t.PropertyChanged += Tweak_PropertyChanged;
             AllTweaks.Add(t);
@@ -327,6 +328,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
         foreach (var profile in Settings.GpuProfiles) GpuProfiles.Add(profile);
         SelectedGpuProfile = GpuProfiles.FirstOrDefault();
         _gpuFanCurveEnabled = Settings.GpuFanCurveEnabled;
+        _gpuFanMinimumFloor = Settings.GpuFanMinimumFloor;
         _gpuVfEnabled = Settings.GpuVfEnabled;
         if (_gpuVfEnabled)
         {
@@ -344,6 +346,9 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
             _gpuFanCurveEnabled = false;
             Settings.GpuFanCurveEnabled = false;
             Settings.GpuFanManualActive = false;
+            // El motor lee settings.json: se persiste el bloqueo para que deje de intentar
+            // controlar el ventilador de un portátil en el siguiente ciclo.
+            _settingsService.ScheduleSave();
         }
 
         _ = InitializeGpuAsync();
@@ -394,7 +399,17 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
         if (IsBusy) return;
         BusyProgress = 0;
         IsBusy = true;
-        try { await Task.Run(() => work(this)); }
+        try
+        {
+            await Task.Run(() => work(this));
+        }
+        catch (Exception ex)
+        {
+            // Una tarea de fondo no debe tumbar la interfaz ni dejar el indicador de ocupado
+            // bloqueado. El detalle queda en el registro para poder diagnosticarlo.
+            AppendLog("[TAREA] Error inesperado: " + ex.Message, LogLevel.Error);
+            StatusText = "La tarea no se pudo completar: " + ex.Message;
+        }
         finally
         {
             BusyProgress = 0;
@@ -533,7 +548,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
             lines.Add(engineStopped ? "Motor: detenido." : "Motor: no se pudo detener.");
             if (!engineStopped) complete = false;
 
-            RefreshStates();
+            await Task.Run(RefreshStates);
             lines.Add(complete ? "Deshacer completo." : "Deshacer incompleto: revisa el registro.");
             StatusText = complete
                 ? "Deshacer completo: ajustes, inicio y GPU restaurados, motor detenido."
@@ -557,14 +572,21 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
         if (d is null || d.CheckAccess()) action();
         // Sin bloquear: un Invoke desde un hilo de trabajo se queda esperando a la UI (y a sus
         // diálogos modales), que es el camino habitual a un cuelgue.
-        else d.BeginInvoke(action);
+        else
+        {
+            try { d.BeginInvoke(action); }
+            catch { } // la ventana ya se está cerrando
+        }
     }
 
     public void Dispose()
     {
+        ThemeService.ThemeChanged -= OnThemeChanged;
         try { StopResidentServicesLoop(); } catch { }
         try { _revLimiterService.Dispose(); } catch { }
         try { _latencyService.Dispose(); } catch { }
+        // Al cerrar, volcamos el guardado que estuviera esperando los 200 ms del debounce.
+        try { _settingsService.FlushPendingSave(); } catch { }
 
         // El motor es un proceso independiente: cerrar la UI no debe detenerlo.
         // Si sigue activo, es él quien mantiene la curva del ventilador y no se restaura
@@ -573,15 +595,16 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
         _gpuControl.KeepFanOnDispose = _engineLauncher.IsRunning;
 
         // Si el motor mantiene la curva, Dispose no debe restaurar el automático. Si no la
-        // mantiene y el ventilador quedó manual, se restaura en segundo plano: nunca se bloquea
-        // el cierre de la ventana esperando al controlador.
+        // mantiene y el ventilador quedó manual, se intenta restaurar con un plazo corto:
+        // cerrar la app no debe dejar el ventilador bloqueado en un nivel fijo.
         if (!_gpuControl.IsFanManual || !_gpuControl.FanControlTouched)
         {
             _gpuControl.Dispose();
             return;
         }
 
-        _ = Task.Run(_gpuControl.Dispose);
+        var restore = Task.Run(_gpuControl.Dispose);
+        try { restore.Wait(TimeSpan.FromSeconds(2)); } catch { }
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -592,6 +615,10 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
         var args = new PropertyChangedEventArgs(name);
         var d = Application.Current?.Dispatcher;
         if (d is null || d.CheckAccess()) handler(this, args);
-        else d.BeginInvoke(new Action(() => handler(this, args)));
+        else
+        {
+            try { d.BeginInvoke(new Action(() => handler(this, args))); }
+            catch { }
+        }
     }
 }

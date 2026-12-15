@@ -79,6 +79,21 @@ public sealed class SettingsService
     /// <summary>Guardado asíncrono serializado. Informa de errores al llamador.</summary>
     public Task SaveAsync() => Task.Run(SaveCore);
 
+    /// <summary>
+    /// Cancela el guardado agrupado pendiente y escribe la configuración actual. Se usa al
+    /// cerrar la ventana para que el último cambio no se pierda al terminar el proceso.
+    /// </summary>
+    public bool FlushPendingSave()
+    {
+        lock (_debounceLock)
+        {
+            _debounce?.Cancel();
+            _debounce?.Dispose();
+            _debounce = null;
+        }
+        return TrySave(out _);
+    }
+
     /// <summary>Compatibilidad con el motor y llamadas legacy. Nunca lanza.</summary>
     public void Save() => TrySave(out _);
 
@@ -106,6 +121,9 @@ public sealed class SettingsService
         _writeGate.Wait();
         try
         {
+            // Leemos la marca de limpieza antes del lock para no bloquear a la UI.
+            var diskLastClean = ReadLastCleanFromDisk();
+
             // El mutex de archivo cubre también la lectura previa: así el motor no puede
             // escribir entre medias y verse pisado por esta instantánea.
             using var fileLock = AcquireFileLock();
@@ -114,7 +132,9 @@ public sealed class SettingsService
             string json;
             lock (_lock)
             {
-                MergeLastCleanFromDisk();
+                if (diskLastClean.HasValue
+                    && (!_current.LastCleanUtc.HasValue || diskLastClean.Value > _current.LastCleanUtc.Value))
+                    _current.LastCleanUtc = diskLastClean;
                 json = JsonSerializer.Serialize(_current, JsonOptions);
             }
             WriteCore(json);
@@ -122,22 +142,16 @@ public sealed class SettingsService
         finally { _writeGate.Release(); }
     }
 
-    /// <summary>
-    /// Conserva la marca de última limpieza que escribe el motor. La interfaz no la
-    /// gestiona, así que al guardar no debe pisarla con su copia en memoria.
-    /// </summary>
-    private void MergeLastCleanFromDisk()
+    /// <summary>Lee solo la marca de última limpieza sin tocar el resto de la configuración.</summary>
+    private DateTime? ReadLastCleanFromDisk()
     {
         try
         {
-            if (!File.Exists(_path)) return;
+            if (!File.Exists(_path)) return null;
             var onDisk = DeserializeShared(_path);
-            if (onDisk is null) return;
-            if (!onDisk.LastCleanUtc.HasValue) return;
-            if (!_current.LastCleanUtc.HasValue || onDisk.LastCleanUtc.Value > _current.LastCleanUtc.Value)
-                _current.LastCleanUtc = onDisk.LastCleanUtc;
+            return onDisk?.LastCleanUtc;
         }
-        catch { }
+        catch { return null; }
     }
 
     /// <summary>
@@ -221,38 +235,57 @@ public sealed class SettingsService
     /// <summary>Recarga los ajustes guardados por la UI sin tocar el archivo.</summary>
     public void Reload()
     {
+        DateTime writeUtc;
+        try
+        {
+            if (!File.Exists(_path)) return;
+            writeUtc = File.GetLastWriteTimeUtc(_path);
+        }
+        catch { return; }
+
+        lock (_lock)
+        {
+            if (writeUtc == _lastReloadWriteUtc) return;
+        }
+
+        // Fuera del lock: la UI no debería esperar a que el disco o el antivirus terminen.
+        AppSettings? data;
+        try { data = DeserializeShared(_path); }
+        catch { return; }
+        if (data is null) return;
+        Normalize(data);
+
         lock (_lock)
         {
             try
             {
-                if (!File.Exists(_path)) return;
-                var writeUtc = File.GetLastWriteTimeUtc(_path);
-                if (writeUtc == _lastReloadWriteUtc) return;
-                var data = DeserializeShared(_path);
-                if (data is null) return;
-                Normalize(data);
-                _current = data;
-                _lastReloadWriteUtc = writeUtc;
+                // Si la UI guardó mientras se leía, se descarta esta instantánea y se
+                // reintenta en el siguiente ciclo con la versión más reciente.
+                if (File.GetLastWriteTimeUtc(_path) != writeUtc) return;
             }
-            catch { }
+            catch { return; }
+            _current = data;
+            _lastReloadWriteUtc = writeUtc;
         }
     }
 
     /// <summary>Actualiza solo la marca de última limpieza escrita por el motor.</summary>
     public bool RefreshLastClean()
     {
+        AppSettings? data;
+        try
+        {
+            if (!File.Exists(_path)) return false;
+            data = DeserializeShared(_path);
+        }
+        catch { return false; }
+        if (data is null) return false;
+
         lock (_lock)
         {
-            try
-            {
-                if (!File.Exists(_path)) return false;
-                var data = DeserializeShared(_path);
-                if (data is null) return false;
-                var changed = _current.LastCleanUtc != data.LastCleanUtc;
-                _current.LastCleanUtc = data.LastCleanUtc;
-                return changed;
-            }
-            catch { return false; }
+            var changed = _current.LastCleanUtc != data.LastCleanUtc;
+            _current.LastCleanUtc = data.LastCleanUtc;
+            return changed;
         }
     }
 
@@ -341,17 +374,42 @@ public sealed class SettingsService
             settings.LegacyExtra = null;
         }
 
-        settings.RamMinAvailableMb = Math.Clamp(settings.RamMinAvailableMb, 128, 262144);
-        settings.RamMaxUsedPercent = Math.Clamp(settings.RamMaxUsedPercent, 50, 99);
-        settings.RamIntervalSeconds = Math.Clamp(settings.RamIntervalSeconds, 30, 86400);
+        settings.RamMinAvailableMb = Math.Clamp(settings.RamMinAvailableMb, 512, 262144);
+        settings.CustomTurboExecutables = (settings.CustomTurboExecutables ?? new List<string>())
+            .Where(name => !string.IsNullOrWhiteSpace(name))
+            .Select(name => name.Trim())
+            .ToList();
+        settings.ProcessRules = (settings.ProcessRules ?? new List<GearShift.Models.ProcessRule>())
+            .Where(rule => rule is not null).ToList();
+        settings.GpuProfiles = (settings.GpuProfiles ?? new List<GearShift.Models.GpuProfile>())
+            .Where(profile => profile is not null).ToList();
+        foreach (var profile in settings.GpuProfiles)
+        {
+            profile.Name ??= "";
+            profile.FanPoints = (profile.FanPoints ?? new List<GpuFanPoint>())
+                .Where(point => point is not null).ToList();
+            foreach (var point in profile.FanPoints)
+            {
+                point.TemperatureC = Math.Clamp(point.TemperatureC, 30, 100);
+                point.FanPercent = Math.Clamp(point.FanPercent, 0, 100);
+            }
+            profile.CoreOffsetMhz = Math.Clamp(profile.CoreOffsetMhz, -300, 300);
+            profile.MemoryOffsetMhz = Math.Clamp(profile.MemoryOffsetMhz, -1000, 1500);
+            profile.VoltageOffsetMv = Math.Clamp(profile.VoltageOffsetMv, -200, 100);
+        }
+        // Por debajo del 70 % no hay presión real. Limpiar cada poco solo genera tirones.
+        settings.RamMaxUsedPercent = Math.Clamp(settings.RamMaxUsedPercent, 70, 99);
+        settings.RamIntervalSeconds = Math.Clamp(settings.RamIntervalSeconds, 120, 86400);
         settings.StandbyPollSeconds = Math.Clamp(settings.StandbyPollSeconds, 2, 60);
         settings.StandbyThresholdMb = Math.Clamp(settings.StandbyThresholdMb, 256, 32768);
         settings.FreeRamThresholdMb = Math.Clamp(settings.FreeRamThresholdMb, 512, 32768);
         settings.CleanerIntervalHours = Math.Clamp(settings.CleanerIntervalHours, 1, 720);
+        settings.GpuSelectedIndex = Math.Clamp(settings.GpuSelectedIndex, 0, 15);
         settings.GpuCoreOffsetMhz = Math.Clamp(settings.GpuCoreOffsetMhz, -300, 300);
         settings.GpuMemoryOffsetMhz = Math.Clamp(settings.GpuMemoryOffsetMhz, -1000, 1500);
         settings.GpuVoltageOffsetMv = Math.Clamp(settings.GpuVoltageOffsetMv, -200, 100);
-        settings.GpuFanPoints ??= new List<GpuFanPoint>();
+        settings.GpuFanPoints = (settings.GpuFanPoints ?? new List<GpuFanPoint>())
+            .Where(point => point is not null).ToList();
         foreach (var point in settings.GpuFanPoints)
         {
             point.TemperatureC = Math.Clamp(point.TemperatureC, 30, 100);

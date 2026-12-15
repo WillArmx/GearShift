@@ -33,15 +33,10 @@ public static class StandbyListService
         AppDataPaths.SharedDirectory, "standby-state.txt");
 
     private const int SystemMemoryListInformation = 0x50;
-    private const int MemoryPurgeStandbyList = 4;
 
     [DllImport("ntdll.dll")]
     private static extern int NtQuerySystemInformation(
         int infoClass, IntPtr info, int length, out int returnLength);
-
-    [DllImport("ntdll.dll")]
-    private static extern int NtSetSystemInformation(
-        int infoClass, IntPtr info, int length);
 
     [DllImport("ntdll.dll")]
     private static extern int NtQueryTimerResolution(
@@ -70,6 +65,8 @@ public static class StandbyListService
 
     public static MemoryListSnapshot GetMemoryListSnapshot()
     {
+        // La habilitación de privilegios es idempotente y se cachea: esta lectura se hace
+        // cada pocos segundos y abrir el token en cada llamada no aporta nada.
         MemoryService.EnsureProfilePrivilege();
         var size = Marshal.SizeOf<SYSTEM_MEMORY_LIST_INFORMATION>();
         var buffer = Marshal.AllocHGlobal(size);
@@ -106,33 +103,6 @@ public static class StandbyListService
         }
     }
 
-    public static bool PurgeStandbyOnly(out long freedStandbyMb)
-    {
-        var before = GetMemoryListSnapshot();
-        freedStandbyMb = 0;
-        MemoryService.EnsureProfilePrivilege();
-
-        var cmd = Marshal.AllocHGlobal(sizeof(int));
-        try
-        {
-            Marshal.WriteInt32(cmd, MemoryPurgeStandbyList);
-            var status = NtSetSystemInformation(SystemMemoryListInformation, cmd, sizeof(int));
-            if (status != 0) return false;
-        }
-        catch
-        {
-            return false;
-        }
-        finally
-        {
-            Marshal.FreeHGlobal(cmd);
-        }
-
-        var after = GetMemoryListSnapshot();
-        freedStandbyMb = Math.Max(0, before.StandbyMb - after.StandbyMb);
-        return true;
-    }
-
     public static (bool Supported, double CurrentMs, double MinMs, double MaxMs) QuerySystemTimerResolution()
     {
         try
@@ -158,6 +128,7 @@ public static class StandbyListService
     /// </summary>
     public static TimerMeasureResult MeasureSleepPrecision(int samples = 30)
     {
+        samples = Math.Clamp(samples, 1, 1000);
         var deltas = new double[samples];
         var sw = new Stopwatch();
         double sum = 0;

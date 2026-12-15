@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using GearShift.Services;
@@ -5,7 +6,7 @@ using GearShift.ViewModels;
 
 namespace GearShift.Views;
 
-public partial class OptimizationsView : UserControl
+public partial class OptimizationsView : UserControl, IPageActions
 {
     public OptimizationsView()
     {
@@ -17,12 +18,27 @@ public partial class OptimizationsView : UserControl
         };
     }
 
+    // Los atajos de la página se delegan a la subpestaña visible.
+    private IPageActions ActivePage
+    {
+        get
+        {
+            if (TabDebloat.IsChecked == true) return DebloatHost;
+            if (TabRevert.IsChecked == true) return RevertHost;
+            return TweaksHost;
+        }
+    }
+
+    public void FocusSearch() => ActivePage.FocusSearch();
+    public bool ClearFilters() => ActivePage.ClearFilters();
+    public Task RefreshAsync() => ActivePage.RefreshAsync();
+
     private void SubTab_Changed(object sender, RoutedEventArgs e)
     {
-        if (PanelTweaks is null || PanelDebloat is null || PanelRevert is null) return;
+        if (PanelTweaks is null || PanelDebloat is null || RevertHost is null) return;
         PanelTweaks.Visibility = TabTweaks.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PanelDebloat.Visibility = TabDebloat.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        PanelRevert.Visibility = TabRevert.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        RevertHost.Visibility = TabRevert.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
     }
 
     public void OpenSubTab(int subIndex)

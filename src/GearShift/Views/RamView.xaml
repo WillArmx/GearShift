@@ -22,7 +22,6 @@
                         <TextBlock Text="{Binding MemoryUsedPercent, StringFormat={}{0:0.#}% en uso}" Style="{StaticResource MutedText}" FontSize="12" Margin="0,5,0,0"/>
                         <WrapPanel Margin="0,15,0,0">
                             <Button Content="Limpiar memoria ahora" Style="{StaticResource PrimaryButton}" Click="CleanNow_Click" Margin="0,0,7,7"/>
-                            <Button Content="Purgar solo Standby" Click="PurgeStandby_Click" Style="{StaticResource ToolbarButton}" Margin="0,0,0,7" ToolTip="Vacía la lista Standby y la caché de archivos sin tocar los working sets de las apps."/>
                         </WrapPanel>
                     </StackPanel>
                 </Border>
@@ -43,7 +42,7 @@
                     <StackPanel>
                         <TextBlock Text="Resultado de la última limpieza" Style="{StaticResource SectionTitle}"/>
                         <TextBlock Text="{Binding RamCleanResultText}" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,0"/>
-                        <TextBlock Style="{StaticResource MutedText}" FontSize="12.5" TextWrapping="Wrap" Margin="0,7,0,0" Text="La limpieza completa protege los juegos detectados y sus procesos descendientes, nunca toca la ventana en uso y solo vacía apps de 96 MB o más. Sin juegos abiertos también vacía la caché de archivos y purga Standby; con un juego abierto Standby se conserva."/>
+                        <TextBlock Style="{StaticResource MutedText}" FontSize="12.5" TextWrapping="Wrap" Margin="0,7,0,0" Text="La limpieza completa protege los juegos detectados y sus procesos descendientes, nunca toca la ventana en uso ni procesos del shell/audio, y solo vacía apps de 128 MB o más sin ventana visible. Con un juego abierto se omite por completo para evitar tirones; sin juego también purga Standby, pero deja intacta la caché de archivos del sistema."/>
                     </StackPanel>
                 </Border>
 
@@ -69,12 +68,14 @@
                         <TextBox Text="{Binding RamMaxUsedPercent, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"/>
                         <TextBlock Text="Intervalo mínimo (segundos)" Style="{StaticResource FieldLabel}"/>
                         <TextBox Text="{Binding RamIntervalSeconds, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"/>
+                        <TextBlock Style="{StaticResource MutedText}" FontSize="11.5" TextWrapping="Wrap" Margin="0,6,0,0"
+                                   Text="Para evitar tirones, la limpieza automática no actúa con más de 4 GB libres ni por debajo del 70 % de uso; el intervalo mínimo es de 120 s y durante un juego se omite."/>
                         <Button Content="Guardar configuración" Click="Save_Click" Style="{StaticResource PrimaryButton}" Margin="0,16,0,0"/>
                         <TextBlock Text="{Binding StatusText}" Style="{StaticResource MutedText}" FontSize="12" TextWrapping="Wrap" Margin="0,9,0,0"/>
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource Card}" Margin="0,10,0,0">
-                    <StackPanel><TextBlock Text="Cómo se comporta" Style="{StaticResource SectionTitle}"/><TextBlock Style="{StaticResource MutedText}" FontSize="12.5" TextWrapping="Wrap" Margin="0,7,0,0" Text="La limpieza automática espera a que la CPU total baje del 82% y solo actúa si se supera el umbral de uso o baja la memoria disponible mínima."/><Border Height="1" Background="{DynamicResource HairlineBrush}" Margin="0,12,0,10"/><TextBlock Style="{StaticResource MutedText}" FontSize="12.5" TextWrapping="Wrap" Text="Purgar solo Standby es una alternativa conservadora: libera memoria en caché sin vaciar las apps abiertas."/></StackPanel>
+                    <StackPanel><TextBlock Text="Cómo se comporta" Style="{StaticResource SectionTitle}"/><TextBlock Style="{StaticResource MutedText}" FontSize="12.5" TextWrapping="Wrap" Margin="0,7,0,0" Text="La limpieza automática espera a que la CPU total baje del 82% y solo actúa si se supera el umbral de uso o baja la memoria disponible mínima."/><Border Height="1" Background="{DynamicResource HairlineBrush}" Margin="0,12,0,10"/><TextBlock Style="{StaticResource MutedText}" FontSize="12.5" TextWrapping="Wrap" Text="La purga de Standby del vigilante (parte inferior) es una alternativa conservadora: libera memoria en caché sin vaciar las apps abiertas y se omite si hay un juego en ejecución."/></StackPanel>
                 </Border>
             </StackPanel>
         </ScrollViewer>

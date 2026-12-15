@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using Microsoft.Win32;
 
 namespace GearShift.Services;
@@ -148,13 +147,12 @@ public sealed class BackupService
                 _powerPlans.Remove(tweakId);
             if (_powerPlans.ContainsKey(tweakId)) return true;
 
-            var result = ShellRunner.Run("powercfg", "/getactivescheme");
-            if (!result.ok) return false;
+            // Misma lectura del plan activo que PowerSettingsService: una sola implementación
+            // soporta cualquier idioma de Windows.
+            var scheme = PowerSettingsService.GetActiveSchemeGuid();
+            if (scheme is null) return false;
 
-            var match = Regex.Match(result.stdout, @"[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}");
-            if (!match.Success) return false;
-
-            _powerPlans[tweakId] = match.Value;
+            _powerPlans[tweakId] = scheme;
             if (RequestSave()) return true;
             _powerPlans.Remove(tweakId);
             return false;
@@ -257,6 +255,18 @@ public sealed class BackupService
     }
 
     private void Load() => LoadState(_statePath, overwrite: true);
+
+    /// <summary>Vuelve a leer state.json; se usa tras importar respaldos desde otra carpeta.</summary>
+    public void Reload()
+    {
+        lock (_lock)
+        {
+            _registry.Clear();
+            _tweakState.Clear();
+            _powerPlans.Clear();
+            LoadState(_statePath, overwrite: true);
+        }
+    }
 
     private void LoadState(string path, bool overwrite)
     {

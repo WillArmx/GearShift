@@ -354,6 +354,8 @@
                                                      ShowArea="True" ExtendEndsToEdges="True"/>
                                 <TextBlock Text="Arrastra para ajustar  ·  Doble clic añade  ·  Clic derecho elimina"
                                            Style="{StaticResource MutedText}" FontSize="11.5" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                                <TextBlock Text="Puntos: tu curva  ·  Línea: curva aplicada"
+                                           Style="{StaticResource MutedText}" FontSize="11.5" HorizontalAlignment="Center" Margin="0,2,0,0"/>
                             </StackPanel>
 
                             <StackPanel Grid.Column="1" Margin="18,0,0,0">
@@ -367,8 +369,17 @@
                                             Style="{StaticResource GpuChipButton}" Padding="9,5"
                                             ToolTip="Añade un punto de control a la curva del ventilador"/>
                                 </Grid>
-                                <TextBlock Text="Introduce valores exactos o edita el punto seleccionado."
-                                           Style="{StaticResource MutedText}" FontSize="12" Margin="0,4,0,9"/>
+                                <TextBlock Text="Introduce valores exactos o edita el punto seleccionado. La curva no baja el ventilador cuando sube la temperatura: los puntos que bajen se corrigen al aplicar."
+                                           Style="{StaticResource MutedText}" FontSize="12" Margin="0,4,0,7"/>
+                                <CheckBox Content="Mínimo del 30 % desde 55 °C"
+                                          IsChecked="{Binding GpuFanMinimumFloor, Mode=TwoWay}"
+                                          FontSize="12.5" VerticalContentAlignment="Center"
+                                          Margin="0,0,0,3"
+                                          AutomationProperties.Name="Mínimo del 30 % desde 55 °C en la curva del ventilador"
+                                          ToolTip="Evita el throttling térmico. Puedes desactivarlo para usar solo tu curva."/>
+                                <TextBlock Text="{Binding GpuFanFloorText}"
+                                           Style="{StaticResource MutedText}" FontSize="11.5"
+                                           TextWrapping="Wrap" Margin="0,0,0,9"/>
                                 <Border Style="{StaticResource GpuTableHeader}">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
@@ -741,9 +752,9 @@
                     <StackPanel>
                         <TextBlock Text="Seguridad del ventilador" Style="{StaticResource SectionTitle}"/>
                         <TextBlock Style="{StaticResource MutedText}" FontSize="13" TextWrapping="Wrap" Margin="0,7,0,0"
-                                   Text="NVAPI no dispone de curvas nativas: GearShift evalua la temperatura cada 3 segundos y fija el nivel del ventilador."/>
+                                   Text="NVAPI no dispone de curvas nativas: GearShift evalúa la temperatura cada 3 segundos y fija el nivel del ventilador."/>
                         <TextBlock Style="{StaticResource MutedText}" FontSize="13" TextWrapping="Wrap" Margin="0,9,0,0"
-                                   Text="A 83 °C o más se fuerza el 100%. A 90 °C se detiene la curva y se devuelve el control automático al controlador para proteger la GPU."/>
+                                   Text="Con el mínimo activo, la curva pide al menos un 30 % desde 55 °C; se puede desactivar y la gráfica muestra el resultado. A 83 °C o más se fuerza el 100 %. A 90 °C se detiene la curva y se devuelve el control automático al controlador para proteger la GPU."/>
                         <TextBlock Style="{StaticResource MutedText}" FontSize="13" TextWrapping="Wrap" Margin="0,9,0,0"
                                    Text="Con el programa cerrado, el motor en segundo plano sigue evaluando la curva del ventilador y reaplica relojes, voltaje y curva V/F al iniciar Windows. Si el motor no puede escribir (por ejemplo, sin administrador), la GPU conserva el último estado confirmado."/>
                     </StackPanel>
@@ -768,10 +779,9 @@
 
                         <StackPanel IsEnabled="{Binding NvDrsSettings.Available}">
                         <CheckBox Content="Forzar Resizable BAR (ReBAR) en perfil global"
-                                  IsChecked="{Binding NvDrsSettings.RebarEnabled, Mode=TwoWay}" Margin="0,0,0,10"/>
-
-                        <CheckBox Content="Usar preset DLSS más reciente (Override)"
-                                  IsChecked="{Binding NvDrsSettings.DlssLatestPreset, Mode=TwoWay}" Margin="0,0,0,12"/>
+                                  IsChecked="{Binding NvDrsSettings.RebarEnabled, Mode=TwoWay}" Margin="0,0,0,4"/>
+                        <TextBlock Text="ReBAR puede no cambiar nada o dar menos FPS en juegos antiguos. Si empeora, revierte."
+                                   Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,0,0,12" TextWrapping="Wrap"/>
 
                         <Grid Margin="0,0,0,10">
                             <Grid.ColumnDefinitions>
@@ -785,6 +795,8 @@
                                 <ComboBoxItem Content="Ultra (mínima cola de frames)"/>
                             </ComboBox>
                         </Grid>
+                        <TextBlock Text="Ultra deja una cola de un frame: puede bajar los FPS si el juego está limitado por CPU. «Activado» es la opción segura."
+                                   Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,-4,0,10" TextWrapping="Wrap"/>
 
                         <Grid Margin="0,0,0,10">
                             <Grid.ColumnDefinitions>
@@ -794,6 +806,8 @@
                             <TextBlock Text="Frame Rate Limiter V3 (FPS, 0=libre):" VerticalAlignment="Center" FontSize="12.5"/>
                             <TextBox Grid.Column="1" Text="{Binding NvDrsSettings.FrameRateLimitFps, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                         </Grid>
+                        <TextBlock Text="0 deja los FPS libres. Si pones un límite, usa la frecuencia de tu monitor (por ejemplo 144). Un límite bajo reduce los FPS a propósito."
+                                   Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,-4,0,10" TextWrapping="Wrap"/>
 
                         <Grid Margin="0,0,0,10">
                             <Grid.ColumnDefinitions>
@@ -815,10 +829,12 @@
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="Administración de energía:" VerticalAlignment="Center" FontSize="12.5"/>
                             <ComboBox Grid.Column="1" SelectedIndex="{Binding NvDrsSettings.PowerMode, Mode=TwoWay}">
-                                <ComboBoxItem Content="Normal (recomendado en escritorio)"/>
-                                <ComboBoxItem Content="Preferir rendimiento máximo"/>
+                                <ComboBoxItem Content="Normal (recomendado)"/>
+                                <ComboBoxItem Content="Preferir rendimiento máximo (más calor)"/>
                             </ComboBox>
                         </Grid>
+                        <TextBlock Text="«Preferir rendimiento máximo» sube relojes, calor y consumo. En portátiles puede provocar throttling térmico y bajar los FPS; úsalo solo si las temperaturas son buenas."
+                                   Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,-4,0,12" TextWrapping="Wrap"/>
 
                         <TextBlock Text="Moderado · Modifica el perfil global del controlador NVIDIA (se guarda respaldo antes de aplicar). «Restaurar a fábrica» reinicia también perfiles por juego."
                                    Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,0,0,12" TextWrapping="Wrap"/>

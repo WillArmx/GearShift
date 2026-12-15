@@ -93,7 +93,6 @@ public partial class GpuView : UserControl, IPageActions
             FanGraph.PointsChanged += FanGraph_PointsChanged;
             FanGraph.SelectedPointChanged += FanGraph_SelectedPointChanged;
             VfGraph.PointsChanged += VfGraph_PointsChanged;
-            VfGraph.SelectedPointChanged += VfGraph_SelectedPointChanged;
             _hooksAttached = true;
         }
         if (!_vmHooked && Vm is { } vm)
@@ -115,7 +114,8 @@ public partial class GpuView : UserControl, IPageActions
         {
             RecordTelemetry();
         }
-        else if (e.PropertyName == nameof(MainViewModel.GpuFanCurveEnabled))
+        else if (e.PropertyName == nameof(MainViewModel.GpuFanCurveEnabled)
+            || e.PropertyName == nameof(MainViewModel.GpuFanMinimumFloor))
         {
             SyncFanGraph();
         }
@@ -182,10 +182,25 @@ public partial class GpuView : UserControl, IPageActions
             FanGraph.IsAutomatic = !manualMode;
             if (!manualMode) _selectedFanIndex = -1;
             FanGraph.SetPoints(manualMode ? _manualFanPoints : Enumerable.Empty<CurveGraph.GraphPoint>());
+
+            // La línea se dibuja con la curva aplicada: muestra el mínimo del 30 % y la
+            // corrección de puntos descendentes, para que nada cambie sin verse.
+            FanGraph.SetPreviewCurve(manualMode
+                ? FanCurvePolicy.Applied(
+                        Vm.GpuFanPoints.Select(p => new GpuFanPoint(p.TemperatureC, p.FanPercent)).ToList(),
+                        Vm.GpuFanMinimumFloor,
+                        FanMinPercent())
+                    .Select(p => new CurveGraph.GraphPoint(p.TemperatureC, p.FanPercent))
+                    .ToList()
+                : null);
             HookFanPointNotifications();
         }
         finally { _syncingGraph = false; }
     }
+
+    /// <summary>Giro mínimo que impone el controlador en esta GPU (0 si puede parar en reposo).</summary>
+    private int FanMinPercent()
+        => Vm is null ? 0 : Vm.GpuStatus.CanStopFanAtIdle ? 0 : Math.Max(0, Vm.GpuStatus.FanMinimumLevel);
 
     private void HookFanPointNotifications()
     {
@@ -202,7 +217,7 @@ public partial class GpuView : UserControl, IPageActions
     private void FanPoint_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (_syncingGraph || sender is not GpuFanPoint point || Vm is null) return;
-        var min = Vm.GpuStatus.CanStopFanAtIdle ? 0 : Math.Max(0, Vm.GpuStatus.FanMinimumLevel);
+        var min = FanMinPercent();
         point.TemperatureC = Math.Clamp(point.TemperatureC, 30, 100);
         point.FanPercent = Math.Clamp(point.FanPercent, min, 100);
         if (!Vm.GpuFanCurveEnabled) Vm.GpuFanCurveEnabled = true;
@@ -517,8 +532,6 @@ public partial class GpuView : UserControl, IPageActions
         }
         finally { _syncingVfPoint = false; }
     }
-
-    private void VfGraph_SelectedPointChanged(object? sender, CurveGraph.GraphPoint? point) { }
 
     private void AdjustVfFrequency_Click(object sender, RoutedEventArgs e)
     {
