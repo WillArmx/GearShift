@@ -100,10 +100,8 @@ public partial class HomeView : UserControl, IPageActions
     {
         if (Vm is not { IsBusy: false } vm) return;
         if (vm.AutopilotReport is null)
-            await vm.RunAutopilotDiagnosticAsync();
-
-        if (vm.AutopilotReport is null)
         {
+            await vm.RunAutopilotDiagnosticAsync();
             ThemedMessageBox.Show(
                 string.IsNullOrWhiteSpace(vm.StatusText)
                     ? "No se pudo completar el diagnóstico. Inténtalo de nuevo cuando no haya un juego abierto."
