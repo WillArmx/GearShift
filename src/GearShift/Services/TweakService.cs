@@ -172,20 +172,14 @@ public sealed class TweakService
     }
 
     /// <summary>
-    /// Restaura el ajuste de ubicación retirado en versiones anteriores. Solo actúa si
-    /// GearShift conserva un respaldo creado por su propio tweak; nunca cambia una
-    /// preferencia que el usuario haya establecido por otra vía.
-    /// </summary>
-    /// <summary>
     /// Restaura ajustes retirados en versiones anteriores cuando GearShift conserva un respaldo
     /// creado por el propio tweak; nunca cambia una preferencia ajena a la aplicación.
     /// </summary>
     public List<string> RestoreRetiredTweaks()
     {
         var messages = new List<string>();
-        if (RestoreRemovedLocationTweak(out var locationMsg) && !string.IsNullOrWhiteSpace(locationMsg))
-            messages.Add(locationMsg);
-        else if (!string.IsNullOrWhiteSpace(locationMsg))
+        RestoreRemovedLocationTweak(out var locationMsg);
+        if (!string.IsNullOrWhiteSpace(locationMsg))
             messages.Add(locationMsg);
 
         string[] retiredIds =

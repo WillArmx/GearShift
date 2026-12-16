@@ -92,10 +92,10 @@
                         <TextBlock FontSize="12" Margin="0,6,0,0" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
-                                    <Setter Property="Text" Value="GPU y reglas sin reaplicar"/>
+                                    <Setter Property="Text" Value="GPU y reglas en pausa"/>
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding EngineRunning}" Value="True">
-                                            <Setter Property="Text" Value="Mantiene GPU y reglas de procesos"/>
+                                            <Setter Property="Text" Value="GPU y reglas activas"/>
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>

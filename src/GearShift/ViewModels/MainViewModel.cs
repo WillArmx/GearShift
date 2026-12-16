@@ -203,25 +203,16 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
             _engineRunning = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(EngineStatusText));
-            OnPropertyChanged(nameof(EngineStatusTextExtended));
             OnPropertyChanged(nameof(RevLimiterStatusText));
             SyncResidentServicesLoop();
         }
     }
-    public string EngineStatusText => EngineRunning ? "Motor activo en segundo plano" : "Motor detenido";
+    // Texto corto: se muestra en la barra lateral y en la tarjeta de métricas, donde el
+    // espacio es limitado. El detalle del segundo plano vive en Ajustes.
+    public string EngineStatusText => EngineRunning ? "Motor activo" : "Motor detenido";
 
     /// <summary>true cuando la aplicación se ejecuta en modo portátil (sin motor residente).</summary>
     public bool IsPortable => AppMode.IsPortable;
-
-    /// <summary>Texto de estado del motor: indica si no está disponible por modo portátil.</summary>
-    public string EngineStatusTextExtended
-    {
-        get
-        {
-            if (AppMode.IsPortable) return "Motor residente no disponible en modo portátil.";
-            return EngineRunning ? "Motor activo en segundo plano" : "Motor detenido";
-        }
-    }
 
     public MainViewModel()
     {

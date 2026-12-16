@@ -65,38 +65,56 @@
                         </StackPanel>
                         <Button Content="Escanear bibliotecas" Click="ScanFolders_Click" Style="{StaticResource ToolbarButton}" HorizontalAlignment="Right"/>
                     </Grid>
-                    <ListBox Grid.Row="1" ItemsSource="{Binding GameFolders}" BorderThickness="0" Background="Transparent">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate>
-                                <Grid Margin="0,2">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="105"/>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Text="{Binding Platform}" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center"/>
-                                    <TextBlock Grid.Column="1" Text="{Binding Path}" Style="{StaticResource MutedText}" FontSize="12"
-                                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                    <Button Grid.Column="2" Click="ToggleDefenderFolder_Click" Style="{StaticResource ToolbarButton}" Padding="10,4" Margin="8,0,0,0">
-                                        <Button.Content>
-                                            <TextBlock FontSize="11.5">
-                                                <TextBlock.Style>
-                                                    <Style TargetType="TextBlock">
-                                                        <Setter Property="Text" Value="Excluir"/>
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding IsExcludedInDefender}" Value="True">
-                                                                <Setter Property="Text" Value="Quitar exclusión"/>
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </TextBlock.Style>
-                                            </TextBlock>
-                                        </Button.Content>
-                                    </Button>
-                                </Grid>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
+                    <Grid Grid.Row="1">
+                        <ListBox ItemsSource="{Binding GameFolders}" BorderThickness="0" Background="Transparent">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="105"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding Platform}" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding Path}" Style="{StaticResource MutedText}" FontSize="12"
+                                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                        <Button Grid.Column="2" Click="ToggleDefenderFolder_Click" Style="{StaticResource ToolbarButton}" Padding="10,4" Margin="8,0,0,0">
+                                            <Button.Content>
+                                                <TextBlock FontSize="11.5">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Text" Value="Excluir"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsExcludedInDefender}" Value="True">
+                                                                    <Setter Property="Text" Value="Quitar exclusión"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </Button.Content>
+                                        </Button>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <!-- Estado vacío: la tarjeta ya no queda en blanco antes del primer escaneo. -->
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Margin="0,0,0,2">
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding GameFolders.Count}" Value="0">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+                            <TextBlock Text="Aún no hay bibliotecas cargadas" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                            <TextBlock Text="Pulsa «Escanear bibliotecas» para buscar carpetas de Steam, Epic, Xbox, Battle.net y Riot."
+                                       Style="{StaticResource ListMeta}" FontSize="11.5" TextAlignment="Center" MaxWidth="560" Margin="0,3,0,0"/>
+                        </StackPanel>
+                    </Grid>
                 </Grid>
             </Border>
         </Grid>

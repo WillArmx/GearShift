@@ -454,7 +454,13 @@ public sealed partial class MainViewModel
             NicRssAdapters.Clear();
             foreach (var n in rss) NicRssAdapters.Add(n);
 
-            StatusText = $"Detectados {pci.Count} dispositivos PCIe y {rss.Count} adaptadores RSS.";
+            StatusText = $"Escaneo completado: {pci.Count} {(pci.Count == 1 ? "dispositivo PCIe" : "dispositivos PCIe")} y {rss.Count} {(rss.Count == 1 ? "adaptador RSS" : "adaptadores RSS")}.";
+        }
+        catch (Exception ex)
+        {
+            // Sin este aviso el pie se quedaba en «Escaneando...» si WMI/PowerShell fallaba.
+            StatusText = "No se pudo completar el escaneo PCIe/RSS.";
+            AppendLog("[LATENCIA] Error de escaneo: " + ex.Message, LogLevel.Error);
         }
         finally
         {
@@ -608,10 +614,16 @@ public sealed partial class MainViewModel
             }
 
             var folders = await Task.Run(DefenderAndStorageService.DetectGameFolders);
-            var st = await Task.Run(DefenderAndStorageService.GetStatus);
+            // La lista se publica en cuanto está lista: GetStatus consulta discos y energía
+            // y tarda más, así que la tarjeta no debe quedarse vacía mientras espera.
             GameFolders.Clear();
             foreach (var f in folders) GameFolders.Add(f);
-            StorageDisplayStatus = st;
+            StorageDisplayStatus = await Task.Run(DefenderAndStorageService.GetStatus);
+        }
+        catch (Exception ex)
+        {
+            StatusText = "No se pudo leer el estado de Defender y almacenamiento.";
+            AppendLog("[DEFENDER] Error de escaneo: " + ex.Message, LogLevel.Error);
         }
         finally
         {

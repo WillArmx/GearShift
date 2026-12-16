@@ -31,6 +31,10 @@ public sealed record StorageAndDisplayStatus(
 // estado de Multi-Plane Overlay (MPO), DirectStorage/BypassIO y Core Parking.
 public static class DefenderAndStorageService
 {
+    // Unknown cubre el caso sin permisos o sin salida utilizable: preferimos no
+    // afirmar que BypassIO está bloqueado cuando en realidad no se pudo consultar.
+    private enum BypassIoSupport { Unknown, Full, Limited }
+
     private const string DwmKey = @"SOFTWARE\Microsoft\Windows\DWM";
     private const string SubProc = "54533251-82be-4824-96c1-47b60b740d00";
     private const string CpMinCores = "0cc5b647-c1df-4637-891a-dec35c318583";
@@ -132,18 +136,27 @@ public static class DefenderAndStorageService
         }
 
         var sysDrive = Path.GetPathRoot(Environment.SystemDirectory)?.TrimEnd('\\') ?? "C:";
-        var bypassSupported = false;
+        var bypass = BypassIoSupport.Unknown;
         if (isWin11)
         {
             var fs = ShellRunner.Run("fsutil.exe", $"bypassio state {sysDrive}");
-            if (fs.ok && fs.stdout.Contains("currently supported", StringComparison.OrdinalIgnoreCase))
-                bypassSupported = true;
+            if (fs.ok && !string.IsNullOrWhiteSpace(fs.stdout))
+            {
+                // fsutil está localizado y "currently supported" también aparece en
+                // "not currently supported", así que no sirve como detección. En una
+                // ruta totalmente compatible no hay códigos de estado ni drivers que
+                // bloqueen; en los estados parcial o bloqueado sí aparecen ambos.
+                var limited = fs.stdout.Contains(".sys", StringComparison.OrdinalIgnoreCase)
+                    || Regex.IsMatch(fs.stdout, @"\b[1-9]\d{1,3}\b", RegexOptions.CultureInvariant);
+                bypass = limited ? BypassIoSupport.Limited : BypassIoSupport.Full;
+            }
         }
 
-        var dsSummary = (isWin11, hasNvme, bypassSupported) switch
+        var dsSummary = (isWin11, hasNvme, bypass) switch
         {
-            (true, true, true) => $"DirectStorage + BypassIO activos en {sysDrive} ({nvmeName})",
-            (true, true, false) => $"NVMe detectado ({nvmeName}), pero BypassIO bloqueado por filtro o driver",
+            (true, true, BypassIoSupport.Full) => $"DirectStorage + BypassIO activos en {sysDrive} ({nvmeName})",
+            (true, true, BypassIoSupport.Limited) => $"NVMe detectado ({nvmeName}), pero BypassIO está limitado o bloqueado por un filtro o driver",
+            (true, true, BypassIoSupport.Unknown) => $"NVMe detectado ({nvmeName}) · BypassIO no se pudo comprobar",
             (false, true, _) => $"NVMe detectado ({nvmeName}) · Windows 10 (DirectStorage sin BypassIO)",
             _ => "Sin unidad NVMe detectada para DirectStorage"
         };

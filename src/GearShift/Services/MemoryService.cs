@@ -169,8 +169,8 @@ public sealed class MemoryService
     }
 
     /// <summary>
-    /// Purga la Standby sin tocar working sets ni la caché de archivos. Se salta si hay un
-    /// juego abierto o si la detección falla.
+    /// Purga la lista Standby (incluye las páginas de caché de archivos en espera) sin tocar
+    /// los working sets de las apps. Se salta si hay un juego abierto o si la detección falla.
     /// </summary>
     public (MemoryStatus status, long recoveredMb, bool standbyPurged, bool gameDetected, bool detectionFailed) PurgeStandby(
         IReadOnlySet<string>? customGameExecutables = null)

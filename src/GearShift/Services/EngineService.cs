@@ -186,8 +186,9 @@ public sealed class EngineService : IDisposable
                         && memList.FreeMb <= freeThreshold
                         && (now - _lastStandbyPurge).TotalSeconds >= cooldownSec)
                     {
-                        // Purga segura: respeta juegos/detección y no toca la caché de archivos
-                        // ni el working set de las apps. Nunca se usa la purga en bruto.
+                        // Purga segura: respeta juegos/detección y vacía la lista Standby
+                        // (incluidas las páginas de caché de archivos en espera) sin tocar
+                        // los working sets de las apps. Nunca se usa la purga en bruto.
                         var purge = _memory.PurgeStandby(settings.CustomTurboExecutables.Count > 0
                             ? new HashSet<string>(settings.CustomTurboExecutables, StringComparer.OrdinalIgnoreCase)
                             : null);
