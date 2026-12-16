@@ -12,8 +12,12 @@ Optimizador para Windows 11, con soporte básico de Windows 10. Está hecho en W
 - **Ajustes y perfiles**: rendimiento, red, sistema y debloat. Cada cambio guarda el estado anterior cuando se puede revertir, y los perfiles marcan el riesgo.
 - **Turbo y reglas**: sube al juego que está en marcha (CPU, hilo principal, E/S y sin EcoQoS). Las reglas de prioridad y afinidad se aplican por programa.
 - **GPU NVIDIA**: telemetría, curvas de ventilador y curva V/F leída de la tarjeta con NVAPI. Comprueba lo que escribe y bloquea el ventilador manual en portátiles por seguridad. La curva del ventilador usa histéresis para no ir dando saltos.
-- **Limpieza y RAM**: temporales, cachés y liberación de memoria en segundo plano. Si hay un juego abierto, la limpieza espera. No toca el compositor, el audio, el shell ni ventanas abiertas, y no vacía la caché de archivos de Windows.
+- **Limpieza y RAM**: temporales, cachés y liberación de memoria en segundo plano. Si hay un juego abierto, la limpieza espera. No toca el compositor, el audio, el shell ni ventanas abiertas; la purga de la lista Standby libera páginas en espera, incluida caché de archivos inactiva.
 - **Reposo**: el motor no carga NVAPI si no hay curvas activas, reutiliza la detección de procesos y solo mira telemetría en las páginas que la enseñan.
+
+## Idioma
+
+La interfaz está en español. El selector **English** traduce la navegación y parte de Ajustes; los paneles de optimización, procesos, latencia, memoria y GPU siguen en español. La traducción completa queda pendiente.
 
 ## Compilar
 

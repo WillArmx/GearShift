@@ -6,18 +6,32 @@
     <sys:String x:Key="Str_NavGroup_General">GENERAL</sys:String>
     <sys:String x:Key="Str_Nav_Home">Home</sys:String>
     <sys:String x:Key="Str_NavGroup_Opt">OPTIMIZATION</sys:String>
-    <sys:String x:Key="Str_Nav_Tweaks">Tweaks</sys:String>
-    <sys:String x:Key="Str_Nav_Debloat">Debloat</sys:String>
-    <sys:String x:Key="Str_Nav_ControlCenter">Control Center</sys:String>
-    <sys:String x:Key="Str_Nav_Ram">RAM Memory</sys:String>
-    <sys:String x:Key="Str_Nav_Cleaner">Cleaner</sys:String>
-    <sys:String x:Key="Str_Nav_Startup">Startup</sys:String>
+    <sys:String x:Key="Str_Nav_Optimizations">Optimizations</sys:String>
+    <sys:String x:Key="Str_Nav_Processes">Processes &amp; Engine</sys:String>
+    <sys:String x:Key="Str_Nav_Latency">Latency &amp; Network</sys:String>
+    <sys:String x:Key="Str_Nav_Memory">Memory &amp; Storage</sys:String>
     <sys:String x:Key="Str_Nav_Gpu">GPU</sys:String>
     <sys:String x:Key="Str_NavGroup_System">SYSTEM</sys:String>
-    <sys:String x:Key="Str_Nav_Revert">Revert</sys:String>
-    <sys:String x:Key="Str_Nav_Log">Log</sys:String>
     <sys:String x:Key="Str_Nav_Settings">Settings</sys:String>
     <sys:String x:Key="Str_HelpHint">F1  Help</sys:String>
+    <sys:String x:Key="Str_Sidebar_Engine">SYSTEM ENGINE</sys:String>
+
+    <!-- Page headers -->
+    <sys:String x:Key="Str_Page_Home_Title">Home</sys:String>
+    <sys:String x:Key="Str_Page_Home_Desc">Overview, Autopilot diagnostic, and A/B benchmark.</sys:String>
+    <sys:String x:Key="Str_Page_Optimizations_Title">Optimizations</sys:String>
+    <sys:String x:Key="Str_Page_Optimizations_Desc">Windows tweaks, debloat, Defender, and restore.</sys:String>
+    <sys:String x:Key="Str_Page_Processes_Title">Processes &amp; Engine</sys:String>
+    <sys:String x:Key="Str_Page_Processes_Desc">Processes, CPU topology, Turbo, RevLimiter, and startup.</sys:String>
+    <sys:String x:Key="Str_Page_Latency_Title">Latency &amp; Network</sys:String>
+    <sys:String x:Key="Str_Page_Latency_Desc">DPC/ISR monitor, Interrupt Affinity (MSI-X), and RSS queues.</sys:String>
+    <sys:String x:Key="Str_Page_Memory_Title">Memory &amp; Storage</sys:String>
+    <sys:String x:Key="Str_Page_Memory_Desc">RAM, standby watcher, cleanup, and DirectStorage.</sys:String>
+    <sys:String x:Key="Str_Page_Gpu_Title">NVIDIA GPU</sys:String>
+    <sys:String x:Key="Str_Page_Gpu_Desc">NVAPI telemetry, V/F curves, and NvAPI_DRS.</sys:String>
+    <sys:String x:Key="Str_Page_Settings_Title">Settings</sys:String>
+    <sys:String x:Key="Str_Page_Settings_Desc">Preferences, JSON profiles, and session log.</sys:String>
+    <sys:String x:Key="Str_Page_Default_Desc">Windows performance and control.</sys:String>
 
     <!-- Settings & updates -->
     <sys:String x:Key="Str_Settings_Appearance">Appearance</sys:String>
@@ -29,6 +43,7 @@
     <sys:String x:Key="Str_Settings_Language">Interface language</sys:String>
     <sys:String x:Key="Str_Settings_LangEs">Español</sys:String>
     <sys:String x:Key="Str_Settings_LangEn">English</sys:String>
+    <sys:String x:Key="Str_Settings_LanguageHint">English covers navigation and part of Settings; other panels are still in Spanish.</sys:String>
     <sys:String x:Key="Str_Settings_FollowAccent">Use Windows accent color</sys:String>
     <sys:String x:Key="Str_Settings_DataBackups">Data &amp; backups</sys:String>
     <sys:String x:Key="Str_Settings_DataDesc">Settings are saved atomically in %AppData%\GearShift. Backups are stored in %ProgramData%\GearShift.</sys:String>
@@ -67,9 +82,6 @@
     <sys:String x:Key="Str_Log_Save">Save…</sys:String>
     <sys:String x:Key="Str_Log_OpenCrash">Open crash.log</sys:String>
     <sys:String x:Key="Str_Log_Clear">Clear</sys:String>
-    <sys:String x:Key="Str_Log_FollowEnd">Auto-scroll</sys:String>
-    <sys:String x:Key="Str_Log_EmptyTitle">No activity yet</sys:String>
-    <sys:String x:Key="Str_Log_EmptyDesc">Actions you run will appear here.</sys:String>
     <sys:String x:Key="Str_Log_NoCrashTitle">No crashes recorded</sys:String>
     <sys:String x:Key="Str_Log_NoCrashBody">There is no crash.log file in the data folder yet.</sys:String>
 

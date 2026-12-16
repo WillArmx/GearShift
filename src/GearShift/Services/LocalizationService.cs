@@ -9,6 +9,9 @@ public static class LocalizationService
 {
     public static string CurrentLanguage { get; private set; } = "es";
 
+    /// <summary>Se dispara tras cambiar el diccionario, para refrescar textos generados en código.</summary>
+    public static event EventHandler? LanguageChanged;
+
     public static string Normalize(string? lang)
         => string.Equals(lang, "en", StringComparison.OrdinalIgnoreCase) ? "en" : "es";
 
@@ -37,6 +40,8 @@ public static class LocalizationService
         {
             merged.Add(dict);
         }
+
+        LanguageChanged?.Invoke(null, EventArgs.Empty);
     }
 
     public static string T(string key, string fallback)

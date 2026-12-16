@@ -43,6 +43,7 @@
                                 <RadioButton x:Name="EnLangRadio" Content="{DynamicResource Str_Settings_LangEn}" Click="Language_Click" CommandParameter="en" GroupName="AppLanguage" Style="{StaticResource SegmentRadio}"/>
                             </StackPanel>
                         </Border>
+                        <TextBlock Text="{DynamicResource Str_Settings_LanguageHint}" Style="{StaticResource ListMeta}" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0"/>
                         <CheckBox Content="{DynamicResource Str_Settings_FollowAccent}" IsChecked="{Binding FollowSystemAccent, Mode=TwoWay}" Margin="0,16,0,0" ToolTip="Al desactivarlo se mantiene el acento de GearShift."/>
                         <Border Style="{StaticResource InfoBar}" Margin="0,11,0,0" Padding="11,9"><StackPanel Orientation="Horizontal"><Ellipse Width="13" Height="13" Fill="{DynamicResource AccentBrush}" VerticalAlignment="Center"/><TextBlock Text="{Binding AccentHex, StringFormat=Color de acento actual: {0}}" Style="{StaticResource MutedText}" FontSize="11.5" Margin="9,0,0,0" VerticalAlignment="Center"/></StackPanel></Border>
                     </StackPanel>

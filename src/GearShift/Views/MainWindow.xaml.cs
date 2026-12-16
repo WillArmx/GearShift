@@ -42,6 +42,7 @@ public partial class MainWindow : Window
         };
 
         ThemeService.ThemeChanged += OnThemeChanged;
+        LocalizationService.LanguageChanged += OnLanguageChanged;
 
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
         _timer.Tick += async (_, _) => await OnTickAsync();
@@ -206,16 +207,20 @@ public partial class MainWindow : Window
 
     private void UpdatePageHeader(int index)
     {
+        // El título y la descripción se generan en código, así que se resuelven al
+        // cambiar de página y también cuando cambia el idioma en Ajustes.
+        string L(string key, string fallback) => LocalizationService.T(key, fallback);
+
         var header = index switch
         {
-            0 => ("Inicio", "Resumen, diagnóstico Autopilot y Benchmark A/B."),
-            1 => ("Optimizaciones", "Tweaks de Windows, debloat, Defender y restauración."),
-            2 => ("Procesos y Motor", "Procesos, topología CPU, Turbo, RevLimiter y arranque."),
-            3 => ("Latencia y Red", "Monitor DPC/ISR, Interrupt Affinity (MSI-X) y colas RSS."),
-            4 => ("Memoria y Disco", "RAM, vigilante Standby, limpieza y DirectStorage."),
-            5 => ("GPU NVIDIA", "Telemetría NVAPI, curvas V/F y NvAPI_DRS."),
-            6 => ("Ajustes", "Preferencias, perfiles JSON y registro de sesión."),
-            _ => (WindowTitle, "Rendimiento y control de Windows.")
+            0 => (L("Str_Page_Home_Title", "Inicio"), L("Str_Page_Home_Desc", "Resumen, diagnóstico Autopilot y Benchmark A/B.")),
+            1 => (L("Str_Page_Optimizations_Title", "Optimizaciones"), L("Str_Page_Optimizations_Desc", "Tweaks de Windows, debloat, Defender y restauración.")),
+            2 => (L("Str_Page_Processes_Title", "Procesos y Motor"), L("Str_Page_Processes_Desc", "Procesos, topología CPU, Turbo, RevLimiter y arranque.")),
+            3 => (L("Str_Page_Latency_Title", "Latencia y Red"), L("Str_Page_Latency_Desc", "Monitor DPC/ISR, Interrupt Affinity (MSI-X) y colas RSS.")),
+            4 => (L("Str_Page_Memory_Title", "Memoria y Disco"), L("Str_Page_Memory_Desc", "RAM, vigilante Standby, limpieza y DirectStorage.")),
+            5 => (L("Str_Page_Gpu_Title", "GPU NVIDIA"), L("Str_Page_Gpu_Desc", "Telemetría NVAPI, curvas V/F y NvAPI_DRS.")),
+            6 => (L("Str_Page_Settings_Title", "Ajustes"), L("Str_Page_Settings_Desc", "Preferencias, perfiles JSON y registro de sesión.")),
+            _ => (WindowTitle, L("Str_Page_Default_Desc", "Rendimiento y control de Windows."))
         };
 
         PageTitleText.Text = header.Item1;
@@ -393,11 +398,17 @@ public partial class MainWindow : Window
         }));
     }
 
+    private void OnLanguageChanged(object? sender, EventArgs e)
+    {
+        if (_currentIndex >= 0) UpdatePageHeader(_currentIndex);
+    }
+
     private void Window_Closing(object sender, System.ComponentModel.CancelEventArgs e) => SavePlacement();
 
     private void Window_Closed(object? sender, EventArgs e)
     {
         ThemeService.ThemeChanged -= OnThemeChanged;
+        LocalizationService.LanguageChanged -= OnLanguageChanged;
         _timer.Stop();
         _vm.Dispose();
     }

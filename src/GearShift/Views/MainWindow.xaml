@@ -54,7 +54,7 @@
                     <ListBoxItem Style="{StaticResource NavGroupItem}">
                         <TextBlock Text="{DynamicResource Str_NavGroup_General}" Style="{StaticResource MetricLabel}" FontSize="9.5"/>
                     </ListBoxItem>
-                    <ListBoxItem Tag="0" AutomationProperties.Name="Inicio">
+                    <ListBoxItem Tag="0" AutomationProperties.Name="{DynamicResource Str_Nav_Home}">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Path Data="M1.5,7 L8,1.5 14.5,7 M3,6.2 V14.5 H13 V6.2 M6,14.5 V9.5 H10 V14.5" Width="17" Height="17" Stretch="Uniform"
                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" StrokeThickness="1.6"
@@ -65,39 +65,39 @@
                     <ListBoxItem Style="{StaticResource NavGroupItem}">
                         <TextBlock Text="{DynamicResource Str_NavGroup_Opt}" Style="{StaticResource MetricLabel}" FontSize="9.5"/>
                     </ListBoxItem>
-                    <ListBoxItem Tag="1" AutomationProperties.Name="Optimizaciones">
+                    <ListBoxItem Tag="1" AutomationProperties.Name="{DynamicResource Str_Nav_Optimizations}">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Path Data="M2,4 H14 M2,8 H14 M2,12 H14 M5,2 V6 M11,6 V10 M7,10 V14" Width="17" Height="17" Stretch="Uniform"
                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" StrokeThickness="1.6"
                                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Margin="2,0,2,0"/>
-                            <TextBlock Text="Optimizaciones" Margin="11,0,0,0" FontSize="13.5"/>
+                            <TextBlock Text="{DynamicResource Str_Nav_Optimizations}" Margin="11,0,0,0" FontSize="13.5"/>
                         </StackPanel>
                     </ListBoxItem>
-                    <ListBoxItem Tag="2" AutomationProperties.Name="Procesos y Motor">
+                    <ListBoxItem Tag="2" AutomationProperties.Name="{DynamicResource Str_Nav_Processes}">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Path Data="M1.5,2.5 H14.5 V11.5 H1.5 Z M6,14 H10 M8,11.5 V14" Width="17" Height="17" Stretch="Uniform"
                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" StrokeThickness="1.6"
                                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Margin="2,0,2,0"/>
-                            <TextBlock Text="Procesos y Motor" Margin="11,0,0,0" FontSize="13.5"/>
+                            <TextBlock Text="{DynamicResource Str_Nav_Processes}" Margin="11,0,0,0" FontSize="13.5"/>
                         </StackPanel>
                     </ListBoxItem>
-                    <ListBoxItem Tag="3" AutomationProperties.Name="Latencia y Red">
+                    <ListBoxItem Tag="3" AutomationProperties.Name="{DynamicResource Str_Nav_Latency}">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Path Data="M2,11 L5.5,7.5 L8.5,9.5 L14,4 M10.5,4 H14 V7.5" Width="17" Height="17" Stretch="Uniform"
                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" StrokeThickness="1.6"
                                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Margin="2,0,2,0"/>
-                            <TextBlock Text="Latencia y Red" Margin="11,0,0,0" FontSize="13.5"/>
+                            <TextBlock Text="{DynamicResource Str_Nav_Latency}" Margin="11,0,0,0" FontSize="13.5"/>
                         </StackPanel>
                     </ListBoxItem>
-                    <ListBoxItem Tag="4" AutomationProperties.Name="Memoria y Disco">
+                    <ListBoxItem Tag="4" AutomationProperties.Name="{DynamicResource Str_Nav_Memory}">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Path Data="M4,3 H12 V13 H4 Z M6,1 V3 M10,1 V3 M6,13 V15 M10,13 V15 M2,5 H4 M2,8 H4 M2,11 H4 M12,5 H14 M12,8 H14 M12,11 H14" Width="17" Height="17" Stretch="Uniform"
                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" StrokeThickness="1.6"
                                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Margin="2,0,2,0"/>
-                            <TextBlock Text="Memoria y Disco" Margin="11,0,0,0" FontSize="13.5"/>
+                            <TextBlock Text="{DynamicResource Str_Nav_Memory}" Margin="11,0,0,0" FontSize="13.5"/>
                         </StackPanel>
                     </ListBoxItem>
-                    <ListBoxItem Tag="5" AutomationProperties.Name="GPU">
+                    <ListBoxItem Tag="5" AutomationProperties.Name="{DynamicResource Str_Nav_Gpu}">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Path Data="M4,2 H12 V14 H4 Z M6,5 H10 V11 H6 Z M2,5 H4 M2,8 H4 M2,11 H4 M12,5 H14 M12,8 H14 M12,11 H14" Width="17" Height="17" Stretch="Uniform"
                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" StrokeThickness="1.6"
@@ -108,7 +108,7 @@
                     <ListBoxItem Style="{StaticResource NavGroupItem}">
                         <TextBlock Text="{DynamicResource Str_NavGroup_System}" Style="{StaticResource MetricLabel}" FontSize="9.5"/>
                     </ListBoxItem>
-                    <ListBoxItem Tag="6" AutomationProperties.Name="Ajustes">
+                    <ListBoxItem Tag="6" AutomationProperties.Name="{DynamicResource Str_Nav_Settings}">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Path Data="M8,1.5 V3 M8,13 V14.5 M1.5,8 H3 M13,8 H14.5 M3.4,3.4 L4.8,4.8 M11.2,11.2 L12.6,12.6 M12.6,3.4 L11.2,4.8 M4.8,11.2 L3.4,12.6 M10.8,8 A2.8,2.8 0 1 1 5.2,8 A2.8,2.8 0 1 1 10.8,8" Width="17" Height="17" Stretch="Uniform"
                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" StrokeThickness="1.6"
@@ -135,7 +135,7 @@
                                     </Style>
                                 </Ellipse.Style>
                             </Ellipse>
-                            <TextBlock Text="MOTOR DEL SISTEMA" Style="{StaticResource MetricLabel}" FontSize="9.5" Margin="8,0,0,0"/>
+                            <TextBlock Text="{DynamicResource Str_Sidebar_Engine}" Style="{StaticResource MetricLabel}" FontSize="9.5" Margin="8,0,0,0"/>
                         </StackPanel>
                         <TextBlock Text="{Binding EngineStatusText}" FontSize="13" FontWeight="SemiBold" Margin="0,6,0,0"
                                    TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
