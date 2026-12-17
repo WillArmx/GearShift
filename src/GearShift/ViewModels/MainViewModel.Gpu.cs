@@ -14,6 +14,7 @@ using System.Windows.Media;
 using GearShift.Models;
 using GearShift.Services;
 using GearShift.Tweaks;
+using L = GearShift.Services.LocalizationService;
 using ThemeMode = GearShift.Services.ThemeMode;
 
 namespace GearShift.ViewModels;
@@ -45,12 +46,12 @@ public sealed partial class MainViewModel
 
     public string GpuSaveConfirmationText
     {
-        get => _gpuSaveConfirmationText;
+        get => L.Tr(_gpuSaveConfirmationText);
         private set { _gpuSaveConfirmationText = value; OnPropertyChanged(); }
     }
 
     /// <summary>Estado de degradación cuando una llamada NVAPI excede su plazo.</summary>
-    public string GpuFaultText => _gpuControl.IsFaulted ? _gpuControl.FaultMessage : "";
+    public string GpuFaultText => _gpuControl.IsFaulted ? L.Tr(_gpuControl.FaultMessage) : "";
     public Visibility GpuFaultVisibility => _gpuControl.IsFaulted ? Visibility.Visible : Visibility.Collapsed;
 
     private void MarkGpuFault(string message)
@@ -92,44 +93,46 @@ public sealed partial class MainViewModel
 
     public ObservableCollection<GpuFanPoint> GpuFanPoints { get; } = new();
     public ObservableCollection<GpuVfPoint> GpuVfPoints { get; } = new();
-    public string GpuVfStatusText { get => _gpuVfStatusText; set { _gpuVfStatusText = value; OnPropertyChanged(); } }
-    public string GpuNameText => GpuStatus.IsAvailable ? GpuStatus.Name : "GPU no detectada";
+    private bool _gpuVfReadFailed;
+    public bool GpuVfReadFailed { get => _gpuVfReadFailed; private set { if (_gpuVfReadFailed == value) return; _gpuVfReadFailed = value; OnPropertyChanged(); } }
+    public string GpuVfStatusText { get => L.Tr(_gpuVfStatusText); set { _gpuVfStatusText = value; OnPropertyChanged(); } }
+    public string GpuNameText => GpuStatus.IsAvailable ? GpuStatus.Name : L.Tr("GPU no detectada");
     public string GpuAvailabilityText => !GpuStatus.IsAvailable
-        ? "Solo lectura / no disponible"
+        ? L.Tr("Solo lectura / no disponible")
         : GpuStatus.IsReadOnlyNonNvidia
-            ? (LocalizationService.CurrentLanguage == "en" ? "Read-only (DXGI / Windows)" : "Solo lectura (DXGI / Windows)")
+            ? L.Tr("Solo lectura (DXGI / Windows)")
             : System.IsAdministrator
-                ? "NVAPI activa · administrador"
-                : "NVAPI activa · se requiere administrador para aplicar";
+                ? L.Tr("NVAPI activa · administrador")
+                : L.Tr("NVAPI activa · se requiere administrador para aplicar");
     public string GpuTemperatureText => GpuStatus.IsAvailable && GpuStatus.SupportsControl ? $"{GpuStatus.TemperatureC} °C" : "—";
     public string GpuTemperatureValueText => GpuStatus.IsAvailable && GpuStatus.SupportsControl ? GpuStatus.TemperatureC.ToString() : "—";
-    public string GpuTemperatureStatusText => !GpuStatus.IsAvailable ? "Sin datos"
-        : GpuStatus.IsReadOnlyNonNvidia ? (LocalizationService.CurrentLanguage == "en" ? "Read-only" : "Solo lectura")
-        : GpuStatus.TemperatureC >= 90 ? "Crítica"
-        : GpuStatus.TemperatureC >= 83 ? "Alta"
-        : GpuStatus.TemperatureC >= 75 ? "Elevada" : "Estable";
+    public string GpuTemperatureStatusText => !GpuStatus.IsAvailable ? L.Tr("Sin datos")
+        : GpuStatus.IsReadOnlyNonNvidia ? L.Tr("Solo lectura")
+        : GpuStatus.TemperatureC >= 90 ? L.Tr("Crítica")
+        : GpuStatus.TemperatureC >= 83 ? L.Tr("Alta")
+        : GpuStatus.TemperatureC >= 75 ? L.Tr("Elevada") : L.Tr("Estable");
     public string GpuFanPercentText => GpuStatus.IsAvailable && GpuStatus.SupportsControl ? GpuStatus.FanPercent.ToString() : "—";
-    public string GpuFanRpmText => GpuStatus.IsAvailable && GpuStatus.SupportsControl ? $"{GpuStatus.FanRpm:N0} RPM" : (GpuStatus.IsReadOnlyNonNvidia ? "NVAPI" : "Sin datos");
-    public string GpuDriverText => !GpuStatus.IsAvailable ? "Controlador de GPU no disponible"
-        : string.IsNullOrWhiteSpace(GpuStatus.DriverVersion) ? (GpuStatus.SupportsControl ? "NVAPI conectada" : "DXGI")
-        : $"Controlador {GpuStatus.DriverVersion}";
+    public string GpuFanRpmText => GpuStatus.IsAvailable && GpuStatus.SupportsControl ? $"{GpuStatus.FanRpm:N0} RPM" : (GpuStatus.IsReadOnlyNonNvidia ? "NVAPI" : L.Tr("Sin datos"));
+    public string GpuDriverText => !GpuStatus.IsAvailable ? L.Tr("Controlador de GPU no disponible")
+        : string.IsNullOrWhiteSpace(GpuStatus.DriverVersion) ? (GpuStatus.SupportsControl ? L.Tr("NVAPI conectada") : "DXGI")
+        : L.Tr("Controlador {0}", GpuStatus.DriverVersion);
     public string GpuFanSpeedText => GpuStatus.IsAvailable && GpuStatus.SupportsControl
         ? $"{GpuStatus.FanPercent}% · {GpuStatus.FanRpm:N0} RPM" : "—";
     public string GpuFanCapabilityText => !GpuStatus.IsAvailable || GpuStatus.IsReadOnlyNonNvidia
-        ? "Control de ventilador exclusivo de NVIDIA NVAPI."
+        ? L.Tr("Control de ventilador exclusivo de NVIDIA NVAPI.")
         : GpuStatus.CanStopFanAtIdle
-            ? "Esta GPU puede parar el ventilador en reposo: por debajo de 55 °C se usa tu curva tal cual. El mínimo del 30 % desde 55 °C es opcional y se ve en la gráfica."
-            : $"El controlador exige un giro mínimo del {GpuStatus.FanMinimumLevel}%. Por debajo de 55 °C se usa tu curva tal cual. El mínimo del 30 % desde 55 °C es opcional y se ve en la gráfica.";
+            ? L.Tr("Esta GPU puede parar el ventilador en reposo: por debajo de 55 °C se usa tu curva tal cual. El mínimo del 30 % desde 55 °C es opcional y se ve en la gráfica.")
+            : L.Tr("El controlador exige un giro mínimo del {0}%. Por debajo de 55 °C se usa tu curva tal cual. El mínimo del 30 % desde 55 °C es opcional y se ve en la gráfica.", GpuStatus.FanMinimumLevel);
     public string GpuCoreClockText => GpuStatus.IsAvailable && GpuStatus.SupportsControl ? $"{GpuStatus.CoreClockMhz:N0} MHz" : "—";
     public string GpuMemoryClockText => GpuStatus.IsAvailable && GpuStatus.SupportsControl ? $"{GpuStatus.MemoryClockMhz:N0} MHz" : "—";
     public string GpuVoltageText => !GpuStatus.IsAvailable || !GpuStatus.SupportsControl || GpuStatus.VoltageMv <= 0
-        ? "No soportado" : $"{GpuStatus.VoltageMv:N0} mV";
-    public string GpuModeText => GpuStatus.IsAvailable ? GpuStatus.FanMode : "—";
+        ? L.Tr("No soportado") : $"{GpuStatus.VoltageMv:N0} mV";
+    public string GpuModeText => GpuStatus.IsAvailable ? L.Tr(GpuStatus.FanMode) : "—";
     public string GpuTelemetryDetail => !string.IsNullOrWhiteSpace(GpuStatus.LastError)
-        ? GpuStatus.LastError
+        ? L.Tr(GpuStatus.LastError)
         : GpuStatus.IsReadOnlyNonNvidia
-            ? "Telemetría DXGI / contadores de Windows (sin NVAPI)."
-            : "Telemetría NVAPI en tiempo real.";
+            ? L.Tr("Telemetría DXGI / contadores de Windows (sin NVAPI).")
+            : L.Tr("Telemetría NVAPI en tiempo real.");
 
     public Visibility GpuReadOnlyNoticeVisibility => GpuStatus.IsReadOnlyNonNvidia ? Visibility.Visible : Visibility.Collapsed;
     public string GpuLoadText => GpuStatus.IsReadOnlyNonNvidia ? $"{GpuStatus.GpuLoadPercent}%" : "—";
@@ -137,7 +140,7 @@ public sealed partial class MainViewModel
         ? $"{GpuStatus.VramUsedMb:N0} / {GpuStatus.VramTotalMb:N0} MB"
         : "—";
 
-    public string GpuResultText { get => _gpuResultText; private set { _gpuResultText = value; OnPropertyChanged(); } }
+    public string GpuResultText { get => L.Tr(_gpuResultText); private set { _gpuResultText = value; OnPropertyChanged(); } }
     public bool GpuCanControl => GpuStatus.IsAvailable && GpuStatus.SupportsControl && !_gpuLaptop;
 
     /// <summary>Indica si el equipo es un portátil. En portátiles el control manual del
@@ -187,8 +190,8 @@ public sealed partial class MainViewModel
 
     /// <summary>Explica qué hace el mínimo y qué pasa si se desactiva.</summary>
     public string GpuFanFloorText => _gpuFanMinimumFloor
-        ? "Activo: desde 55 °C el ventilador no baja del 30 %. La línea de la gráfica muestra la curva aplicada."
-        : "Desactivado: se aplica tu curva sin cambios. Con la GPU muy caliente el controlador puede bajar relojes.";
+        ? L.Tr("Activo: desde 55 °C el ventilador no baja del 30 %. La línea de la gráfica muestra la curva aplicada.")
+        : L.Tr("Desactivado: se aplica tu curva sin cambios. Con la GPU muy caliente el controlador puede bajar relojes.");
 
     /// <summary>Visibilidad del mensaje de estado automático (solo en modo automático).</summary>
     public Visibility GpuFanCurveAutoVisible => _gpuFanCurveEnabled
@@ -207,9 +210,8 @@ public sealed partial class MainViewModel
             if (Settings.GpuFanCurveEnabled || Settings.GpuTuningApplied || Settings.GpuVfEnabled
                 || Settings.GpuVfApplied || _gpuControl.IsFanManual)
             {
-                GpuResultText = "Restaura los valores predeterminados antes de cambiar de GPU. "
-                    + "Así el motor no puede redirigir una configuración activa a otro adaptador.";
-                AppendLog("[GPU] " + GpuResultText, LogLevel.Warning);
+                GpuResultText = L.Tr("Restaura los valores predeterminados antes de cambiar de GPU. Así el motor no puede redirigir una configuración activa a otro adaptador.");
+                AppendLog(L.Tr("[GPU] {0}", GpuResultText), LogLevel.Warning);
                 OnPropertyChanged();
                 return;
             }
@@ -349,7 +351,7 @@ public sealed partial class MainViewModel
                 // En portátiles el control manual del ventilador permanece bloqueado:
                 // la refrigeración pertenece al sistema térmico OEM compartido CPU/GPU.
                 GpuResultText = "El control manual del ventilador está bloqueado en este portátil.";
-                AppendLog("[GPU] " + GpuResultText, LogLevel.Warning);
+                AppendLog(L.Tr("[GPU] {0}", GpuResultText), LogLevel.Warning);
                 return;
             }
             _gpuFanCurveEnabled = value;
@@ -375,7 +377,7 @@ public sealed partial class MainViewModel
             }
             else
             {
-                GpuResultText = "Devolviendo el ventilador al modo automático...";
+                GpuResultText = L.Tr("Devolviendo el ventilador al modo automático...");
                 _ = SetFanAutoAsync(request);
             }
         }
@@ -403,7 +405,7 @@ public sealed partial class MainViewModel
         catch (Exception ex)
         {
             if (request != Volatile.Read(ref _fanAutoRequest)) return;
-            AppendLog("[GPU] No se pudo guardar la configuración: " + ex.Message, LogLevel.Warning);
+            AppendLog(L.Tr("[GPU] No se pudo guardar la configuración: {0}", ex.Message), LogLevel.Warning);
         }
     }
 
@@ -416,7 +418,7 @@ public sealed partial class MainViewModel
             {
                 if (request != Volatile.Read(ref _fanAutoRequest)) return;
                 GpuResultText = "El controlador tardó demasiado; no se pudo confirmar el modo automático.";
-                AppendLog("[GPU] " + GpuResultText, LogLevel.Warning);
+                AppendLog(L.Tr("[GPU] {0}", GpuResultText), LogLevel.Warning);
                 return;
             }
 
@@ -428,21 +430,21 @@ public sealed partial class MainViewModel
                 _settingsService.ScheduleSave();
             }
             GpuResultText = result.Message;
-            AppendLog("[GPU] " + result.Message,
+            AppendLog(L.Tr("[GPU] {0}", result.Message),
                 result.Success ? LogLevel.Info : LogLevel.Warning);
         }
         catch (Exception ex)
         {
             if (request != Volatile.Read(ref _fanAutoRequest)) return;
-            GpuResultText = "No se pudo devolver el ventilador al automático: " + ex.Message;
-            AppendLog("[GPU] " + GpuResultText, LogLevel.Error);
+            GpuResultText = L.Tr("No se pudo devolver el ventilador al automático: {0}", ex.Message);
+            AppendLog(L.Tr("[GPU] {0}", GpuResultText), LogLevel.Error);
         }
     }
 
-    public string GpuCurveStateText => _gpuControl.CurveSuspended
+    public string GpuCurveStateText => L.Tr(_gpuControl.CurveSuspended
         || (_gpuFanCurveEnabled && GpuRuntimeState.IsFanCurveSuspended)
         ? "Detenida por seguridad · pulsa Aplicar curva para reanudar"
-        : _gpuFanCurveEnabled ? "Manual · curva activa" : "Automático · control del controlador";
+        : _gpuFanCurveEnabled ? "Manual · curva activa" : "Automático · control del controlador");
 
     /// <summary>
     /// Toggle de la curva V/F. Guardar, leer y escribir NVAPI siempre en segundo plano;
@@ -562,8 +564,8 @@ public sealed partial class MainViewModel
         SelectedGpuProfile = profile;
         GpuProfileName = "";
         PersistGpuProfiles();
-        GpuResultText = $"Perfil «{name}» guardado: {profile.DetailText}.";
-        AppendLog("[GPU] " + GpuResultText, LogLevel.Success);
+        GpuResultText = L.Tr("Perfil «{0}» guardado: {1}.", name, profile.DetailText);
+        AppendLog(L.Tr("[GPU] {0}", GpuResultText), LogLevel.Success);
     }
 
     public void RemoveGpuProfile(GpuProfile profile)
@@ -572,8 +574,8 @@ public sealed partial class MainViewModel
         if (ReferenceEquals(SelectedGpuProfile, profile))
             SelectedGpuProfile = GpuProfiles.FirstOrDefault();
         PersistGpuProfiles();
-        GpuResultText = $"Perfil «{profile.Name}» eliminado. Los ajustes activos no cambian.";
-        AppendLog("[GPU] " + GpuResultText, LogLevel.Info);
+        GpuResultText = L.Tr("Perfil «{0}» eliminado. Los ajustes activos no cambian.", profile.Name);
+        AppendLog(L.Tr("[GPU] {0}", GpuResultText), LogLevel.Info);
     }
 
     private void PersistGpuProfiles()
@@ -598,8 +600,8 @@ public sealed partial class MainViewModel
         GpuMemoryOffsetMhz = profile.MemoryOffsetMhz;
         GpuVoltageOffsetMv = profile.VoltageOffsetMv;
 
-        AppendLog($"[GPU] Aplicando el perfil «{profile.Name}»: {profile.DetailText}.", LogLevel.Info);
-        GpuResultText = $"Aplicando el perfil «{profile.Name}»...";
+        AppendLog(L.Tr("[GPU] Aplicando el perfil «{0}»: {1}.", profile.Name, profile.DetailText), LogLevel.Info);
+        GpuResultText = L.Tr("Aplicando el perfil «{0}»...", profile.Name);
 
         if (profile.FanCurveEnabled && GpuFanPoints.Count >= 2 && GpuFanControlAvailable)
         {
@@ -616,7 +618,7 @@ public sealed partial class MainViewModel
         else if (Settings.GpuTuningApplied)
             await RevertGpuClockSettingsAsync();
 
-        StatusText = $"Perfil «{profile.Name}» aplicado.";
+        StatusText = L.Tr("Perfil «{0}» aplicado.", profile.Name);
         GpuResultText = StatusText;
         OnPropertyChanged(nameof(SelectedGpuProfileDetail));
     }
@@ -639,12 +641,12 @@ public sealed partial class MainViewModel
             if (!started)
             {
                 MarkGpuFault("NVAPI tardó demasiado en inicializarse.");
-                AppendLog("[GPU] " + _gpuControl.FaultMessage, LogLevel.Warning);
+                AppendLog(L.Tr("[GPU] {0}", _gpuControl.FaultMessage), LogLevel.Warning);
                 return;
             }
             if (!initialized)
             {
-                AppendLog("[GPU] " + _gpuControl.Status, LogLevel.Warning);
+                AppendLog(L.Tr("[GPU] {0}", _gpuControl.Status), LogLevel.Warning);
                 // En AMD/Intel no hay NVAPI; GetSnapshot sigue ofreciendo telemetría de
                 // solo lectura para que la página GPU no se quede vacía.
                 var (fallbackRead, fallback) = await WaitWithTimeout(
@@ -664,11 +666,11 @@ public sealed partial class MainViewModel
             if (!read)
             {
                 MarkGpuFault("NVAPI tardó demasiado en responder la primera lectura.");
-                AppendLog("[GPU] " + _gpuControl.FaultMessage, LogLevel.Warning);
+                AppendLog(L.Tr("[GPU] {0}", _gpuControl.FaultMessage), LogLevel.Warning);
                 return;
             }
             GpuStatus = snapshot ?? new GpuSnapshot();
-            AppendLog($"[GPU] NVAPI detectó {GpuStatus.Name}. Temperatura {GpuStatus.TemperatureC} °C.",
+            AppendLog(L.Tr("[GPU] NVAPI detectó {0}. Temperatura {1} °C.", GpuStatus.Name, GpuStatus.TemperatureC),
                 LogLevel.Success);
 
             // Si la sesión anterior terminó con el ventilador en manual (por ejemplo, modo
@@ -696,7 +698,7 @@ public sealed partial class MainViewModel
         }
         catch (Exception ex)
         {
-            AppendLog("[GPU] Error al inicializar NVAPI: " + ex.Message, LogLevel.Warning);
+            AppendLog(L.Tr("[GPU] Error al inicializar NVAPI: {0}", ex.Message), LogLevel.Warning);
         }
     }
 
@@ -713,7 +715,7 @@ public sealed partial class MainViewModel
             {
                 MarkGpuFault("NVAPI tardó demasiado en responder; se detuvieron las lecturas.");
                 GpuStatus = new GpuSnapshot { LastError = _gpuControl.FaultMessage };
-                AppendLog("[GPU] " + _gpuControl.FaultMessage, LogLevel.Warning);
+                AppendLog(L.Tr("[GPU] {0}", _gpuControl.FaultMessage), LogLevel.Warning);
                 return;
             }
             GpuStatus = snapshot ?? new GpuSnapshot();
@@ -721,7 +723,7 @@ public sealed partial class MainViewModel
         }
         catch (Exception ex)
         {
-            AppendLog("[GPU] Error al leer telemetría: " + ex.Message, LogLevel.Warning);
+            AppendLog(L.Tr("[GPU] Error al leer telemetría: {0}", ex.Message), LogLevel.Warning);
         }
         finally { _gpuRefreshRunning = false; }
     }
@@ -751,32 +753,28 @@ public sealed partial class MainViewModel
             if (await Task.WhenAny(apply, Task.Delay(2500)) != apply)
             {
                 GpuResultText = "El controlador no respondió; se reintentará en el próximo ciclo.";
-                AppendLog("[GPU] " + GpuResultText, LogLevel.Warning);
+                AppendLog(L.Tr("[GPU] {0}", GpuResultText), LogLevel.Warning);
                 OnPropertyChanged(nameof(GpuCurveStateText));
                 releaseNow = false;
                 _ = apply.ContinueWith(t =>
                 {
                     Volatile.Write(ref _fanApplyRunning, 0);
                     if (t.IsFaulted)
-                        AppendLog("[GPU] " + t.Exception?.GetBaseException().Message, LogLevel.Warning);
+                        AppendLog(L.Tr("[GPU] {0}", t.Exception?.GetBaseException().Message), LogLevel.Warning);
                 }, TaskScheduler.Default);
                 return;
             }
 
             var result = await apply;
             PersistFanCurveSuspension();
-            if (result.Success) GpuResultText = result.Message;
-            else
-            {
-                GpuResultText = result.Message;
-                AppendLog("[GPU] " + result.Message, LogLevel.Warning);
-            }
+            GpuResultText = result.Message;
+            if (!result.Success) AppendLog(L.Tr("[GPU] {0}", result.Message), LogLevel.Warning);
             OnPropertyChanged(nameof(GpuCurveStateText));
         }
         catch (Exception ex)
         {
-            GpuResultText = "No se pudo aplicar la curva del ventilador: " + ex.Message;
-            AppendLog("[GPU] " + GpuResultText, LogLevel.Warning);
+            GpuResultText = L.Tr("No se pudo aplicar la curva del ventilador: {0}", ex.Message);
+            AppendLog(L.Tr("[GPU] {0}", GpuResultText), LogLevel.Warning);
         }
         finally
         {
@@ -835,7 +833,7 @@ public sealed partial class MainViewModel
             if (temperature <= 0)
             {
                 GpuResultText = "No se pudo leer la temperatura; la curva no se ha aplicado.";
-                AppendLog("[GPU] " + GpuResultText, LogLevel.Warning);
+                AppendLog(L.Tr("[GPU] {0}", GpuResultText), LogLevel.Warning);
                 return;
             }
 
@@ -847,7 +845,7 @@ public sealed partial class MainViewModel
             {
                 MarkGpuFault("El controlador no respondió al aplicar la curva del ventilador.");
                 GpuResultText = "El controlador no respondió; se reintentará en el próximo ciclo.";
-                AppendLog("[GPU] " + GpuResultText, LogLevel.Warning);
+                AppendLog(L.Tr("[GPU] {0}", GpuResultText), LogLevel.Warning);
                 releaseNow = false;
                 _ = apply.ContinueWith(_ => Volatile.Write(ref _fanApplyRunning, 0), TaskScheduler.Default);
                 return;
@@ -857,7 +855,7 @@ public sealed partial class MainViewModel
             if (result is not { Success: true })
             {
                 GpuResultText = result?.Message ?? "No se pudo aplicar la curva del ventilador.";
-                AppendLog("[GPU] " + GpuResultText, LogLevel.Warning);
+                AppendLog(L.Tr("[GPU] {0}", GpuResultText), LogLevel.Warning);
                 return;
             }
 
@@ -876,12 +874,12 @@ public sealed partial class MainViewModel
             OnPropertyChanged(nameof(GpuCurveStateText));
             _settingsService.ScheduleSave();
             ShowGpuConfirmation("Curva del ventilador aplicada y guardada");
-            AppendLog("[GPU] " + GpuResultText, LogLevel.Info);
+            AppendLog(L.Tr("[GPU] {0}", GpuResultText), LogLevel.Info);
         }
         catch (Exception ex)
         {
-            GpuResultText = "No se pudo aplicar la curva del ventilador: " + ex.Message;
-            AppendLog("[GPU] " + GpuResultText, LogLevel.Warning);
+            GpuResultText = L.Tr("No se pudo aplicar la curva del ventilador: {0}", ex.Message);
+            AppendLog(L.Tr("[GPU] {0}", GpuResultText), LogLevel.Warning);
         }
         finally
         {
@@ -897,9 +895,10 @@ public sealed partial class MainViewModel
     {
         GpuVfPoints.Clear();
         foreach (var point in curve) GpuVfPoints.Add(point);
+        GpuVfReadFailed = curve.Count == 0;
         GpuVfStatusText = curve.Count > 0
-            ? $"Curva lista: {curve.Count} puntos. Arrastra un punto o usa el editor preciso; se guarda al aplicar."
-            : "No se pudo leer la curva V/F. " + _gpuControl.VfCurveReadStatus;
+            ? L.Tr("Curva lista: {0} puntos. Arrastra un punto o usa el editor preciso; se guarda al aplicar.", curve.Count)
+            : L.Tr("No se pudo leer la curva V/F. {0}", L.Tr(_gpuControl.VfCurveReadStatus));
         GpuVfCurveUpdated?.Invoke();
     }
 
@@ -914,6 +913,7 @@ public sealed partial class MainViewModel
         {
             if (!_gpuVfEnabled)
             {
+                GpuVfReadFailed = false;
                 GpuVfStatusText = "Activa el modo Manual para editar la curva V/F.";
                 return;
             }
@@ -924,6 +924,7 @@ public sealed partial class MainViewModel
             if (!read)
             {
                 MarkGpuFault("El controlador no respondió al leer la curva V/F.");
+                GpuVfReadFailed = true;
                 GpuVfStatusText = _gpuControl.FaultMessage;
                 return;
             }
@@ -931,20 +932,23 @@ public sealed partial class MainViewModel
             var points = curve ?? Array.Empty<GpuVfPoint>();
             if (points.Count == 0)
             {
-                GpuVfStatusText = "No se pudo leer la curva V/F. " + _gpuControl.VfCurveReadStatus;
-                AppendLog("[GPU] " + GpuVfStatusText, LogLevel.Warning);
+                GpuVfReadFailed = true;
+                GpuVfStatusText = L.Tr("No se pudo leer la curva V/F. {0}", L.Tr(_gpuControl.VfCurveReadStatus));
+                AppendLog(L.Tr("[GPU] {0}", GpuVfStatusText), LogLevel.Warning);
                 return;
             }
 
             SetGpuVfCurve(points);
+            GpuVfReadFailed = false;
             GpuVfStatusText = Settings.GpuVfApplied
-                ? $"Curva activa mantenida por el motor: {points.Count} puntos. Edita y pulsa «Aplicar cambios»."
-                : $"Curva leída: {points.Count} puntos. Ajusta y pulsa «Aplicar cambios».";
+                ? L.Tr("Curva activa mantenida por el motor: {0} puntos. Edita y pulsa «Aplicar cambios».", points.Count)
+                : L.Tr("Curva leída: {0} puntos. Ajusta y pulsa «Aplicar cambios».", points.Count);
         }
         catch (Exception ex)
         {
-            GpuVfStatusText = "Error al leer la curva V/F: " + ex.Message;
-            AppendLog("[GPU] " + GpuVfStatusText, LogLevel.Warning);
+            GpuVfReadFailed = true;
+            GpuVfStatusText = L.Tr("Error al leer la curva V/F: {0}", ex.Message);
+            AppendLog(L.Tr("[GPU] {0}", GpuVfStatusText), LogLevel.Warning);
         }
         finally { Volatile.Write(ref _vfReadRunning, 0); }
     }
@@ -980,18 +984,18 @@ public sealed partial class MainViewModel
             {
                 MarkGpuFault("El controlador no respondió al reaplicar la curva V/F guardada.");
                 GpuVfStatusText = "La curva guardada no se pudo reaplicar; se muestra la curva actual.";
-                AppendLog("[GPU] " + GpuVfStatusText, LogLevel.Warning);
+                AppendLog(L.Tr("[GPU] {0}", GpuVfStatusText), LogLevel.Warning);
             }
             else if (result is { Success: true })
             {
                 Settings.GpuVfApplied = true;
                 _settingsService.ScheduleSave();
-                GpuVfStatusText = "Curva guardada reaplicada. " + result.Message;
+                GpuVfStatusText = L.Tr("Curva guardada reaplicada. {0}", result.Message);
             }
             else
             {
-                GpuVfStatusText = "No se pudo reaplicar la curva guardada. " + result?.Message;
-                AppendLog("[GPU] " + GpuVfStatusText, LogLevel.Warning);
+                GpuVfStatusText = L.Tr("No se pudo reaplicar la curva guardada. {0}", result?.Message);
+                AppendLog(L.Tr("[GPU] {0}", GpuVfStatusText), LogLevel.Warning);
             }
         }
 
@@ -1002,7 +1006,7 @@ public sealed partial class MainViewModel
         {
             MarkGpuFault("El controlador no respondió al leer la curva V/F.");
             GpuVfStatusText = "El controlador no respondió al leer la curva V/F. Se reintentará al reactivar.";
-            AppendLog("[GPU] " + GpuVfStatusText, LogLevel.Warning);
+            AppendLog(L.Tr("[GPU] {0}", GpuVfStatusText), LogLevel.Warning);
             return;
         }
         if (request != Volatile.Read(ref _vfToggleRequest)) return;
@@ -1023,7 +1027,7 @@ public sealed partial class MainViewModel
         {
             MarkGpuFault("El controlador no respondió al restaurar la curva V/F.");
             GpuVfStatusText = "El controlador no respondió; la curva V/F puede seguir aplicada.";
-            AppendLog("[GPU] " + GpuVfStatusText, LogLevel.Warning);
+            AppendLog(L.Tr("[GPU] {0}", GpuVfStatusText), LogLevel.Warning);
             return;
         }
 
@@ -1043,8 +1047,8 @@ public sealed partial class MainViewModel
         _settingsService.ScheduleSave();
         OnPropertyChanged(nameof(GpuVfEnabled));
         OnPropertyChanged(nameof(GpuVfCurveVisible));
-        GpuVfStatusText = "No se pudo confirmar la restauración de la curva V/F: " + result?.Message;
-        AppendLog("[GPU] " + GpuVfStatusText, LogLevel.Warning);
+        GpuVfStatusText = L.Tr("No se pudo confirmar la restauración de la curva V/F: {0}", result?.Message);
+        AppendLog(L.Tr("[GPU] {0}", GpuVfStatusText), LogLevel.Warning);
     }
 
     /// <summary>Guarda los puntos y deltas de la curva V/F aplicada correctamente.</summary>
@@ -1102,7 +1106,7 @@ public sealed partial class MainViewModel
                 MarkGpuFault("El controlador no respondió al escribir la curva V/F.");
                 GpuVfStatusText = "El controlador no respondió al aplicar la curva V/F.";
                 GpuResultText = GpuVfStatusText;
-                AppendLog("[GPU] " + GpuVfStatusText, LogLevel.Error);
+                AppendLog(L.Tr("[GPU] {0}", GpuVfStatusText), LogLevel.Error);
                 StatusText = GpuVfStatusText;
                 return false;
             }
@@ -1110,7 +1114,7 @@ public sealed partial class MainViewModel
             if (result is null) return false;
             GpuVfStatusText = result.Message;
             GpuResultText = result.Message;
-            AppendLog("[GPU] " + result.Message, result.Success ? LogLevel.Success : LogLevel.Error);
+            AppendLog(L.Tr("[GPU] {0}", result.Message), result.Success ? LogLevel.Success : LogLevel.Error);
             StatusText = result.Message;
             if (!result.Success) return false;
 
@@ -1120,8 +1124,8 @@ public sealed partial class MainViewModel
         }
         catch (Exception ex)
         {
-            GpuVfStatusText = "Error al aplicar la curva V/F: " + ex.Message;
-            AppendLog("[GPU] " + GpuVfStatusText, LogLevel.Error);
+            GpuVfStatusText = L.Tr("Error al aplicar la curva V/F: {0}", ex.Message);
+            AppendLog(L.Tr("[GPU] {0}", GpuVfStatusText), LogLevel.Error);
             StatusText = GpuVfStatusText;
             return false;
         }
@@ -1147,13 +1151,13 @@ public sealed partial class MainViewModel
             {
                 MarkGpuFault("El controlador no respondió al aplicar relojes/voltaje.");
                 GpuResultText = _gpuControl.FaultMessage;
-                AppendLog("[GPU] " + GpuResultText, LogLevel.Error);
+                AppendLog(L.Tr("[GPU] {0}", GpuResultText), LogLevel.Error);
                 StatusText = GpuResultText;
                 return;
             }
             if (result is null) return;
             GpuResultText = result.Message;
-            AppendLog("[GPU] " + result.Message, result.Success ? LogLevel.Success : LogLevel.Error);
+            AppendLog(L.Tr("[GPU] {0}", result.Message), result.Success ? LogLevel.Success : LogLevel.Error);
             if (result.Success)
             {
                 RecordGpuTuningApplied(offsets.CoreOffsetMhz, offsets.MemoryOffsetMhz, offsets.VoltageOffsetMv);
@@ -1165,8 +1169,8 @@ public sealed partial class MainViewModel
         }
         catch (Exception ex)
         {
-            GpuResultText = "Error al aplicar los ajustes de GPU: " + ex.Message;
-            AppendLog("[GPU] " + GpuResultText, LogLevel.Error);
+            GpuResultText = L.Tr("Error al aplicar los ajustes de GPU: {0}", ex.Message);
+            AppendLog(L.Tr("[GPU] {0}", GpuResultText), LogLevel.Error);
             StatusText = GpuResultText;
         }
         finally { IsBusy = false; }
@@ -1186,14 +1190,14 @@ public sealed partial class MainViewModel
             {
                 MarkGpuFault("El controlador no respondió al restaurar el ventilador.");
                 GpuResultText = _gpuControl.FaultMessage;
-                AppendLog("[GPU] " + GpuResultText, LogLevel.Error);
+                AppendLog(L.Tr("[GPU] {0}", GpuResultText), LogLevel.Error);
                 StatusText = GpuResultText;
                 return false;
             }
             if (result is not { Success: true })
             {
                 GpuResultText = result?.Message ?? "No se pudo restaurar el ventilador.";
-                AppendLog("[GPU] " + GpuResultText, LogLevel.Warning);
+                AppendLog(L.Tr("[GPU] {0}", GpuResultText), LogLevel.Warning);
                 StatusText = GpuResultText;
                 return false;
             }
@@ -1211,14 +1215,14 @@ public sealed partial class MainViewModel
             GpuResultText = result.Message;
             StatusText = GpuResultText;
             ShowGpuConfirmation("Curva del ventilador revertida");
-            AppendLog("[GPU] " + result.Message, LogLevel.Success);
+            AppendLog(L.Tr("[GPU] {0}", result.Message), LogLevel.Success);
             await RefreshGpuAsync();
             return true;
         }
         catch (Exception ex)
         {
-            GpuResultText = "Error al restaurar el ventilador: " + ex.Message;
-            AppendLog("[GPU] " + GpuResultText, LogLevel.Error);
+            GpuResultText = L.Tr("Error al restaurar el ventilador: {0}", ex.Message);
+            AppendLog(L.Tr("[GPU] {0}", GpuResultText), LogLevel.Error);
             StatusText = GpuResultText;
             return false;
         }
@@ -1239,14 +1243,14 @@ public sealed partial class MainViewModel
             {
                 MarkGpuFault("El controlador no respondió al restaurar la curva V/F.");
                 GpuResultText = _gpuControl.FaultMessage;
-                AppendLog("[GPU] " + GpuResultText, LogLevel.Error);
+                AppendLog(L.Tr("[GPU] {0}", GpuResultText), LogLevel.Error);
                 StatusText = GpuResultText;
                 return false;
             }
             if (result is not { Success: true })
             {
                 GpuResultText = result?.Message ?? "No se pudo restaurar la curva V/F.";
-                AppendLog("[GPU] " + GpuResultText, LogLevel.Warning);
+                AppendLog(L.Tr("[GPU] {0}", GpuResultText), LogLevel.Warning);
                 StatusText = GpuResultText;
                 return false;
             }
@@ -1270,14 +1274,14 @@ public sealed partial class MainViewModel
             GpuVfStatusText = "Curva V/F revertida. El ventilador y los relojes no se han modificado.";
             StatusText = GpuResultText;
             ShowGpuConfirmation("Curva V/F revertida");
-            AppendLog("[GPU] " + result.Message, LogLevel.Success);
+            AppendLog(L.Tr("[GPU] {0}", result.Message), LogLevel.Success);
             await RefreshGpuAsync();
             return true;
         }
         catch (Exception ex)
         {
-            GpuResultText = "Error al restaurar la curva V/F: " + ex.Message;
-            AppendLog("[GPU] " + GpuResultText, LogLevel.Error);
+            GpuResultText = L.Tr("Error al restaurar la curva V/F: {0}", ex.Message);
+            AppendLog(L.Tr("[GPU] {0}", GpuResultText), LogLevel.Error);
             StatusText = GpuResultText;
             return false;
         }
@@ -1306,14 +1310,14 @@ public sealed partial class MainViewModel
             {
                 MarkGpuFault("El controlador no respondió al restaurar los relojes.");
                 GpuResultText = _gpuControl.FaultMessage;
-                AppendLog("[GPU] " + GpuResultText, LogLevel.Error);
+                AppendLog(L.Tr("[GPU] {0}", GpuResultText), LogLevel.Error);
                 StatusText = GpuResultText;
                 return false;
             }
             if (result is not { Success: true })
             {
                 GpuResultText = result?.Message ?? "No se pudieron restaurar los relojes.";
-                AppendLog("[GPU] " + GpuResultText, LogLevel.Warning);
+                AppendLog(L.Tr("[GPU] {0}", GpuResultText), LogLevel.Warning);
                 StatusText = GpuResultText;
                 return false;
             }
@@ -1329,14 +1333,14 @@ public sealed partial class MainViewModel
             GpuResultText = result.Message;
             StatusText = GpuResultText;
             ShowGpuConfirmation("Relojes y voltaje revertidos");
-            AppendLog("[GPU] " + result.Message, LogLevel.Success);
+            AppendLog(L.Tr("[GPU] {0}", result.Message), LogLevel.Success);
             await RefreshGpuAsync();
             return true;
         }
         catch (Exception ex)
         {
-            GpuResultText = "Error al restaurar los relojes: " + ex.Message;
-            AppendLog("[GPU] " + GpuResultText, LogLevel.Error);
+            GpuResultText = L.Tr("Error al restaurar los relojes: {0}", ex.Message);
+            AppendLog(L.Tr("[GPU] {0}", GpuResultText), LogLevel.Error);
             StatusText = GpuResultText;
             return false;
         }
@@ -1359,9 +1363,8 @@ public sealed partial class MainViewModel
             }
             if (HasGpuChanges && !hasBaseline)
             {
-                GpuResultText = "No hay una línea base válida para esta GPU: los ajustes aplicados no se pueden restaurar. "
-                    + "No se borrará el estado persistente ni se afirmará que se restauró.";
-                AppendLog("[GPU] " + GpuResultText, LogLevel.Warning);
+                GpuResultText = L.Tr("No hay una línea base válida para esta GPU: los ajustes aplicados no se pueden restaurar. No se borrará el estado persistente ni se afirmará que se restauró.");
+                AppendLog(L.Tr("[GPU] {0}", GpuResultText), LogLevel.Warning);
                 StatusText = GpuResultText;
                 return GpuUndoOutcome.NoBaseline;
             }
@@ -1372,17 +1375,17 @@ public sealed partial class MainViewModel
             {
                 MarkGpuFault("El controlador no respondió al restaurar los valores GPU.");
                 GpuResultText = _gpuControl.FaultMessage;
-                AppendLog("[GPU] " + GpuResultText, LogLevel.Error);
+                AppendLog(L.Tr("[GPU] {0}", GpuResultText), LogLevel.Error);
                 StatusText = GpuResultText;
                 return GpuUndoOutcome.Failed;
             }
             if (result is not { Success: true })
             {
                 // Los indicadores persistentes solo se limpian tras una restauración completa.
-                GpuResultText = "No se restauraron todos los valores GPU: "
-                    + (result?.Message ?? "sin respuesta del controlador");
+                GpuResultText = L.Tr("No se restauraron todos los valores GPU: {0}",
+                    result?.Message ?? L.Tr("sin respuesta del controlador"));
                 GpuVfStatusText = GpuResultText;
-                AppendLog("[GPU] " + GpuResultText, LogLevel.Warning);
+                AppendLog(L.Tr("[GPU] {0}", GpuResultText), LogLevel.Warning);
                 StatusText = GpuResultText;
                 return GpuUndoOutcome.Failed;
             }
@@ -1413,15 +1416,15 @@ public sealed partial class MainViewModel
             GpuVfCurveUpdated?.Invoke();
             GpuResultText = result.Message;
             GpuVfStatusText = "Curva V/F restaurada al estado guardado.";
-            AppendLog("[GPU] Restauración: " + result.Message, LogLevel.Success);
+            AppendLog(L.Tr("[GPU] Restauración: {0}", result.Message), LogLevel.Success);
             await RefreshGpuAsync();
             StatusText = GpuResultText;
             return GpuUndoOutcome.Restored;
         }
         catch (Exception ex)
         {
-            GpuResultText = "Error al restaurar la GPU: " + ex.Message;
-            AppendLog("[GPU] " + GpuResultText, LogLevel.Error);
+            GpuResultText = L.Tr("Error al restaurar la GPU: {0}", ex.Message);
+            AppendLog(L.Tr("[GPU] {0}", GpuResultText), LogLevel.Error);
             StatusText = GpuResultText;
             return GpuUndoOutcome.Failed;
         }

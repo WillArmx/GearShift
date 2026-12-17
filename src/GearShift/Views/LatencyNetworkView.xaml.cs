@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using GearShift.Services;
 using GearShift.ViewModels;
+using L = GearShift.Services.LocalizationService;
 
 namespace GearShift.Views;
 
@@ -82,7 +83,7 @@ public partial class LatencyNetworkView : UserControl, IPageActions
         }
         if (!int.TryParse(IrqCoreBox.Text.Trim(), out var core) || core < 0 || core >= Environment.ProcessorCount)
         {
-            vm.StatusText = $"Indica un núcleo válido entre 0 y {Environment.ProcessorCount - 1}.";
+            vm.StatusText = L.Tr("Indica un núcleo válido entre 0 y {0}.", Environment.ProcessorCount - 1);
             return;
         }
         await vm.ApplyPciInterruptPolicyAsync(dev, IrqMsiCheck.IsChecked == true, 1L << core);

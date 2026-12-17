@@ -14,6 +14,7 @@ using System.Windows.Media;
 using GearShift.Models;
 using GearShift.Services;
 using GearShift.Tweaks;
+using L = GearShift.Services.LocalizationService;
 // .NET 11 añade System.Windows.ThemeMode: el alias deja claro que se usa el de la app.
 using ThemeMode = GearShift.Services.ThemeMode;
 
@@ -102,7 +103,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
         {
             var selected = AllTweaks.Count(t => t.Category != TweakCategory.Debloat && t.IsSelected);
             var visible = FilteredTweaks is null ? 0 : FilteredTweaks.Cast<Tweak>().Count();
-            return $"{selected} seleccionados  ·  {visible} visibles";
+            return L.Tr("{0} seleccionados  ·  {1} visibles", selected, visible);
         }
     }
     public bool HasTweakSelection => AllTweaks.Any(t => t.Category != TweakCategory.Debloat && t.IsSelected);
@@ -111,29 +112,32 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
         get
         {
             var applied = AllTweaks.Count(t => t.IsStateVerified && t.IsApplied && t.Category != TweakCategory.Debloat);
-            return $"{applied} ajustes aplicados";
+            return L.Tr("{0} ajustes aplicados", applied);
         }
     }
     public int DebloatVisibleCount => DebloatTweaks.Cast<Tweak>().Count();
     public string DebloatSelectionSummary
-        => $"{AllTweaks.Count(t => t.Category == TweakCategory.Debloat && t.IsSelected && t.CanApply)} marcados · {DebloatVisibleCount} visibles";
+        => L.Tr("{0} marcados · {1} visibles",
+            AllTweaks.Count(t => t.Category == TweakCategory.Debloat && t.IsSelected && t.CanApply), DebloatVisibleCount);
     public bool HasDebloatSelection => AllTweaks.Any(t => t.Category == TweakCategory.Debloat && t.IsSelected && t.CanApply);
     public int RevertibleCount => AllTweaks.Count(t => t.CanRevert);
     public int RevertibleVisibleCount => RevertibleTweaks.Cast<Tweak>().Count();
     public string RevertibleSelectionSummary
-        => $"{AllTweaks.Count(t => t.CanRevert && t.IsSelected)} marcados · {RevertibleVisibleCount} visibles";
+        => L.Tr("{0} marcados · {1} visibles",
+            AllTweaks.Count(t => t.CanRevert && t.IsSelected), RevertibleVisibleCount);
     public bool HasRevertSelection => AllTweaks.Any(t => t.CanRevert && t.IsSelected);
     public IReadOnlyList<NetworkAdapterInfo> NetworkAdapters { get; }
     public string NetworkSummary => NetworkAdapters.Count == 1
-        ? "1 adaptador detectado"
-        : $"{NetworkAdapters.Count} adaptadores detectados";
+        ? L.Tr("1 adaptador detectado")
+        : L.Tr("{0} adaptadores detectados", NetworkAdapters.Count);
 
     public ObservableCollection<ProcessRow> Processes { get; } = new();
     public ObservableCollection<ProcessRow> TopMemoryProcesses { get; } = new();
     public ObservableCollection<CleanCategory> CleanerCategories { get; } = new();
     public PointCollection MemoryHistoryPoints { get; private set; } = new();
     public PointCollection MemoryHistoryAreaPoints { get; private set; } = new();
-    public string MemoryHistorySummary { get; private set; } = "Recopilando muestras...";
+    private string _memoryHistorySummary = "Recopilando muestras...";
+    public string MemoryHistorySummary { get => L.Tr(_memoryHistorySummary); private set { _memoryHistorySummary = value; OnPropertyChanged(); } }
     public ICollectionView FilteredProcesses { get; }
     public ObservableCollection<CoreOption> Cores { get; } = new();
     public IReadOnlyList<string> PriorityOptions => ProcessManagerService.PriorityNames;
@@ -178,7 +182,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
             OnPropertyChanged(nameof(VisibleTweakCount));
         }
     }
-    public string StatusText { get => _statusText; set { _statusText = value; OnPropertyChanged(); } }
+    public string StatusText { get => L.Tr(_statusText); set { _statusText = value; OnPropertyChanged(); } }
     public bool IsBusy { get => _isBusy; set { _isBusy = value; OnPropertyChanged(); } }
     public int BusyProgress
     {
@@ -209,7 +213,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
     }
     // Texto corto: se muestra en la barra lateral y en la tarjeta de métricas, donde el
     // espacio es limitado. El detalle del segundo plano vive en Ajustes.
-    public string EngineStatusText => EngineRunning ? "Motor activo" : "Motor detenido";
+    public string EngineStatusText => EngineRunning ? L.Tr("Motor activo") : L.Tr("Motor detenido");
 
     /// <summary>true cuando la aplicación se ejecuta en modo portátil (sin motor residente).</summary>
     public bool IsPortable => AppMode.IsPortable;
@@ -217,7 +221,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
     public MainViewModel()
     {
         var version = Assembly.GetEntryAssembly()?.GetName().Version;
-        AppVersion = version is null ? "2.1.0" : $"{version.Major}.{version.Minor}.{version.Build}";
+        AppVersion = version is null ? "2.2.0" : $"{version.Major}.{version.Minor}.{version.Build}";
         VersionLine = $"v{AppVersion}  ·  Windows 10 / 11";
 
         LocalizationService.Apply(Settings.Language);
@@ -237,11 +241,11 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
                 try
                 {
                     foreach (var message in _tweakService.RestoreRetiredTweaks())
-                        AppendLog("[AJUSTES] " + message, LogLevel.Info);
+                        AppendLog(L.Tr("[AJUSTES] {0}", message), LogLevel.Info);
                 }
                 catch (Exception ex)
                 {
-                    AppendLog("[AJUSTES] No se pudieron migrar los ajustes retirados: " + ex.Message,
+                    AppendLog(L.Tr("[AJUSTES] No se pudieron migrar los ajustes retirados: {0}", ex.Message),
                         LogLevel.Warning);
                 }
             });
@@ -261,7 +265,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
                                 LogLevel.Success);
                     }
                 }
-                catch (Exception ex) { AppendLog("[ARRANQUE] " + ex.Message, LogLevel.Warning); }
+                catch (Exception ex) { AppendLog(L.Tr("[ARRANQUE] {0}", ex.Message), LogLevel.Warning); }
             });
         }
 
@@ -345,9 +349,11 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
         _ = InitializeGpuAsync();
         if (!isUiShot) SyncResidentServicesLoop();
 
-        AppendLog($"Sistema detectado: {System.Summary}. Admin: {(System.IsAdministrator ? "sí" : "no")}.");
+        AppendLog(L.Tr("Sistema detectado: {0}. Admin: {1}.",
+                System.Summary, System.IsAdministrator ? L.Tr("sí") : L.Tr("no")));
         if (!System.IsSupported) AppendLog("Advertencia: versión de Windows no reconocida como Windows 10/11; algunos ajustes pueden no aplicar.", LogLevel.Warning);
-        AppendLog($"Equipo detectado: {System.DeviceType}. Perfil sugerido: {ProfileCatalog.Get(ProfileCatalog.Suggest(System)).Name}.");
+        AppendLog(L.Tr("Equipo detectado: {0}. Perfil sugerido: {1}.",
+            System.DeviceType, L.Tr(ProfileCatalog.Get(ProfileCatalog.Suggest(System)).Name)));
         AppendLog("Detectando estado real de los ajustes en segundo plano...");
     }
 
@@ -358,8 +364,8 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
         var appliedCount = AllTweaks.Count(t => t.IsStateVerified && t.IsApplied);
         var unknownCount = AllTweaks.Count(t => !t.IsStateVerified);
         StatusText = unknownCount == 0
-            ? $"Escaneo completado: {appliedCount} ajustes aplicados; todos verificados."
-            : $"Escaneo completado: {appliedCount} aplicados; {unknownCount} no se pudieron verificar.";
+            ? L.Tr("Escaneo completado: {0} ajustes aplicados; todos verificados.", appliedCount)
+            : L.Tr("Escaneo completado: {0} aplicados; {1} no se pudieron verificar.", appliedCount, unknownCount);
         AppendLog(StatusText, unknownCount == 0 ? LogLevel.Success : LogLevel.Warning);
         RunOnUI(() =>
         {
@@ -398,8 +404,8 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
         {
             // Una tarea de fondo no debe tumbar la interfaz ni dejar el indicador de ocupado
             // bloqueado. El detalle queda en el registro para poder diagnosticarlo.
-            AppendLog("[TAREA] Error inesperado: " + ex.Message, LogLevel.Error);
-            StatusText = "La tarea no se pudo completar: " + ex.Message;
+            AppendLog(L.Tr("[TAREA] Error inesperado: {0}", ex.Message), LogLevel.Error);
+            StatusText = L.Tr("La tarea no se pudo completar: {0}", ex.Message);
         }
         finally
         {
@@ -421,14 +427,14 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
             BusyProgress = (int)Math.Round((i + 1) * 100.0 / targets.Count);
             StatusText = string.Format(LocalizationService.T("Str_Busy_ApplyingBatch", "Aplicando {0}/{1}: {2}"), i + 1, targets.Count, t.Name);
             var res = _tweakService.Apply(t, message => AppendLog(message));
-            AppendLog($"[APLICAR] {t.Name}: {(res.Success ? "OK" : "ERROR")} - {res.Message}",
+            AppendLog(L.Tr("[APLICAR] {0}: {1} - {2}", t.Name, res.Success ? "OK" : "ERROR", res.Message),
                 res.Success ? LogLevel.Success : LogLevel.Error);
             if (res.Success) ok++; else fail++;
             t.IsSelected = false;
         }
         BusyProgress = 0;
         _tweakService.RefreshAppliedStates(AllTweaks);
-        StatusText = $"Aplicación completada. OK: {ok}, errores: {fail}.";
+        StatusText = L.Tr("Aplicación completada. OK: {0}, errores: {1}.", ok, fail);
         RunOnUI(() => FilteredTweaks.Refresh());
         return (ok, fail);
     }
@@ -457,7 +463,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
             BusyProgress = (int)Math.Round((i + 1) * 100.0 / targets.Count);
             StatusText = string.Format(LocalizationService.T("Str_Busy_RevertingBatch", "Revirtiendo {0}/{1}: {2}"), i + 1, targets.Count, tweak.Name);
             var result = _tweakService.Revert(tweak, message => AppendLog(message));
-            AppendLog($"[REVERTIR] {tweak.Name}: {(result.Success ? "OK" : "ERROR")} - {result.Message}",
+            AppendLog(L.Tr("[REVERTIR] {0}: {1} - {2}", tweak.Name, result.Success ? "OK" : "ERROR", result.Message),
                 result.Success ? LogLevel.Success : LogLevel.Error);
             if (result.Success) ok++; else fail++;
             tweak.IsSelected = false;
@@ -465,7 +471,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
         BusyProgress = 0;
 
         _tweakService.RefreshAppliedStates(AllTweaks);
-        StatusText = $"Reversión completada. OK: {ok}, errores: {fail}.";
+        StatusText = L.Tr("Reversión completada. OK: {0}, errores: {1}.", ok, fail);
         RunOnUI(() =>
         {
             FilteredTweaks.Refresh();
@@ -489,7 +495,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
     /// </summary>
     public async Task<(string Summary, bool Complete)> UndoEverythingAsync()
     {
-        if (IsBusy) return ("No se ejecutó: hay otra tarea en curso.", false);
+        if (IsBusy) return (L.Tr("No se ejecutó: hay otra tarea en curso."), false);
         IsBusy = true;
         var lines = new List<string>();
         var complete = true;
@@ -501,26 +507,26 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
 
             var tweaks = await Task.Run(() =>
                 _tweakService.RevertAllAvailable(_catalogTweaks, message => AppendLog(message)));
-            AppendLog($"[DESHACER] Ajustes: {tweaks.Restored} restaurados, {tweaks.Failed} con error, "
-                + $"{tweaks.Unavailable} sin restauración automática.",
+            AppendLog(L.Tr("[DESHACER] Ajustes: {0} restaurados, {1} con error, {2} sin restauración automática.",
+                    tweaks.Restored, tweaks.Failed, tweaks.Unavailable),
                 tweaks.Failed == 0 ? LogLevel.Success : LogLevel.Warning);
             lines.Add(tweaks.Failed == 0
-                ? $"Ajustes: {tweaks.Restored} restaurados."
-                : $"Ajustes: {tweaks.Restored} restaurados, {tweaks.Failed} con error.");
+                ? L.Tr("Ajustes: {0} restaurados.", tweaks.Restored)
+                : L.Tr("Ajustes: {0} restaurados, {1} con error.", tweaks.Restored, tweaks.Failed));
             if (tweaks.Failed > 0) complete = false;
             if (tweaks.Unavailable > 0)
-                lines.Add($"Sin restauración automática: {tweaks.Unavailable} ajustes.");
+                lines.Add(L.Tr("Sin restauración automática: {0} ajustes.", tweaks.Unavailable));
 
             var (startupOk, startupRestored) = RestoreStartup();
             lines.Add(startupOk
-                ? $"Programas de inicio: {startupRestored} restaurados."
-                : "Programas de inicio: no se pudieron restaurar.");
+                ? L.Tr("Programas de inicio: {0} restaurados.", startupRestored)
+                : L.Tr("Programas de inicio: no se pudieron restaurar."));
             if (!startupOk) complete = false;
 
             var (irqRestored, irqFailed) = await Task.Run(() =>
                 _latencyService.RestoreAllStored(message => AppendLog(message)));
             if (irqRestored > 0 || irqFailed > 0)
-                lines.Add($"MSI-X / IRQ / RSS: {irqRestored} restaurados, {irqFailed} con error.");
+                lines.Add(L.Tr("MSI-X / IRQ / RSS: {0} restaurados, {1} con error.", irqRestored, irqFailed));
             if (irqFailed > 0) complete = false;
 
             // ResetGpuDefaultsAsync comprueba IsBusy: hay que liberarlo antes de llamarlo.
@@ -529,27 +535,27 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
             IsBusy = true;
             lines.Add(gpu switch
             {
-                GpuUndoOutcome.Restored => "GPU: valores guardados restaurados.",
-                GpuUndoOutcome.Nothing => "GPU: sin cambios que restaurar.",
-                GpuUndoOutcome.NoBaseline => "GPU: no se restauró; no hay una línea base válida.",
-                _ => "GPU: no se pudo restaurar. Revisa el registro."
+                GpuUndoOutcome.Restored => L.Tr("GPU: valores guardados restaurados."),
+                GpuUndoOutcome.Nothing => L.Tr("GPU: sin cambios que restaurar."),
+                GpuUndoOutcome.NoBaseline => L.Tr("GPU: no se restauró; no hay una línea base válida."),
+                _ => L.Tr("GPU: no se pudo restaurar. Revisa el registro.")
             });
             if (gpu is GpuUndoOutcome.NoBaseline or GpuUndoOutcome.Failed) complete = false;
 
-            lines.Add(engineStopped ? "Motor: detenido." : "Motor: no se pudo detener.");
+            lines.Add(engineStopped ? L.Tr("Motor: detenido.") : L.Tr("Motor: no se pudo detener."));
             if (!engineStopped) complete = false;
 
             await Task.Run(RefreshStates);
-            lines.Add(complete ? "Deshacer completo." : "Deshacer incompleto: revisa el registro.");
+            lines.Add(complete ? L.Tr("Deshacer completo.") : L.Tr("Deshacer incompleto: revisa el registro."));
             StatusText = complete
                 ? "Deshacer completo: ajustes, inicio y GPU restaurados, motor detenido."
                 : "Deshacer incompleto: revisa qué parte falló en el resultado.";
         }
         catch (Exception ex)
         {
-            AppendLog("[DESHACER] Error inesperado: " + ex.Message, LogLevel.Error);
-            lines.Add("Error inesperado: " + ex.Message);
-            StatusText = "Deshacer incompleto: " + ex.Message;
+            AppendLog(L.Tr("[DESHACER] Error inesperado: {0}", ex.Message), LogLevel.Error);
+            lines.Add(L.Tr("Error inesperado: {0}", ex.Message));
+            StatusText = L.Tr("Deshacer incompleto: {0}", ex.Message);
             complete = false;
         }
         finally { IsBusy = false; }

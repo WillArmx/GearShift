@@ -14,6 +14,7 @@ using System.Windows.Media;
 using GearShift.Models;
 using GearShift.Services;
 using GearShift.Tweaks;
+using L = GearShift.Services.LocalizationService;
 using ThemeMode = GearShift.Services.ThemeMode;
 
 namespace GearShift.ViewModels;
@@ -61,9 +62,10 @@ public sealed partial class MainViewModel
         get
         {
             var visible = FilteredLogEntries.Cast<LogEntry>().Count();
+            var start = _sessionStart.ToString("HH:mm");
             return visible == LogEntries.Count
-                ? $"{LogEntries.Count} eventos desde las {_sessionStart:HH:mm}"
-                : $"{visible} de {LogEntries.Count} eventos desde las {_sessionStart:HH:mm}";
+                ? L.Tr("{0} eventos desde las {1}", LogEntries.Count, start)
+                : L.Tr("{0} de {1} eventos desde las {2}", visible, LogEntries.Count, start);
         }
     }
     public bool IsLogEmpty => LogEntries.Count == 0;
@@ -90,7 +92,7 @@ public sealed partial class MainViewModel
         var entry = new LogEntry
         {
             Level = level ?? LogEntry.Classify(message),
-            Message = message
+            Message = L.Tr(message)
         };
 
         RunOnUI(() =>

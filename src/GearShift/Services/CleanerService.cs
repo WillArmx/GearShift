@@ -1,10 +1,11 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using GearShift.Models;
+using L = GearShift.Services.LocalizationService;
 
 namespace GearShift.Services;
 
@@ -74,9 +75,9 @@ public sealed class CleanerService
         {
             var protection = ProcessProtection.Detect(running, customGameExecutables);
             if (protection.GameDetected)
-                return new CleanResult(0, 0, "Limpieza omitida: hay un juego abierto.");
+                return new CleanResult(0, 0, L.Tr("Limpieza omitida: hay un juego abierto."), Skipped: true);
             if (protection.DetectionFailed)
-                return new CleanResult(0, 0, "Limpieza omitida: no se pudo verificar la protección de procesos.");
+                return new CleanResult(0, 0, L.Tr("Limpieza omitida: no se pudo verificar la protección de procesos."), Skipped: true);
         }
         finally
         {
@@ -91,7 +92,7 @@ public sealed class CleanerService
         {
             if (target.ProcessName is not null && IsProcessRunning(target.ProcessName))
             {
-                details.Add($"{target.Name}: omitida porque el proceso está abierto.");
+                details.Add(L.Tr("{0}: omitida porque el proceso está abierto.", L.Tr(target.Name)));
                 continue;
             }
 
@@ -105,7 +106,8 @@ public sealed class CleanerService
                     foreach (var pattern in target.Patterns)
                         TryDelete(dir, pattern, ref items, ref bytes);
             }
-            details.Add($"{target.Name}: {items - beforeItems} elementos ({CleanResult.FormatBytes(bytes - beforeBytes)}).");
+            details.Add(L.Tr("{0}: {1} elementos ({2}).",
+                L.Tr(target.Name), items - beforeItems, CleanResult.FormatBytes(bytes - beforeBytes)));
         }
 
         if (settings.CleanRecycleBin)
@@ -124,23 +126,24 @@ public sealed class CleanerService
                 {
                     bytes += freedBytes;
                     items += (int)Math.Min(int.MaxValue, freedItems);
-                    details.Add($"Papelera de reciclaje: {freedItems} elementos ({CleanResult.FormatBytes(freedBytes)}).");
+                    details.Add(L.Tr("Papelera de reciclaje: {0} elementos ({1}).",
+                        freedItems, CleanResult.FormatBytes(freedBytes)));
                 }
                 else
                 {
-                    details.Add($"No se pudo vaciar la papelera (HRESULT 0x{result:X8}).");
+                    details.Add(L.Tr("No se pudo vaciar la papelera (HRESULT 0x{0:X8}).", result));
                 }
             }
             catch (Exception ex)
             {
-                details.Add("No se pudo vaciar la papelera: " + ex.Message);
+                details.Add(L.Tr("No se pudo vaciar la papelera: {0}", ex.Message));
             }
         }
 
         if (settings.CleanDns)
         {
             var result = ShellRunner.Run("ipconfig", "/flushdns");
-            details.Add(result.ok ? "Caché DNS vaciada." : "No se pudo vaciar la caché DNS.");
+            details.Add(result.ok ? L.Tr("Caché DNS vaciada.") : L.Tr("No se pudo vaciar la caché DNS."));
         }
 
         return new CleanResult(items, bytes, string.Join("\n", details));

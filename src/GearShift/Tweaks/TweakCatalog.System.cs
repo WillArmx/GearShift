@@ -1,10 +1,11 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using Microsoft.Win32;
 using GearShift.Models;
 using GearShift.Services;
+using L = GearShift.Services.LocalizationService;
 
 namespace GearShift.Tweaks;
 
@@ -98,7 +99,7 @@ public static partial class TweakCatalog
             {
                 if (!ctx.Backup.BackupRegistryValue(id, RegistryHive.LocalMachine, "64",
                     ServiceRegistryRoot + service.Name, "Start"))
-                    return new(false, "No se pudo guardar el respaldo del servicio " + service.Name + ". No se hicieron cambios.");
+                    return new(false, L.Tr("No se pudo guardar el respaldo del servicio {0}. No se hicieron cambios.", service.Name));
             }
 
             var configured = ShellRunner.PowerShell(BuildServicesApplyScript(present), 120000);
@@ -108,13 +109,13 @@ public static partial class TweakCatalog
                 var synchronized = restored && ShellRunner.PowerShell(BuildServicesSyncScript(NonEssentialServices.Select(service => service.Name)), 120000).ok;
                 return new(false, restored
                     ? synchronized
-                        ? "No se pudieron ajustar los servicios. Se recuperó la configuración anterior: " + configured.msg
-                        : "No se pudieron ajustar los servicios. Se recuperaron los valores de registro; reinicia para completar la restauración. " + configured.msg
-                    : "No se pudieron ajustar los servicios ni completar la restauración: " + configured.msg);
+                        ? L.Tr("No se pudieron ajustar los servicios. Se recuperó la configuración anterior: {0}", configured.msg)
+                        : L.Tr("No se pudieron ajustar los servicios. Se recuperaron los valores de registro; reinicia para completar la restauración. {0}", configured.msg)
+                    : L.Tr("No se pudieron ajustar los servicios ni completar la restauración: {0}", configured.msg));
             }
 
             var disabled = present.Count(service => service.Start == 4);
-            return new(true, $"Servicios ajustados: {present.Count} ({disabled} deshabilitados, {present.Count - disabled} en manual). Reinicia si algún cambio no surte efecto.");
+            return new(true, L.Tr("Servicios ajustados: {0} ({1} deshabilitados, {2} en manual). Reinicia si algún cambio no surte efecto.", present.Count, disabled, present.Count - disabled));
         },
         Revert = ctx =>
         {
@@ -124,7 +125,7 @@ public static partial class TweakCatalog
             var synchronized = ShellRunner.PowerShell(BuildServicesSyncScript(NonEssentialServices.Select(service => service.Name)), 120000);
             return new(true, synchronized.ok
                 ? "Se restauraron los tipos de inicio originales de los servicios."
-                : "Se restauraron los valores de registro. Reinicia Windows para completar la restauración: " + synchronized.msg);
+                : L.Tr("Se restauraron los valores de registro. Reinicia Windows para completar la restauración: {0}", synchronized.msg));
         },
         Detect = _ =>
         {
@@ -346,16 +347,16 @@ public static partial class TweakCatalog
             foreach (var (name, _) in present)
             {
                 if (!ctx.Backup.BackupRegistryValue(id, RegistryHive.LocalMachine, "64", ServiceRegistryRoot + name, "Start"))
-                    return new(false, $"No se pudo respaldar el servicio {name}.");
+                    return new(false, L.Tr("No se pudo respaldar el servicio {0}.", name));
             }
 
             var configured = ShellRunner.PowerShell(BuildServicesApplyScript(present), 60000);
             if (!configured.ok)
             {
                 ctx.Backup.RestoreRegistryForTweak(id);
-                return new(false, "No se pudieron poner en Manual: " + configured.msg);
+                return new(false, L.Tr("No se pudieron poner en Manual: {0}", configured.msg));
             }
-            return new(true, $"Servicios de descubrimiento en Manual ({present.Count}).");
+            return new(true, L.Tr("Servicios de descubrimiento en Manual ({0}).", present.Count));
         },
         Revert = ctx =>
         {

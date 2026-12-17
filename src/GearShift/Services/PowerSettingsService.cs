@@ -1,9 +1,10 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using L = GearShift.Services.LocalizationService;
 
 namespace GearShift.Services;
 
@@ -46,13 +47,14 @@ public static class PowerSettingsService
 
     public static (bool ok, string msg) ApplyAcZero(string tweakId, string subgroupGuid, string settingGuid, string label)
     {
+        label = L.Tr(label);
         var scheme = GetActiveSchemeGuid();
         if (scheme is null)
-            return (false, $"No se pudo detectar el plan de energía activo para {label}.");
+            return (false, L.Tr("No se pudo detectar el plan de energía activo para {0}.", label));
 
         var current = QueryAcIndex(scheme, subgroupGuid, settingGuid);
         if (!current.HasValue)
-            return (false, $"No se pudo leer el estado actual de {label} en el plan activo.");
+            return (false, L.Tr("No se pudo leer el estado actual de {0} en el plan activo.", label));
 
         var backupPath = BackupPathFor(tweakId);
         var hadBackup = File.Exists(backupPath);
@@ -61,8 +63,8 @@ public static class PowerSettingsService
         if (current.Value == 0)
         {
             return hadBackup
-                ? (true, $"{label} ya estaba desactivado en corriente alterna (AC).")
-                : (true, $"{label} ya estaba desactivado; no se creó un respaldo porque no hubo cambios.");
+                ? (true, L.Tr("{0} ya estaba desactivado en corriente alterna (AC).", label))
+                : (true, L.Tr("{0} ya estaba desactivado; no se creó un respaldo porque no hubo cambios.", label));
         }
 
         if (hadBackup)
@@ -72,11 +74,11 @@ public static class PowerSettingsService
             {
                 var existing = JsonSerializer.Deserialize<PowerSettingBackup>(File.ReadAllText(backupPath));
                 if (existing is null || string.IsNullOrWhiteSpace(existing.SchemeGuid))
-                    return (false, $"El respaldo de {label} no es válido; no se cambió nada.");
+                    return (false, L.Tr("El respaldo de {0} no es válido; no se cambió nada.", label));
             }
             catch (Exception ex)
             {
-                return (false, $"No se pudo leer el respaldo de {label}: {ex.Message}");
+                return (false, L.Tr("No se pudo leer el respaldo de {0}: {1}", label, ex.Message));
             }
         }
         else
@@ -89,7 +91,7 @@ public static class PowerSettingsService
             }
             catch (Exception ex)
             {
-                return (false, $"No se pudo guardar el respaldo de {label}: {ex.Message}");
+                return (false, L.Tr("No se pudo guardar el respaldo de {0}: {1}", label, ex.Message));
             }
         }
 
@@ -98,7 +100,7 @@ public static class PowerSettingsService
         {
             // No se escribió nada: si el respaldo es nuevo, no debe quedar como si hubiera cambio.
             if (!hadBackup) { try { File.Delete(backupPath); } catch { } }
-            return (false, $"No se pudo desactivar {label} en corriente alterna: {setRes.msg}");
+            return (false, L.Tr("No se pudo desactivar {0} en corriente alterna: {1}", label, setRes.msg));
         }
 
         ShellRunner.Run("powercfg", $"/setactive {scheme}");
@@ -112,19 +114,20 @@ public static class PowerSettingsService
             if (rollback.ok)
             {
                 if (!hadBackup) { try { File.Delete(backupPath); } catch { } }
-                return (false, $"Windows no confirmó el cambio en {label}. Se recuperó el valor anterior.");
+                return (false, L.Tr("Windows no confirmó el cambio en {0}. Se recuperó el valor anterior.", label));
             }
-            return (false, $"Windows no confirmó el cambio en {label}. El respaldo se conserva para reintentar la reversión.");
+            return (false, L.Tr("Windows no confirmó el cambio en {0}. El respaldo se conserva para reintentar la reversión.", label));
         }
 
-        return (true, $"{label} desactivado en corriente alterna (AC).");
+        return (true, L.Tr("{0} desactivado en corriente alterna (AC).", label));
     }
 
     public static (bool ok, string msg) RestoreAc(string tweakId, string subgroupGuid, string settingGuid, string label)
     {
+        label = L.Tr(label);
         var path = BackupPathFor(tweakId);
         if (!File.Exists(path))
-            return (false, $"No se encontró respaldo previo de {label}.");
+            return (false, L.Tr("No se encontró respaldo previo de {0}.", label));
 
         PowerSettingBackup? backup;
         try
@@ -133,23 +136,23 @@ public static class PowerSettingsService
         }
         catch (Exception ex)
         {
-            return (false, $"El respaldo de {label} no es válido: {ex.Message}");
+            return (false, L.Tr("El respaldo de {0} no es válido: {1}", label, ex.Message));
         }
 
         if (backup is null || string.IsNullOrWhiteSpace(backup.SchemeGuid))
-            return (false, $"El respaldo de {label} está incompleto.");
+            return (false, L.Tr("El respaldo de {0} está incompleto.", label));
 
         var setRes = ShellRunner.Run("powercfg",
             $"/setacvalueindex {backup.SchemeGuid} {subgroupGuid} {settingGuid} {backup.OriginalAcValue}");
         if (!setRes.ok)
-            return (false, $"No se pudo restaurar {label}: {setRes.msg}");
+            return (false, L.Tr("No se pudo restaurar {0}: {1}", label, setRes.msg));
 
         var active = GetActiveSchemeGuid();
         if (string.Equals(active, backup.SchemeGuid, StringComparison.OrdinalIgnoreCase))
             ShellRunner.Run("powercfg", $"/setactive {backup.SchemeGuid}");
 
         try { File.Delete(path); } catch { }
-        return (true, $"Se restauró la configuración original de {label}.");
+        return (true, L.Tr("Se restauró la configuración original de {0}.", label));
     }
 
     /// <summary>Plan de energía activo, compartido con otros servicios que usan powercfg.</summary>

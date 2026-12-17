@@ -1,6 +1,7 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Text.Json;
+using L = GearShift.Services.LocalizationService;
 
 namespace GearShift.Services;
 
@@ -132,8 +133,8 @@ public static class GpuMsiService
 
         var parts = r.stdout.Trim().Split('|');
         return parts.Length == 3 && parts[0] == "VO_RESULT" && parts[1] == "APPLIED"
-            ? (true, $"MSI Mode activado en {parts[2]} GPU(s) PCIe. Requiere reinicio.")
-            : (false, "No se pudo confirmar la activación de MSI Mode.");
+            ? (true, L.Tr("MSI Mode activado en {0} GPU(s) PCIe. Requiere reinicio.", parts[2]))
+            : (false, L.Tr("No se pudo confirmar la activación de MSI Mode."));
     }
 
     public static (bool ok, string msg) Restore()
@@ -166,7 +167,7 @@ public static class GpuMsiService
 
         var parts = r.stdout.Trim().Split('|');
         return parts.Length == 3 && parts[0] == "VO_RESULT" && parts[1] == "RESTORED"
-            ? (true, $"Estado original de MSI Mode restaurado en {parts[2]} GPU(s). Requiere reinicio.")
-            : (false, "No se confirmó la restauración de MSI Mode.");
+            ? (true, L.Tr("Estado original de MSI Mode restaurado en {0} GPU(s). Requiere reinicio.", parts[2]))
+            : (false, L.Tr("No se confirmó la restauración de MSI Mode."));
     }
 }

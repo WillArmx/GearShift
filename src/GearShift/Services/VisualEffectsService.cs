@@ -1,12 +1,16 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
+using L = GearShift.Services.LocalizationService;
 
 namespace GearShift.Services;
 
-// Efectos visuales de Windows: deja solo 4 opciones básicas (cuadros combinados,
-// contenido al arrastrar, rectángulo translúcido y suavizado de fuentes).
+// Efectos visuales de Windows: perfil "Personalizar" que conserva el aspecto de Windows 11
+// y solo quita lo que no se nota (desplazamiento suave de listas, animación interna de
+// controles, animaciones de la barra de tareas y guardado de miniaturas). No toca Peek,
+// las miniaturas, la animación de minimizar ni la transparencia.
 // Bits de UserPreferencesMask en Win11: menús=b0/0x02, combo=b0/0x04, scroll=b0/0x08,
 // fade=b1/0x02+0x04, tooltips=b1/0x08+0x10, sombra puntero=b1/0x20, sombras ventanas=b2/0x04, animar=b4/0x02.
 public static class VisualEffectsService
@@ -20,13 +24,13 @@ public static class VisualEffectsService
     private const string VisualFxKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects";
     private const string MaskValueName = "UserPreferencesMask";
 
-    /// <summary>Efectos que el perfil mantiene activos (los marcados en Opciones de rendimiento).</summary>
+    /// <summary>Efectos que el perfil mantiene activos para conservar el aspecto de Windows.</summary>
     public static IReadOnlyList<string> KeptEffects { get; } = new[]
     {
-        "Deslizar los cuadros combinados al abrirlos",
-        "Mostrar el contenido de la ventana mientras se arrastra",
-        "Mostrar el rectángulo de selección translúcido",
-        "Suavizar bordes para las fuentes de pantalla"
+        "sombras de ventanas y del puntero",
+        "menús, cuadros combinados y tooltips animados",
+        "contenido al arrastrar y selección translúcida",
+        "suavizado de fuentes y sombras de etiquetas"
     };
 
     /// <summary>Valores de Registro que forman parte del perfil, con su estado objetivo.</summary>
@@ -38,51 +42,51 @@ public static class VisualEffectsService
     /// </summary>
     public static IReadOnlyList<RegistryTarget> Targets { get; } = new List<RegistryTarget>
     {
-        // Animaciones: desactivadas salvo los cuadros combinados (que viven en la máscara).
-        new(WindowMetricsKey, "MinAnimate", "0", RegistryValueKind.String),
+        // Animaciones de la barra de tareas y caché de miniaturas: apenas se notan.
         new(ExplorerAdvancedKey, "TaskbarAnimations", 0, RegistryValueKind.DWord),
-        new(DwmKey, "EnableAeroPeek", 0, RegistryValueKind.DWord),
         new(DwmKey, "AlwaysHibernateThumbnails", 0, RegistryValueKind.DWord),
 
-        // Efectos que se conservan.
+        // Efectos que definen el aspecto y se conservan.
         new(DesktopKey, "DragFullWindows", "1", RegistryValueKind.String),
         new(ExplorerAdvancedKey, "ListviewAlphaSelect", 1, RegistryValueKind.DWord),
+        new(ExplorerAdvancedKey, "ListviewShadow", 1, RegistryValueKind.DWord),
         new(DesktopKey, "FontSmoothing", "2", RegistryValueKind.String),
         new(DesktopKey, "FontSmoothingType", 2, RegistryValueKind.DWord),
-
-        // Nitidez frente a miniaturas y sombras de etiquetas.
-        new(ExplorerAdvancedKey, "IconsOnly", 1, RegistryValueKind.DWord),
-        new(ExplorerAdvancedKey, "ListviewShadow", 0, RegistryValueKind.DWord),
 
         // Sin este valor Windows vuelve a "Mejor rendimiento" al iniciar sesión y reescribe
         // las casillas: es la causa habitual de que los ajustes no se mantengan.
         new(VisualFxKey, "VisualFXSetting", 3, RegistryValueKind.DWord)
     };
 
-    /// <summary>Valores de Registro que guarda el respaldo (los 11 anteriores y la máscara).</summary>
-    public const int BackedUpValueCount = 12;
+    /// <summary>Valores de Registro que guarda el respaldo (los 8 anteriores y la máscara).</summary>
+    public const int BackedUpValueCount = 9;
 
     private readonly record struct MaskBit(int ByteIndex, byte Flag, uint SpiAction);
 
     /// <summary>Máscara predeterminada de Windows 10/11: punto de partida si el valor no existe.</summary>
     private static readonly byte[] DefaultMask = { 0x9E, 0x3E, 0x07, 0x80, 0x12, 0x00, 0x00, 0x00 };
 
-    private static readonly MaskBit[] ComboAnimationBit = { new(0, 0x04, 0x1005) };
+    /// <summary>Efectos que se desactivan por ser casi imperceptibles y costar fluidez.</summary>
+    private static readonly MaskBit[] DisabledBits =
+    {
+        new(0, 0x08, 0x1007), // Desplazamiento suave de los cuadros de lista
+        new(4, 0x02, 0x1043)  // Animar los controles dentro de las ventanas
+    };
 
-    private static readonly MaskBit[] AnimationBits =
+    /// <summary>Efectos que definen el aspecto de Windows y se dejan activos.</summary>
+    private static readonly MaskBit[] EnabledBits =
     {
         new(0, 0x02, 0x1003), // Atenuar o deslizar los menús
-        new(0, 0x08, 0x1007), // Desplazamiento suave de los cuadros de lista
+        new(0, 0x04, 0x1005), // Deslizar los cuadros combinados
         new(1, 0x02, 0x1013), // Atenuar los menús al mostrarse
         new(1, 0x04, 0x1015), // Atenuar los elementos después de hacer clic
         new(1, 0x08, 0x1017), // Animar la información sobre herramientas
         new(1, 0x10, 0x1019), // Atenuar la información sobre herramientas
         new(1, 0x20, 0x101B), // Sombra bajo el puntero del mouse
-        new(2, 0x04, 0x1025), // Sombras bajo las ventanas
-        new(4, 0x02, 0x1043)  // Animar los controles dentro de las ventanas
+        new(2, 0x04, 0x1025)  // Sombras bajo las ventanas
     };
 
-    /// <summary>Máscara objetivo: limpia los bits gestionados sin tocar el resto de preferencias.</summary>
+    /// <summary>Máscara objetivo: fija solo los bits gestionados y respeta el resto de preferencias.</summary>
     public static byte[] BuildTargetMask(byte[]? current)
     {
         // La máscara histórica mide 8 bytes; se respeta un tamaño mayor si ya existía.
@@ -91,19 +95,19 @@ public static class VisualEffectsService
         var mask = new byte[size];
         Array.Copy(source, mask, Math.Min(source.Length, size));
 
-        foreach (var bit in AnimationBits) mask[bit.ByteIndex] &= (byte)~bit.Flag;
-        foreach (var bit in ComboAnimationBit) mask[bit.ByteIndex] |= bit.Flag;
+        foreach (var bit in EnabledBits) mask[bit.ByteIndex] |= bit.Flag;
+        foreach (var bit in DisabledBits) mask[bit.ByteIndex] &= (byte)~bit.Flag;
         return mask;
     }
 
     /// <summary>True si la máscara tiene los bits de este perfil en su estado objetivo.</summary>
     public static bool IsMaskOnTarget(byte[]? mask)
     {
-        foreach (var bit in AnimationBits)
+        foreach (var bit in DisabledBits)
         {
             if (GetFlag(mask, bit)) return false;
         }
-        foreach (var bit in ComboAnimationBit)
+        foreach (var bit in EnabledBits)
         {
             if (!GetFlag(mask, bit)) return false;
         }
@@ -142,11 +146,11 @@ public static class VisualEffectsService
         foreach (var target in Targets)
         {
             if (!backup.BackupRegistryValue(TweakId, RegistryHive.CurrentUser, "64", target.SubKey, target.Name))
-                return (false, "No se pudo guardar el respaldo. No se aplicaron cambios.");
+                return (false, L.Tr("No se pudo guardar el respaldo. No se aplicaron cambios."));
         }
 
         if (!backup.BackupRegistryValue(TweakId, RegistryHive.CurrentUser, "64", DesktopKey, MaskValueName))
-            return (false, "No se pudo guardar el respaldo de la máscara de efectos. No se aplicaron cambios.");
+            return (false, L.Tr("No se pudo guardar el respaldo de la máscara de efectos. No se aplicaron cambios."));
 
         // Se lee la máscara después del respaldo para partir del estado real del usuario.
         RegistryHelper.TryGetValue(RegistryHive.CurrentUser, "64", DesktopKey, MaskValueName, out var currentMask);
@@ -154,28 +158,28 @@ public static class VisualEffectsService
 
         if (!RegistryHelper.SetValue(RegistryHive.CurrentUser, "64", DesktopKey, MaskValueName,
                 targetMask, RegistryValueKind.Binary))
-            return Rollback(backup, "No se pudo escribir la máscara de efectos visuales.");
+            return Rollback(backup, L.Tr("No se pudo escribir la máscara de efectos visuales."));
 
         foreach (var target in Targets)
         {
             if (!RegistryHelper.SetValue(RegistryHive.CurrentUser, "64", target.SubKey, target.Name,
                     target.Value, target.Kind))
-                return Rollback(backup, $"No se pudo escribir el valor {target.Name}.");
+                return Rollback(backup, L.Tr("No se pudo escribir el valor {0}.", target.Name));
         }
 
         ApplyToCurrentSession();
         EnsureMask(targetMask);
 
-        return (true, "Efectos visuales aplicados. Queda activo solo esto: " +
-                      string.Join("; ", KeptEffects) + ". El resto de animaciones, sombras y miniaturas quedan desactivadas y el perfil se guarda como Personalizar.");
+        var kept = string.Join("; ", KeptEffects.Select(L.Tr));
+        return (true, L.Tr("Efectos visuales aplicados conservando el aspecto. Se mantiene: {0}. Solo se quitaron el desplazamiento suave, la animación interna de controles, las animaciones de la barra de tareas y el guardado de miniaturas; el perfil queda como Personalizar.", kept));
     }
 
     private static (bool ok, string message) Rollback(BackupService backup, string message)
     {
         var restored = backup.RestoreRegistryForTweak(TweakId);
         return (false, restored
-            ? message + " Se recuperó la configuración anterior."
-            : message + " No se pudo recuperar la configuración anterior.");
+            ? message + " " + L.Tr("Se recuperó la configuración anterior.")
+            : message + " " + L.Tr("No se pudo recuperar la configuración anterior."));
     }
 
     /// <summary>
@@ -246,9 +250,11 @@ public static class VisualEffectsService
             RegistryHelper.TryGetValue(RegistryHive.CurrentUser, "64", DesktopKey, MaskValueName, out var raw);
             var mask = raw as byte[];
 
-            foreach (var bit in AnimationBits)
+            // Primero se activan los efectos que definen el aspecto y al final se apagan los
+            // que se quitan, para que ningún SPI global vuelva a encenderlos.
+            foreach (var bit in EnabledBits)
                 SetFlagSpi(bit.SpiAction, GetFlag(mask, bit) ? 1u : 0u);
-            foreach (var bit in ComboAnimationBit)
+            foreach (var bit in DisabledBits)
                 SetFlagSpi(bit.SpiAction, GetFlag(mask, bit) ? 1u : 0u);
 
             SetFlagSpi(0x0025, ReadFlag(DesktopKey, "DragFullWindows", true) ? 1u : 0u); // SPI_SETDRAGFULLWINDOWS

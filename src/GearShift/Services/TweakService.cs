@@ -1,6 +1,7 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using GearShift.Models;
+using L = GearShift.Services.LocalizationService;
 
 namespace GearShift.Services;
 
@@ -124,7 +125,7 @@ public sealed class TweakService
 
     public TweakResult Apply(Tweak tweak, Action<string>? log = null)
     {
-        if (tweak.Apply is null) return new(false, "Sin acción de aplicar.");
+        if (tweak.Apply is null) return new(false, L.Tr("Sin acción de aplicar."));
         var ctx = new TweakExecutionContext { Backup = _backup, SystemInfo = _systemInfo, Log = log };
         try
         {
@@ -134,7 +135,7 @@ public sealed class TweakService
                 SetAppliedOnUi(tweak, true);
                 _backup.SetTweakState(tweak.Id, true);
             }
-            return res;
+            return new TweakResult(res.Success, L.Tr(res.Message));
         }
         catch (Exception ex)
         {
@@ -144,7 +145,7 @@ public sealed class TweakService
 
     public TweakResult Revert(Tweak tweak, Action<string>? log = null)
     {
-        if (!tweak.Reversible) return new(false, "Este ajuste no es reversible automáticamente.");
+        if (!tweak.Reversible) return new(false, L.Tr("Este ajuste no es reversible automáticamente."));
         var ctx = new TweakExecutionContext { Backup = _backup, SystemInfo = _systemInfo, Log = log };
         try
         {
@@ -155,15 +156,15 @@ public sealed class TweakService
             {
                 var restored = _backup.RestoreRegistryForTweak(tweak.Id);
                 res = new(restored, restored
-                    ? "Valores de registro restaurados desde respaldo."
-                    : "No se encontró un respaldo válido para este ajuste.");
+                    ? L.Tr("Valores de registro restaurados desde respaldo.")
+                    : L.Tr("No se encontró un respaldo válido para este ajuste."));
             }
             if (res.Success)
             {
                 SetAppliedOnUi(tweak, false);
                 _backup.SetTweakState(tweak.Id, false);
             }
-            return res;
+            return new TweakResult(res.Success, L.Tr(res.Message));
         }
         catch (Exception ex)
         {
@@ -208,12 +209,12 @@ public sealed class TweakService
                 if (_backup.RestoreRegistryForTweak(id))
                 {
                     _backup.ForgetTweakState(id);
-                    messages.Add($"Ajuste retirado '{id}' restaurado desde respaldo.");
+                    messages.Add(L.Tr("Ajuste retirado '{0}' restaurado desde respaldo.", id));
                 }
             }
             catch (Exception ex)
             {
-                messages.Add($"No se pudo restaurar el ajuste retirado '{id}': {ex.Message}");
+                messages.Add(L.Tr("No se pudo restaurar el ajuste retirado '{0}': {1}", id, ex.Message));
             }
         }
 
@@ -234,17 +235,17 @@ public sealed class TweakService
         {
             if (!_backup.RestoreRegistryForTweak(id))
             {
-                message = "No se pudo restaurar el permiso de ubicación aplicado por una versión anterior.";
+                message = L.Tr("No se pudo restaurar el permiso de ubicación aplicado por una versión anterior.");
                 return false;
             }
 
             _backup.ForgetTweakState(id);
-            message = "Permiso de ubicación restaurado: el tweak retirado ya no afecta al sistema.";
+            message = L.Tr("Permiso de ubicación restaurado: el tweak retirado ya no afecta al sistema.");
             return true;
         }
         catch (Exception ex)
         {
-            message = "No se pudo restaurar el permiso de ubicación anterior: " + ex.Message;
+            message = L.Tr("No se pudo restaurar el permiso de ubicación anterior: {0}", ex.Message);
             return false;
         }
     }
@@ -272,7 +273,7 @@ public sealed class TweakService
             catch (Exception ex)
             {
                 failed++;
-                log?.Invoke($"[REVERT] {tweak.Id}: no se pudo comprobar el respaldo: {ex.Message}");
+                log?.Invoke(L.Tr("[REVERT] {0}: no se pudo comprobar el respaldo: {1}", tweak.Id, ex.Message));
                 continue;
             }
 
@@ -280,20 +281,20 @@ public sealed class TweakService
             if (!tweak.Reversible)
             {
                 unavailable++;
-                log?.Invoke($"[REVERT] {tweak.Id}: no tiene restauración automática (p. ej., una aplicación desinstalada).");
+                log?.Invoke(L.Tr("[REVERT] {0}: no tiene restauración automática (p. ej., una aplicación desinstalada).", tweak.Id));
                 continue;
             }
             if (!HasRestoreData(tweak))
             {
                 failed++;
-                log?.Invoke($"[REVERT] {tweak.Id}: el respaldo existe pero está incompleto o no es válido.");
+                log?.Invoke(L.Tr("[REVERT] {0}: el respaldo existe pero está incompleto o no es válido.", tweak.Id));
                 continue;
             }
 
             var result = Revert(tweak, log);
             if (result.Success) restored++;
             else failed++;
-            log?.Invoke($"[REVERT] {tweak.Id}: {result.Message}");
+            log?.Invoke(L.Tr("[REVERT] {0}: {1}", tweak.Id, result.Message));
         }
 
         return (restored, failed, unavailable);

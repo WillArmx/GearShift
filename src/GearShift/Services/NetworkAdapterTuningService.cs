@@ -1,7 +1,8 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using L = GearShift.Services.LocalizationService;
 
 namespace GearShift.Services;
 
@@ -202,10 +203,11 @@ public static class NetworkAdapterTuningService
         var summary = result.stdout.Trim();
         var parts = summary.Split('|');
         var confirmed = parts.Length >= 4 && parts[0] == "VO_RESULT" && parts[1] == "APPLIED";
-        var adaptersNote = parts.Length >= 5 && !string.IsNullOrWhiteSpace(parts[4]) ? $" Adaptadores: {parts[4]}." : "";
+        var adaptersNote = parts.Length >= 5 && !string.IsNullOrWhiteSpace(parts[4])
+            ? L.Tr(" Adaptadores: {0}.", parts[4]) : "";
         return new(confirmed, confirmed
-            ? $"{parts[2]} propiedades ajustadas; {parts[3]} omitidas.{adaptersNote} Respaldo guardado."
-            : "No se confirmó la aplicación de los cambios.");
+            ? L.Tr("{0} propiedades ajustadas; {1} omitidas.{2} Respaldo guardado.", parts[2], parts[3], adaptersNote)
+            : L.Tr("No se confirmó la aplicación de los cambios."));
     }
 
     /// <summary>
@@ -285,9 +287,11 @@ public static class NetworkAdapterTuningService
             return new(false, result.msg);
 
         var summary = result.stdout.Trim();
-        return new(summary.StartsWith("VO_RESULT|RESTORED|", StringComparison.Ordinal),
-            summary.StartsWith("VO_RESULT|RESTORED|", StringComparison.Ordinal)
-                ? summary.Replace("VO_RESULT|RESTORED|", "Propiedades originales restauradas: ", StringComparison.Ordinal)
-                : "No se confirmó la restauración.");
+        var restored = summary.StartsWith("VO_RESULT|RESTORED|", StringComparison.Ordinal);
+        return new(restored,
+            restored
+                ? L.Tr("Propiedades originales restauradas: {0}",
+                    summary.Replace("VO_RESULT|RESTORED|", "", StringComparison.Ordinal))
+                : L.Tr("No se confirmó la restauración."));
     }
 }

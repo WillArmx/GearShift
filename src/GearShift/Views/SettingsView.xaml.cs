@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using GearShift.Services;
 using GearShift.ViewModels;
+using L = GearShift.Services.LocalizationService;
 
 namespace GearShift.Views;
 
@@ -62,7 +63,7 @@ public partial class SettingsView : UserControl, IPageActions
         }
         catch (Exception ex)
         {
-            ThemedMessageBox.Show($"No se pudo abrir el enlace: {ex.Message}", "Ajustes",
+            ThemedMessageBox.Show(L.Tr("No se pudo abrir el enlace: {0}", ex.Message), L.Tr("Ajustes"),
                 MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
@@ -96,13 +97,13 @@ public partial class SettingsView : UserControl, IPageActions
         if (Vm is not { } vm) return;
         var dlg = new Microsoft.Win32.SaveFileDialog
         {
-            Filter = "Perfil GearShift (*.json)|*.json",
+            Filter = L.Tr("Perfil GearShift (*.json)|*.json"),
             FileName = "gearshift-profile-v2.json"
         };
         if (dlg.ShowDialog() != true) return;
         var applied = vm.AllTweaks.Where(t => t.IsApplied).Select(t => t.Id);
         GearShift.Services.TelemetryAndBenchmarkService.ExportCommunityProfile(dlg.FileName, vm.Settings, applied);
-        vm.StatusText = $"Perfil exportado en {dlg.FileName}";
+        vm.StatusText = L.Tr("Perfil exportado en {0}", dlg.FileName);
     }
 
     private void AddTurboExe_Click(object sender, RoutedEventArgs e)
@@ -125,12 +126,12 @@ public partial class SettingsView : UserControl, IPageActions
             var dir = Path.GetDirectoryName(EngineLog.LogPath);
             if (!string.IsNullOrWhiteSpace(dir)) Directory.CreateDirectory(dir);
             if (!File.Exists(EngineLog.LogPath))
-                File.WriteAllText(EngineLog.LogPath, "Todavía no hay eventos del motor." + Environment.NewLine);
+                File.WriteAllText(EngineLog.LogPath, L.Tr("Todavía no hay eventos del motor.") + Environment.NewLine);
             Process.Start(new ProcessStartInfo(EngineLog.LogPath) { UseShellExecute = true });
         }
         catch (Exception ex)
         {
-            ThemedMessageBox.Show($"No se pudo abrir el registro del motor: {ex.Message}", "Ajustes",
+            ThemedMessageBox.Show(L.Tr("No se pudo abrir el registro del motor: {0}", ex.Message), L.Tr("Ajustes"),
                 MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
@@ -157,7 +158,7 @@ public partial class SettingsView : UserControl, IPageActions
         }
         catch (Exception ex)
         {
-            ThemedMessageBox.Show($"No se pudo abrir la carpeta de datos: {ex.Message}", "Ajustes",
+            ThemedMessageBox.Show(L.Tr("No se pudo abrir la carpeta de datos: {0}", ex.Message), L.Tr("Ajustes"),
                 MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
@@ -170,7 +171,7 @@ public partial class SettingsView : UserControl, IPageActions
             var resource = Application.GetResourceStream(new Uri("Assets/Fonts/Inter/LICENSE.txt", UriKind.Relative));
             if (resource is null)
             {
-                ThemedMessageBox.Show("No se pudo cargar la licencia de la tipografía.", "Ajustes",
+                ThemedMessageBox.Show(L.Tr("No se pudo cargar la licencia de la tipografía."), L.Tr("Ajustes"),
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
@@ -180,7 +181,7 @@ public partial class SettingsView : UserControl, IPageActions
 
             var viewer = new Window
             {
-                Title = "Licencia · Inter (SIL Open Font License)",
+                Title = L.Tr("Licencia · Inter (SIL Open Font License)"),
                 Owner = Window.GetWindow(this),
                 Width = 720,
                 Height = 560,
@@ -205,7 +206,7 @@ public partial class SettingsView : UserControl, IPageActions
         }
         catch (Exception ex)
         {
-            ThemedMessageBox.Show($"No se pudo mostrar la licencia: {ex.Message}", "Ajustes",
+            ThemedMessageBox.Show(L.Tr("No se pudo mostrar la licencia: {0}", ex.Message), L.Tr("Ajustes"),
                 MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }

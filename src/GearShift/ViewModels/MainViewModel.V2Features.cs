@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using GearShift.Models;
 using GearShift.Services;
+using L = GearShift.Services.LocalizationService;
 
 namespace GearShift.ViewModels;
 
@@ -41,13 +42,14 @@ public sealed partial class MainViewModel
         private set { _standbySnapshot = value; OnPropertyChanged(); OnPropertyChanged(nameof(StandbySummaryText)); }
     }
     public string StandbySummaryText => StandbySnapshot.Supported
-        ? $"Standby: {StandbySnapshot.StandbyMb:N0} MB  ·  Modificada: {StandbySnapshot.ModifiedMb:N0} MB  ·  Libre: {StandbySnapshot.FreeMb:N0} MB"
-        : "Standby List no disponible (requiere administrador).";
+        ? L.Tr("Standby: {0:N0} MB · Modificada: {1:N0} MB · Libre: {2:N0} MB",
+            StandbySnapshot.StandbyMb, StandbySnapshot.ModifiedMb, StandbySnapshot.FreeMb)
+        : L.Tr("Standby List no disponible (requiere administrador).");
 
     private string _standbyActionText = "Vigilante Standby en espera.";
     public string StandbyActionText
     {
-        get => _standbyActionText;
+        get => L.Tr(_standbyActionText);
         private set { _standbyActionText = value; OnPropertyChanged(); }
     }
 
@@ -62,12 +64,15 @@ public sealed partial class MainViewModel
         get
         {
             if (LastTimerMeasure is null)
-                return "Pulsa «Medir precisión» para consultar la resolución del reloj del sistema y la latencia de despertar de Thread.Sleep(1).";
+                return L.Tr("Pulsa «Medir precisión» para consultar la resolución del reloj del sistema y la latencia de despertar de Thread.Sleep(1).");
 
             var sysText = LastTimerMeasure.SystemTimerCurrentMs.HasValue
-                ? $"Resolución del sistema (NtQueryTimerResolution): {LastTimerMeasure.SystemTimerCurrentMs:F2} ms (rango {LastTimerMeasure.SystemTimerMinMs:F2}–{LastTimerMeasure.SystemTimerMaxMs:F2} ms) · "
+                ? L.Tr("Resolución del sistema (NtQueryTimerResolution): {0:F2} ms (rango {1:F2}–{2:F2} ms) · ",
+                    LastTimerMeasure.SystemTimerCurrentMs, LastTimerMeasure.SystemTimerMinMs, LastTimerMeasure.SystemTimerMaxMs)
                 : "";
-            return $"{sysText}Despertar Thread.Sleep(1): prom. {LastTimerMeasure.AverageWakeMs:F2} ms · P99 {LastTimerMeasure.P99WakeMs:F2} ms · Máx {LastTimerMeasure.MaxWakeMs:F2} ms · Jitter {LastTimerMeasure.JitterMs:F2} ms — {LastTimerMeasure.Verdict}";
+            return sysText + L.Tr("Despertar Thread.Sleep(1): prom. {0:F2} ms · P99 {1:F2} ms · Máx {2:F2} ms · Jitter {3:F2} ms — {4}",
+                LastTimerMeasure.AverageWakeMs, LastTimerMeasure.P99WakeMs, LastTimerMeasure.MaxWakeMs,
+                LastTimerMeasure.JitterMs, L.Tr(LastTimerMeasure.Verdict));
         }
     }
 
@@ -78,7 +83,8 @@ public sealed partial class MainViewModel
         private set { _currentDpc = value; OnPropertyChanged(); OnPropertyChanged(nameof(DpcSummaryText)); }
     }
     public string DpcSummaryText =>
-        $"DPC: {CurrentDpc.DpcTimePercent:F2}% · ISR: {CurrentDpc.InterruptTimePercent:F2}% · {CurrentDpc.DpcsPerSec:N0} DPC/s — {CurrentDpc.HealthLabel}";
+        L.Tr("DPC: {0:F2}% · ISR: {1:F2}% · {2:N0} DPC/s — {3}",
+            CurrentDpc.DpcTimePercent, CurrentDpc.InterruptTimePercent, CurrentDpc.DpcsPerSec, L.Tr(CurrentDpc.HealthLabel));
 
     private NvDrsSettingsSnapshot _nvDrsSettings = new() { Available = false, StatusMessage = "Pulsa «Leer perfil DRS» para consultar nvapi64.dll." };
     public NvDrsSettingsSnapshot NvDrsSettings
@@ -110,8 +116,8 @@ public sealed partial class MainViewModel
     public string AutopilotScoreText => AutopilotReport is null ? "--" : $"{AutopilotReport.Score}/100";
     public bool HasAutopilotReport => AutopilotReport is not null;
     public string AutopilotRecommendationText => AutopilotReport is null
-        ? "Analiza tu equipo para obtener una recomendación adaptada a tu hardware."
-        : $"Perfil recomendado: {AutopilotReport.RecommendedProfileName} · {AutopilotReport.RecommendedReason}";
+        ? L.Tr("Analiza tu equipo para obtener una recomendación adaptada a tu hardware.")
+        : L.Tr("Perfil recomendado: {0} · {1}", L.Tr(AutopilotReport.RecommendedProfileName), L.Tr(AutopilotReport.RecommendedReason));
 
     private BottleneckSnapshot _currentBottleneck = new(0, null, 0, 0, 0, 0, 0, "Pulsa actualizar o inicia un muestreo.");
     public BottleneckSnapshot CurrentBottleneck
@@ -137,7 +143,7 @@ public sealed partial class MainViewModel
     private string _benchmarkStatusText = "Listo para capturar una sesión de referencia (Antes vs. Después).";
     public string BenchmarkStatusText
     {
-        get => _benchmarkStatusText;
+        get => L.Tr(_benchmarkStatusText);
         private set { _benchmarkStatusText = value; OnPropertyChanged(); }
     }
 
@@ -146,26 +152,31 @@ public sealed partial class MainViewModel
         get
         {
             if (BenchmarkBefore is null && BenchmarkAfter is null)
-                return "Captura «Antes» y luego «Después» (8 s cada uno) con el sistema estable para medir cambios reales en DPC, Standby, RAM libre y precisión del temporizador.";
+                return L.Tr("Captura «Antes» y luego «Después» (8 s cada uno) con el sistema estable para medir cambios reales en DPC, Standby, RAM libre y precisión del temporizador.");
             if (BenchmarkBefore is not null && BenchmarkAfter is null)
-                return $"Antes: DPC {BenchmarkBefore.AvgDpcPercent:F2}% (P99 {BenchmarkBefore.P99DpcPercent:F2}%) · Timer {BenchmarkBefore.TimerWakeAvgMs:F2} ms (P99 {BenchmarkBefore.TimerWakeP99Ms:F2} ms) · Standby {BenchmarkBefore.AvgStandbyMb:N0} MB.";
+                return L.Tr("Antes: DPC {0:F2}% (P99 {1:F2}%) · Timer {2:F2} ms (P99 {3:F2} ms) · Standby {4:N0} MB.",
+                    BenchmarkBefore.AvgDpcPercent, BenchmarkBefore.P99DpcPercent, BenchmarkBefore.TimerWakeAvgMs,
+                    BenchmarkBefore.TimerWakeP99Ms, BenchmarkBefore.AvgStandbyMb);
             if (BenchmarkBefore is null && BenchmarkAfter is not null)
-                return $"Después: DPC {BenchmarkAfter.AvgDpcPercent:F2}% (P99 {BenchmarkAfter.P99DpcPercent:F2}%) · Timer {BenchmarkAfter.TimerWakeAvgMs:F2} ms (P99 {BenchmarkAfter.TimerWakeP99Ms:F2} ms) · Standby {BenchmarkAfter.AvgStandbyMb:N0} MB.";
+                return L.Tr("Después: DPC {0:F2}% (P99 {1:F2}%) · Timer {2:F2} ms (P99 {3:F2} ms) · Standby {4:N0} MB.",
+                    BenchmarkAfter.AvgDpcPercent, BenchmarkAfter.P99DpcPercent, BenchmarkAfter.TimerWakeAvgMs,
+                    BenchmarkAfter.TimerWakeP99Ms, BenchmarkAfter.AvgStandbyMb);
 
             var dpcDelta = BenchmarkAfter!.AvgDpcPercent - BenchmarkBefore!.AvgDpcPercent;
             var timerDelta = BenchmarkAfter.TimerWakeAvgMs - BenchmarkBefore.TimerWakeAvgMs;
             var timerP99Delta = BenchmarkAfter.TimerWakeP99Ms - BenchmarkBefore.TimerWakeP99Ms;
             var sbDelta = BenchmarkAfter.AvgStandbyMb - BenchmarkBefore.AvgStandbyMb;
-            return $"Delta real (Después vs Antes): DPC {dpcDelta:+0.00;-0.00;0.00}% · Timer prom. {timerDelta:+0.00;-0.00;0.00} ms (P99 {timerP99Delta:+0.00;-0.00;0.00} ms) · Standby {sbDelta:+#,0;-#,0;0} MB";
+            return L.Tr("Delta real (Después vs Antes): DPC {0:+0.00;-0.00;0.00}% · Timer prom. {1:+0.00;-0.00;0.00} ms (P99 {2:+0.00;-0.00;0.00} ms) · Standby {3:+#,0;-#,0;0} MB",
+                dpcDelta, timerDelta, timerP99Delta, sbDelta);
         }
     }
 
     private string _engineRevLimiterStatus = "";
-    public string RevLimiterStatusText => EngineRunning
+    public string RevLimiterStatusText => L.Tr(EngineRunning
         ? (!string.IsNullOrWhiteSpace(_engineRevLimiterStatus)
             ? _engineRevLimiterStatus
             : (Settings.RevLimiterEnabled ? "RevLimiter activo en el motor en segundo plano." : "RevLimiter desactivado."))
-        : _revLimiterService.LastActionSummary;
+        : _revLimiterService.LastActionSummary);
 
     public bool RevLimiterEnabled
     {
@@ -340,7 +351,7 @@ public sealed partial class MainViewModel
                         {
                             _lastStandbyPurgeUtc = DateTime.UtcNow;
                             var updated = StandbyListService.GetMemoryListSnapshot();
-                            var msg = $"Vigilante Standby liberó {purge.recoveredMb:N0} MB ({DateTime.Now:HH:mm:ss}).";
+                            var msg = L.Tr("Vigilante Standby liberó {0:N0} MB ({1:HH:mm:ss}).", purge.recoveredMb, DateTime.Now);
                             RunOnUI(() =>
                             {
                                 StandbySnapshot = updated;
@@ -352,8 +363,8 @@ public sealed partial class MainViewModel
                             // Se aplica el mismo enfriamiento que a una purga real para no
                             // repetir la detección de procesos en cada tic.
                             _lastStandbyPurgeUtc = DateTime.UtcNow;
-                            var reason = purge.gameDetected ? "hay un juego abierto" : "no se pudo verificar la protección";
-                            RunOnUI(() => StandbyActionText = $"Vigilante Standby: purga omitida ({reason}).");
+                            var reason = purge.gameDetected ? L.Tr("hay un juego abierto") : L.Tr("no se pudo verificar la protección");
+                            RunOnUI(() => StandbyActionText = L.Tr("Vigilante Standby: purga omitida ({0}).", reason));
                         }
                         else
                         {
@@ -454,13 +465,15 @@ public sealed partial class MainViewModel
             NicRssAdapters.Clear();
             foreach (var n in rss) NicRssAdapters.Add(n);
 
-            StatusText = $"Escaneo completado: {pci.Count} {(pci.Count == 1 ? "dispositivo PCIe" : "dispositivos PCIe")} y {rss.Count} {(rss.Count == 1 ? "adaptador RSS" : "adaptadores RSS")}.";
+            StatusText = L.Tr("Escaneo completado: {0} {1} y {2} {3}.",
+                pci.Count, pci.Count == 1 ? L.Tr("dispositivo PCIe") : L.Tr("dispositivos PCIe"),
+                rss.Count, rss.Count == 1 ? L.Tr("adaptador RSS") : L.Tr("adaptadores RSS"));
         }
         catch (Exception ex)
         {
             // Sin este aviso el pie se quedaba en «Escaneando...» si WMI/PowerShell fallaba.
             StatusText = "No se pudo completar el escaneo PCIe/RSS.";
-            AppendLog("[LATENCIA] Error de escaneo: " + ex.Message, LogLevel.Error);
+            AppendLog(L.Tr("[LATENCIA] Error de escaneo: {0}", ex.Message), LogLevel.Error);
         }
         finally
         {
@@ -476,8 +489,8 @@ public sealed partial class MainViewModel
             return (success, e);
         });
         StatusText = ok
-            ? $"Interrupt Policy actualizado para {dev.FriendlyName} (reinicia para aplicar cambios de IRQ)."
-            : $"Error en Interrupt Policy: {err}";
+            ? L.Tr("Interrupt Policy actualizado para {0} (reinicia para aplicar cambios de IRQ).", dev.FriendlyName)
+            : L.Tr("Error en Interrupt Policy: {0}", err);
         await RefreshLatencyAndInterruptsAsync();
     }
 
@@ -489,8 +502,8 @@ public sealed partial class MainViewModel
             return (success, e);
         });
         StatusText = ok
-            ? $"MSI e Interrupt Policy restaurados desde respaldo en {dev.FriendlyName} (reinicia para aplicar)."
-            : $"Error al restaurar IRQ: {err}";
+            ? L.Tr("MSI e Interrupt Policy restaurados desde respaldo en {0} (reinicia para aplicar).", dev.FriendlyName)
+            : L.Tr("Error al restaurar IRQ: {0}", err);
         await RefreshLatencyAndInterruptsAsync();
     }
 
@@ -622,8 +635,8 @@ public sealed partial class MainViewModel
         }
         catch (Exception ex)
         {
-            StatusText = "No se pudo leer el estado de Defender y almacenamiento.";
-            AppendLog("[DEFENDER] Error de escaneo: " + ex.Message, LogLevel.Error);
+            StatusText = L.Tr("No se pudo leer el estado de Defender y almacenamiento.");
+            AppendLog(L.Tr("[DEFENDER] Error de escaneo: {0}", ex.Message), LogLevel.Error);
         }
         finally
         {
@@ -704,7 +717,7 @@ public sealed partial class MainViewModel
             TelemetryAndBenchmarkService.RunAutopilotDiagnostic(System, CpuTopology, memList, dpc, isLaptop, appliedCount));
         StandbySnapshot = memList;
         CurrentDpc = dpc;
-        StatusText = $"Diagnóstico completado: puntuación {AutopilotScoreText}.";
+        StatusText = L.Tr("Diagnóstico completado: puntuación {0}.", AutopilotScoreText);
     }
 
     public (int PendingCount, string ProfileName) PreviewAutopilotProfile()
@@ -752,7 +765,7 @@ public sealed partial class MainViewModel
         if (isAfter) BenchmarkAfter = session;
         else BenchmarkBefore = session;
 
-        BenchmarkStatusText = $"Sesión «{session.Label}» capturada ({session.SampleCount} muestras).";
+        BenchmarkStatusText = L.Tr("Sesión «{0}» capturada ({1} muestras).", L.Tr(session.Label), session.SampleCount);
         StatusText = BenchmarkStatusText;
     }
 
@@ -794,7 +807,7 @@ public sealed partial class MainViewModel
         SaveSettings(silent: true);
         OnPropertyChanged(nameof(HasProcessRules));
         StatusText = ok
-            ? $"Topología «{preset}» aplicada y guardada para {row.Name}."
-            : $"Regla «{preset}» guardada para {row.Name} (el proceso actual rechazó cambio directo).";
+            ? L.Tr("Topología «{0}» aplicada y guardada para {1}.", preset, row.Name)
+            : L.Tr("Regla «{0}» guardada para {1} (el proceso actual rechazó cambio directo).", preset, row.Name);
     }
 }

@@ -14,6 +14,7 @@ using System.Windows.Media;
 using GearShift.Models;
 using GearShift.Services;
 using GearShift.Tweaks;
+using L = GearShift.Services.LocalizationService;
 using ThemeMode = GearShift.Services.ThemeMode;
 
 namespace GearShift.ViewModels;
@@ -91,7 +92,8 @@ public sealed partial class MainViewModel
             || t.Id.Contains(query, StringComparison.OrdinalIgnoreCase)
             || t.Description.Contains(query, StringComparison.OrdinalIgnoreCase)
             || (t.Notes?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false)
-            || t.Category.ToString().Contains(query, StringComparison.OrdinalIgnoreCase);
+            || t.Category.ToString().Contains(query, StringComparison.OrdinalIgnoreCase)
+            || t.CategoryText.Contains(query, StringComparison.OrdinalIgnoreCase);
     }
 
     private void Tweak_PropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -199,8 +201,8 @@ public sealed partial class MainViewModel
             count++;
         }
 
-        StatusText = $"Debloat {profile.Name}: {count} operaciones seleccionadas. Revisa la lista antes de ejecutar.";
-        AppendLog($"Perfil Debloat '{profile.Name}': {count} operaciones seleccionadas. {profile.Description}");
+        StatusText = L.Tr("Debloat {0}: {1} operaciones seleccionadas. Revisa la lista antes de ejecutar.", profile.Name, count);
+        AppendLog(L.Tr("Perfil Debloat '{0}': {1} operaciones seleccionadas. {2}", profile.Name, count, profile.Description));
         OnPropertyChanged(nameof(DebloatSelectionSummary));
     }
 
@@ -220,8 +222,8 @@ public sealed partial class MainViewModel
             if (profile.Includes(t, System)) { t.IsSelected = true; count++; }
         }
 
-        StatusText = $"Perfil {profile.Name}: {count} tweaks seleccionados. Revisa la lista y confirma Aplicar.";
-        AppendLog($"Perfil '{profile.Name}': {count} tweaks seleccionados. {profile.Description}");
+        StatusText = L.Tr("Perfil {0}: {1} tweaks seleccionados. Revisa la lista y confirma Aplicar.", profile.Name, count);
+        AppendLog(L.Tr("Perfil '{0}': {1} tweaks seleccionados. {2}", profile.Name, count, profile.Description));
         RunOnUI(() => FilteredTweaks.Refresh());
     }
 
@@ -230,7 +232,7 @@ public sealed partial class MainViewModel
     {
         BusyProgress = 0; StatusText = LocalizationService.T("Str_Busy_RestorePoint", "Creando punto de restauración…");
         var (ok, msg) = RestorePointService.Create();
-        AppendLog($"[RESTAURACIÓN] {(ok ? "OK" : "ERROR")} - {msg}", ok ? LogLevel.Success : LogLevel.Error);
+        AppendLog(L.Tr("[RESTAURACIÓN] {0} - {1}", ok ? "OK" : "ERROR", msg), ok ? LogLevel.Success : LogLevel.Error);
         StatusText = msg;
     }
 

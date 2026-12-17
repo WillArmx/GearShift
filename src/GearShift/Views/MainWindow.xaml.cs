@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
@@ -37,7 +37,7 @@ public partial class MainWindow : Window
 
         StateChanged += (_, _) =>
         {
-            MaximizeButton.ToolTip = WindowState == WindowState.Maximized ? "Restaurar" : "Maximizar";
+            UpdateMaximizeButtonToolTip();
             WindowIntegration.ApplyTheme(this, ThemeService.Current.IsLight);
         };
 
@@ -344,7 +344,7 @@ public partial class MainWindow : Window
             // siempre: se informa y se fuerza un reinicio del vigilante.
             if (DateTime.UtcNow - _tickStartedUtc > TimeSpan.FromSeconds(6))
             {
-                _vm.AppendLog("[UI] El ciclo anterior tardó demasiado; se reinicia el vigilante.", LogLevel.Warning);
+                _vm.AppendLog(LocalizationService.Tr("[UI] El ciclo anterior tardó demasiado; se reinicia el vigilante."), LogLevel.Warning);
                 _tickRunning = false;
             }
             else return;
@@ -373,14 +373,14 @@ public partial class MainWindow : Window
                         gpuTick, System.Threading.Tasks.Task.Delay(7000)) == gpuTick)
                     await gpuTick;
                 else
-                    _vm.AppendLog("[GPU] El controlador no respondió en el ciclo de telemetría.", LogLevel.Warning);
+                    _vm.AppendLog(LocalizationService.Tr("[GPU] El controlador no respondió en el ciclo de telemetría."), LogLevel.Warning);
             }
             if (_tickCount % 5 == 0 && _currentIndex is 0 or 4) await _vm.RefreshTopMemoryAsync();
             if (_currentIndex == 2) await _vm.RefreshProcessesAsync();
         }
         catch (Exception ex)
         {
-            _vm.AppendLog("[UI] Error al actualizar los datos: " + ex.Message, LogLevel.Warning);
+            _vm.AppendLog(LocalizationService.Tr("[UI] Error al actualizar los datos: {0}", ex.Message), LogLevel.Warning);
         }
         finally
         {
@@ -401,6 +401,14 @@ public partial class MainWindow : Window
     private void OnLanguageChanged(object? sender, EventArgs e)
     {
         if (_currentIndex >= 0) UpdatePageHeader(_currentIndex);
+        UpdateMaximizeButtonToolTip();
+    }
+
+    private void UpdateMaximizeButtonToolTip()
+    {
+        MaximizeButton.ToolTip = WindowState == WindowState.Maximized
+            ? LocalizationService.T("Str_MainWindow_022", "Restaurar")
+            : LocalizationService.T("Str_MainWindow_010", "Maximizar");
     }
 
     private void Window_Closing(object sender, System.ComponentModel.CancelEventArgs e) => SavePlacement();

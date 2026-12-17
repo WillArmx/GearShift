@@ -1,27 +1,83 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Linq;
 using System.Runtime.InteropServices;
+using L = GearShift.Services.LocalizationService;
 
 namespace GearShift.Services;
 
-public sealed record CpuTopologyInfo(
-    int PhysicalCores,
-    int LogicalProcessors,
-    bool HasSmt,
-    bool IsHybrid,
-    int PCoreLogicalCount,
-    int ECoreLogicalCount,
-    int L3CacheCount,
-    bool IsDualCcd,
-    long AllMask,
-    long PCoresMask,
-    long ECoresMask,
-    long Ccd0Mask,
-    long Ccd1Mask,
-    long NoSmtMask,
-    string SummaryText);
+public sealed class CpuTopologyInfo : INotifyPropertyChanged
+{
+    public int PhysicalCores { get; }
+    public int LogicalProcessors { get; }
+    public bool HasSmt { get; }
+    public bool IsHybrid { get; }
+    public int PCoreLogicalCount { get; }
+    public int ECoreLogicalCount { get; }
+    public int L3CacheCount { get; }
+    public bool IsDualCcd { get; }
+    public long AllMask { get; }
+    public long PCoresMask { get; }
+    public long ECoresMask { get; }
+    public long Ccd0Mask { get; }
+    public long Ccd1Mask { get; }
+    public long NoSmtMask { get; }
+    private bool CoreDataAvailable { get; }
+
+    public CpuTopologyInfo(
+        int physicalCores,
+        int logicalProcessors,
+        bool hasSmt,
+        bool isHybrid,
+        int pCoreLogicalCount,
+        int eCoreLogicalCount,
+        int l3CacheCount,
+        bool isDualCcd,
+        long allMask,
+        long pCoresMask,
+        long eCoresMask,
+        long ccd0Mask,
+        long ccd1Mask,
+        long noSmtMask,
+        bool coreDataAvailable = true)
+    {
+        PhysicalCores = physicalCores;
+        LogicalProcessors = logicalProcessors;
+        HasSmt = hasSmt;
+        IsHybrid = isHybrid;
+        PCoreLogicalCount = pCoreLogicalCount;
+        ECoreLogicalCount = eCoreLogicalCount;
+        L3CacheCount = l3CacheCount;
+        IsDualCcd = isDualCcd;
+        AllMask = allMask;
+        PCoresMask = pCoresMask;
+        ECoresMask = eCoresMask;
+        Ccd0Mask = ccd0Mask;
+        Ccd1Mask = ccd1Mask;
+        NoSmtMask = noSmtMask;
+        CoreDataAvailable = coreDataAvailable;
+        L.LanguageChanged += (_, _) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SummaryText)));
+    }
+
+    public string SummaryText
+    {
+        get
+        {
+            if (!CoreDataAvailable)
+                return L.Tr("{0} hilos lógicos", LogicalProcessors);
+
+            var parts = new List<string> { $"{PhysicalCores}N/{LogicalProcessors}H" };
+            if (IsHybrid) parts.Add(L.Tr("Híbrido ({0}P + {1}E)", PCoreLogicalCount, ECoreLogicalCount));
+            if (IsDualCcd) parts.Add(L.Tr("Dual CCD ({0}× L3)", L3CacheCount));
+            if (!IsHybrid && !IsDualCcd && HasSmt) parts.Add(L.Tr("SMT/HT activo"));
+            return string.Join(" · ", parts);
+        }
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+}
 
 // Detecta núcleos físicos, SMT/HT, P/E-Cores y dominios L3 (CCDs), además de los IDs
 // reales de CPU Sets para aplicar afinidad suave sin asumir identificadores fijos.
@@ -129,7 +185,7 @@ public static class CpuTopologyService
             return new CpuTopologyInfo(
                 logicalCount, logicalCount, false, false, logicalCount, 0, 1, false,
                 allMask, allMask, 0, allMask, 0, allMask,
-                $"{logicalCount} hilos lógicos");
+                coreDataAvailable: false);
         }
 
         var physicalCores = cores.Count;
@@ -180,16 +236,11 @@ public static class CpuTopologyService
         var ccd0 = l3Masks.Count >= 1 ? l3Masks[0] : allMask;
         var ccd1 = l3Masks.Count >= 2 ? l3Masks[1] : 0L;
 
-        var parts = new List<string> { $"{physicalCores}N/{logicalCount}H" };
-        if (isHybrid) parts.Add($"Híbrido ({pCount}P + {eCount}E)");
-        if (isDualCcd) parts.Add($"Dual CCD ({l3Masks.Count}× L3)");
-        if (!isHybrid && !isDualCcd && hasSmt) parts.Add("SMT/HT activo");
-
         return new CpuTopologyInfo(
             physicalCores, logicalCount, hasSmt, isHybrid, pCount, eCount,
             Math.Max(1, l3Masks.Count), isDualCcd,
             allMask, pMask, eMask, ccd0, ccd1, noSmtMask,
-            string.Join(" · ", parts));
+            coreDataAvailable: true);
     }
 
     public static bool ApplyMask(int pid, long mask, bool softCpuSet = false)

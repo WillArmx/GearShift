@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.ComponentModel;
+using GearShift.Services;
 
 namespace GearShift.Models;
 
@@ -6,7 +8,7 @@ namespace GearShift.Models;
 /// Regla permanente para un programa. El motor la aplica cada vez que el proceso aparece,
 /// sin tocar nada cuando no hay reglas guardadas.
 /// </summary>
-public sealed class ProcessRule
+public sealed class ProcessRule : INotifyPropertyChanged
 {
     /// <summary>Nombre del proceso tal como lo informa Windows, sin extensión.</summary>
     public string ProcessName { get; set; } = "";
@@ -32,18 +34,27 @@ public sealed class ProcessRule
         get
         {
             var parts = new List<string>();
-            if (!string.IsNullOrWhiteSpace(Priority)) parts.Add("Prioridad " + Priority);
+            if (!string.IsNullOrWhiteSpace(Priority))
+                parts.Add(LocalizationService.Tr("Prioridad {0}", LocalizationService.PriorityLabel(Priority)));
             if (!string.IsNullOrWhiteSpace(AffinityPreset) && AffinityPreset != "Todos")
-                parts.Add(AffinityPreset + (UseSoftCpuSet ? " (CPU Set)" : ""));
+                parts.Add(LocalizationService.Tr(AffinityPreset) + (UseSoftCpuSet ? " (CPU Set)" : ""));
             else
             {
                 var cores = CountCores();
                 if (cores > 0)
-                    parts.Add(cores == 1 ? "1 núcleo" : cores + " núcleos");
+                    parts.Add(cores == 1
+                        ? LocalizationService.Tr("1 núcleo")
+                        : LocalizationService.Tr("{0} núcleos", cores));
             }
-            return parts.Count == 0 ? "Sin cambios" : string.Join(" · ", parts);
+            return parts.Count == 0 ? LocalizationService.Tr("Sin cambios") : string.Join(" · ", parts);
         }
     }
+
+    /// <summary>Vuelve a evaluar el texto mostrado tras un cambio de idioma.</summary>
+    public void RefreshLocalization()
+        => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(DetailText)));
+
+    public event PropertyChangedEventHandler? PropertyChanged;
 
     public int CountCores()
     {

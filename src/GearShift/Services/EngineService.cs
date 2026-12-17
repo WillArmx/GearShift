@@ -1,9 +1,10 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Threading;
 using GearShift.Models;
+using L = GearShift.Services.LocalizationService;
 
 namespace GearShift.Services;
 
@@ -38,6 +39,10 @@ public sealed class EngineService : IDisposable
     private int _gpuTicking;
     private int _residentTicking;
     private bool _gpuStartupDone;
+    private bool _gpuStartupDecisionMade;
+    private bool _gpuStartupAllowed;
+    private bool _gpuStartupSkippedLogged;
+    private long _gpuSkippedFanToken;
     private bool _gpuFailureLogged;
     private bool _fanCurveActive;
     private bool _fanCurveSuspended;
@@ -85,6 +90,7 @@ public sealed class EngineService : IDisposable
 
             _lastRam = DateTime.UtcNow;
             var startupSettings = _settings.Current;
+            LocalizationService.SetLanguageCode(startupSettings.Language);
             _lastClean = startupSettings.LastCleanUtc?.ToUniversalTime() ?? DateTime.UtcNow;
             _timer = new Timer(_ => Tick(), null, 5000, 5000);
             // Las curvas de GPU se evalúan cada 3 s, aunque la interfaz esté cerrada.
@@ -116,6 +122,7 @@ public sealed class EngineService : IDisposable
         {
             _settings.Reload();
             var settings = _settings.Current;
+            LocalizationService.SetLanguageCode(settings.Language);
 
             // Turbo: el juego en ejecución mantiene prioridad de CPU, de hilo y de E/S, y sale
             // de la marca de bajo consumo. El motor lo reafirma cada ciclo y lo restaura al
@@ -154,6 +161,7 @@ public sealed class EngineService : IDisposable
         {
             _settings.Reload();
             var settings = _settings.Current;
+            LocalizationService.SetLanguageCode(settings.Language);
 
             if (settings.RevLimiterEnabled)
             {
@@ -163,10 +171,10 @@ public sealed class EngineService : IDisposable
                 _revLimiter.Tick(true, customGameExecutables: customGames);
                 PublishStatus(RevLimiterService.StatusPath, _revLimiter.LastActionSummary, ref _lastRevLimiterStatus);
             }
-            else if (_revLimiter.ActiveThrottledCount > 0 || _lastRevLimiterStatus != "RevLimiter desactivado.")
+            else if (_revLimiter.ActiveThrottledCount > 0 || _lastRevLimiterStatus != L.Tr("RevLimiter desactivado."))
             {
                 _revLimiter.Tick(false);
-                PublishStatus(RevLimiterService.StatusPath, "RevLimiter desactivado.", ref _lastRevLimiterStatus);
+                PublishStatus(RevLimiterService.StatusPath, L.Tr("RevLimiter desactivado."), ref _lastRevLimiterStatus);
             }
 
             if (settings.StandbyWatcherEnabled)
@@ -195,7 +203,7 @@ public sealed class EngineService : IDisposable
                         if (purge.standbyPurged)
                         {
                             _lastStandbyPurge = now;
-                            var msg = $"Vigilante Standby liberó {purge.recoveredMb:N0} MB ({DateTime.Now:HH:mm:ss}).";
+                            var msg = L.Tr("Vigilante Standby liberó {0:N0} MB ({1:HH:mm:ss}).", purge.recoveredMb, DateTime.Now);
                             EngineLog.Write("[STANDBY] " + msg);
                             PublishStatus(StandbyListService.StatusPath, msg, ref _lastStandbyStatus);
                         }
@@ -204,27 +212,27 @@ public sealed class EngineService : IDisposable
                             // Mismo enfriamiento que una purga real: evita repetir la detección
                             // de procesos en cada tic mientras el juego sigue abierto.
                             _lastStandbyPurge = now;
-                            var reason = purge.gameDetected ? "hay un juego abierto" : "no se pudo verificar la protección";
-                            var msg = $"Vigilante Standby: purga omitida ({reason}).";
+                            var reason = purge.gameDetected ? L.Tr("hay un juego abierto") : L.Tr("no se pudo verificar la protección");
+                            var msg = L.Tr("Vigilante Standby: purga omitida ({0}).", reason);
                             EngineLog.Write("[STANDBY] " + msg);
                             PublishStatus(StandbyListService.StatusPath, msg, ref _lastStandbyStatus);
                         }
                         else
                         {
                             PublishStatus(StandbyListService.StatusPath,
-                                "No se pudo purgar Standby (requiere permisos de administrador).",
+                                L.Tr("No se pudo purgar Standby (requiere permisos de administrador)."),
                                 ref _lastStandbyStatus);
                         }
                     }
-                    else if (string.IsNullOrEmpty(_lastStandbyStatus) || _lastStandbyStatus == "Vigilante Standby en espera.")
+                    else if (string.IsNullOrEmpty(_lastStandbyStatus) || _lastStandbyStatus == L.Tr("Vigilante Standby en espera."))
                     {
-                        PublishStatus(StandbyListService.StatusPath, "Vigilante Standby activo en motor.", ref _lastStandbyStatus);
+                        PublishStatus(StandbyListService.StatusPath, L.Tr("Vigilante Standby activo en motor."), ref _lastStandbyStatus);
                     }
                 }
             }
-            else if (_lastStandbyStatus != "Vigilante Standby en espera.")
+            else if (_lastStandbyStatus != L.Tr("Vigilante Standby en espera."))
             {
-                PublishStatus(StandbyListService.StatusPath, "Vigilante Standby en espera.", ref _lastStandbyStatus);
+                PublishStatus(StandbyListService.StatusPath, L.Tr("Vigilante Standby en espera."), ref _lastStandbyStatus);
             }
         }
         catch (Exception ex)
@@ -376,6 +384,38 @@ public sealed class EngineService : IDisposable
         {
             _settings.Reload();
             var settings = _settings.Current;
+
+            // La personalización de GPU al arrancar es opcional. La decisión se toma una vez
+            // por proceso del motor: si está desactivada no se toca la GPU, salvo que el usuario
+            // aplique manualmente una curva de ventilador desde la interfaz durante esta sesión.
+            if (!_gpuStartupDecisionMade)
+            {
+                _gpuStartupDecisionMade = true;
+                _gpuStartupAllowed = settings.GpuApplyOnStartup;
+                _gpuSkippedFanToken = settings.GpuFanCurveToken;
+            }
+            if (!_gpuStartupAllowed)
+            {
+                if (settings.GpuFanCurveToken != _gpuSkippedFanToken)
+                {
+                    _gpuStartupAllowed = true;
+                    _gpuStartupDone = true;
+                    _fanCurveToken = settings.GpuFanCurveToken;
+                    _fanCurveSuspended = false;
+                    GpuRuntimeState.ClearFanCurveSuspension();
+                    _gpu.ResumeCurve();
+                }
+                else
+                {
+                    if (!_gpuStartupSkippedLogged && (settings.GpuFanCurveEnabled || settings.GpuTuningApplied
+                        || settings.GpuVfApplied || settings.GpuFanManualActive))
+                    {
+                        _gpuStartupSkippedLogged = true;
+                        EngineLog.Write("[GPU] Personalización de GPU omitida al iniciar el motor: opción desactivada.");
+                    }
+                    return;
+                }
+            }
 
             // Sin curvas ni ajustes de GPU no hace falta cargar NVAPI cada 3 s.
             if (!settings.GpuFanCurveEnabled && !settings.GpuTuningApplied
@@ -674,7 +714,7 @@ public sealed class EngineService : IDisposable
         }
 
         try { _revLimiter.Dispose(); } catch { }
-        PublishStatus(RevLimiterService.StatusPath, "RevLimiter detenido (motor detenido).", ref _lastRevLimiterStatus);
+        PublishStatus(RevLimiterService.StatusPath, L.Tr("RevLimiter detenido (motor detenido)."), ref _lastRevLimiterStatus);
         try { _processes.RestoreBoosted(); } catch { }
         // El Turbo devuelve al sistema las prioridades originales del juego.
         try { _turbo.Dispose(); } catch { }

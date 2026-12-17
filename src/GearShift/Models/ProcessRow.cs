@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using GearShift.Services;
 
 namespace GearShift.Models;
 
@@ -30,7 +31,14 @@ public sealed class ProcessRow : INotifyPropertyChanged
             OnPropertyChanged(nameof(StateText));
         }
     }
-    public string StateText => IsSuspended ? "Suspendido" : "Activo";
+    public string StateText => IsSuspended ? LocalizationService.Tr("Suspendido") : LocalizationService.Tr("Activo");
+
+    /// <summary>Vuelve a evaluar los textos mostrados tras un cambio de idioma.</summary>
+    public void RefreshLocalization()
+    {
+        OnPropertyChanged(nameof(StateText));
+        OnPropertyChanged(nameof(Priority));
+    }
 
     /// <summary>Indica si hay una regla permanente guardada para este nombre de proceso.</summary>
     public bool HasRule

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
@@ -12,6 +12,7 @@ using GearShift.Models;
 using GearShift.Services;
 using GearShift.ViewModels;
 using GearShift.Views.Controls;
+using L = GearShift.Services.LocalizationService;
 
 namespace GearShift.Views;
 
@@ -38,7 +39,7 @@ public partial class GpuView : UserControl, IPageActions
     {
         InitializeComponent();
 
-        FanGraph.PointToolTipFormatter = p => $"{p.X:0} °C  ->  {p.Y:0} % de ventilador";
+        FanGraph.PointToolTipFormatter = p => L.Tr("{0:0} °C  ->  {1:0} % de ventilador", p.X, p.Y);
         VfGraph.PointToolTipFormatter = p => $"{p.X:0} mV  ->  {p.Y:0} MHz";
         FanGraph.XAxisFormatter = v => $"{v:0} °C";
         FanGraph.YAxisFormatter = v => $"{v:0} %";
@@ -78,8 +79,8 @@ public partial class GpuView : UserControl, IPageActions
     {
         if (Vm is not { } vm) return;
         var confirm = ThemedMessageBox.Show(
-            "Esto restaurará a valores de fábrica TODOS los perfiles del Panel de Control de NVIDIA, incluidos perfiles por juego.\n\n¿Continuar?",
-            "Restaurar perfiles NVIDIA", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+            L.Tr("Esto restaurará a valores de fábrica TODOS los perfiles del Panel de Control de NVIDIA, incluidos perfiles por juego.\n\n¿Continuar?"),
+            L.Tr("Restaurar perfiles NVIDIA"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
         if (confirm == MessageBoxResult.Yes) await vm.RestoreNvDrsDefaultsAsync();
     }
 
@@ -100,7 +101,7 @@ public partial class GpuView : UserControl, IPageActions
             vm.GpuVfCurveUpdated += Vm_GpuVfCurveUpdated;
             vm.PropertyChanged += Vm_PropertyChanged;
             _vmHooked = true;
-            if (vm.GpuVfStatusText.StartsWith("No se pudo leer la curva V/F", StringComparison.Ordinal))
+            if (vm.GpuVfReadFailed)
                 _vfReadFailure = vm.GpuVfStatusText;
         }
         SyncFanGraph();
@@ -136,8 +137,7 @@ public partial class GpuView : UserControl, IPageActions
         }
         else if (e.PropertyName == nameof(MainViewModel.GpuVfStatusText))
         {
-            if (!string.IsNullOrWhiteSpace(Vm?.GpuVfStatusText) &&
-                Vm.GpuVfStatusText.StartsWith("No se pudo leer la curva V/F", StringComparison.Ordinal))
+            if (Vm?.GpuVfReadFailed == true && !string.IsNullOrWhiteSpace(Vm.GpuVfStatusText))
                 _vfReadFailure = Vm.GpuVfStatusText;
         }
     }
@@ -607,8 +607,8 @@ public partial class GpuView : UserControl, IPageActions
         if (VfStepHint is null) return;
         var step = VfFrequencyStep;
         VfStepHint.Text = step > 1
-            ? $"El controlador ajusta a pasos de {step} MHz."
-            : "El voltaje de cada punto es fijo.";
+            ? L.Tr("El controlador ajusta a pasos de {0} MHz.", step)
+            : L.Tr("El voltaje de cada punto es fijo.");
         VfStepHint.Visibility = step > 1 ? Visibility.Visible : Visibility.Collapsed;
 
         // El deslizador global se mueve en la misma rejilla que el controlador.
@@ -686,10 +686,10 @@ public partial class GpuView : UserControl, IPageActions
         var pending = targets.Count(t =>
             !_vfApplied.TryGetValue(t.Key, out var applied) || Math.Abs(t.Value - applied) >= 1);
         Vm.GpuVfStatusText = pending > 0
-            ? $"{pending} cambio(s) pendientes · pulsa «Aplicar curva V/F»."
+            ? L.Tr("{0} cambio(s) pendientes · pulsa «Aplicar curva V/F».", pending)
             : Vm.Settings.GpuVfApplied
-                ? "Curva V/F aplicada y verificada."
-                : "Curva lista · pulsa «Aplicar curva V/F» para guardarla.";
+                ? L.Tr("Curva V/F aplicada y verificada.")
+                : L.Tr("Curva lista · pulsa «Aplicar curva V/F» para guardarla.");
     }
 
     /// <summary>Aplica y guarda únicamente la curva V/F.</summary>
@@ -711,7 +711,7 @@ public partial class GpuView : UserControl, IPageActions
     {
         if (Vm is not { IsBusy: false } vm) return;
         var confirm = ThemedMessageBox.Show(
-            "¿Revertir solo la curva V/F? El ventilador y los relojes no se modificarán.",
+            L.Tr("¿Revertir solo la curva V/F? El ventilador y los relojes no se modificarán."),
             "GearShift", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (confirm != MessageBoxResult.Yes) return;
         if (await vm.RevertGpuVfCurveAsync()) SyncVfGraph();
@@ -722,7 +722,7 @@ public partial class GpuView : UserControl, IPageActions
     {
         if (Vm is not { IsBusy: false } vm) return;
         var confirm = ThemedMessageBox.Show(
-            "¿Revertir solo la curva del ventilador? La curva V/F y los relojes no se modificarán.",
+            L.Tr("¿Revertir solo la curva del ventilador? La curva V/F y los relojes no se modificarán."),
             "GearShift", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (confirm != MessageBoxResult.Yes) return;
         await vm.RevertGpuFanCurveAsync();
@@ -747,8 +747,8 @@ public partial class GpuView : UserControl, IPageActions
     {
         if (Vm is not { IsBusy: false } vm || vm.SelectedGpuProfile is not { } profile) return;
         var confirm = ThemedMessageBox.Show(
-            $"Se aplicará el perfil «{profile.Name}» a la GPU.\n\n{profile.DetailText}\n\n¿Deseas continuar?",
-            "Aplicar perfil", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            L.Tr("Se aplicará el perfil «{0}» a la GPU.\n\n{1}\n\n¿Deseas continuar?", profile.Name, profile.DetailText),
+            L.Tr("Aplicar perfil"), MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (confirm != MessageBoxResult.Yes) return;
 
         await vm.ApplyGpuProfileAsync(profile);
@@ -759,8 +759,8 @@ public partial class GpuView : UserControl, IPageActions
     {
         if (Vm is not { } vm || vm.SelectedGpuProfile is not { } profile) return;
         var confirm = ThemedMessageBox.Show(
-            $"Se quitará el perfil «{profile.Name}» de la lista. Los ajustes activos no cambian.\n\n¿Deseas continuar?",
-            "Quitar perfil", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            L.Tr("Se quitará el perfil «{0}» de la lista. Los ajustes activos no cambian.\n\n¿Deseas continuar?", profile.Name),
+            L.Tr("Quitar perfil"), MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (confirm == MessageBoxResult.Yes) vm.RemoveGpuProfile(profile);
     }
 }

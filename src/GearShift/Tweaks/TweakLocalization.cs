@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using GearShift.Models;
 
@@ -30,7 +30,7 @@ public static class TweakLocalization
         ["privacy.recall"] = new("Disable Windows Recall", "Prevents Windows from saving periodic screen snapshots for Recall. Requires 24H2 or later."),
         ["privacy.oobe"] = new("Skip Privacy Screens for New Accounts", "Skips OOBE privacy setup screens when creating local accounts."),
 
-        ["perf.visual_effects"] = new("Visual Effects: Performance Keeping 4 Essentials", "Disables animations, shadows, Peek, and thumbnails while keeping combo boxes, drag contents, translucent selection, and font smoothing.", "Matches Performance Options > Visual Effects > Custom with those four boxes checked."),
+        ["perf.visual_effects"] = new("Visual Effects: Performance Without Changing the Look", "Removes only what you do not notice: smooth list scrolling, in-window control animation, taskbar animations, and thumbnail caching. Keeps shadows, animated menus and tooltips, drag contents, translucent selection, and font smoothing.", "Matches Performance Options > Visual Effects > Custom. Leaves Peek, thumbnails, and minimize animation untouched. Check with SystemPropertiesPerformance.exe."),
         ["perf.menu_delay"] = new("Reduce Menu Show Delay", "Lowers menu show delay for a snappier feel."),
         ["perf.transparency"] = new("Disable Transparency Effects", "Disables acrylic/transparency effects to improve responsiveness on modest hardware."),
         ["perf.background_apps"] = new("Limit Background UWP Apps (User)", "Reduces background execution for UWP apps on the current user."),
@@ -63,6 +63,7 @@ public static class TweakLocalization
         ["net.mmcss_throttling_off"] = new("Disable MMCSS Network Throttling & Prioritize Games", "Sets NetworkThrottlingIndex=0xFFFFFFFF, SystemResponsiveness=10, and High priority for MMCSS Games profile to cut network jitter and micro-stutter."),
         ["net.tcp_low_latency"] = new("Low-Latency TCP/IP Stack (Disable Nagle / Delayed ACK)", "Sets TcpAckFrequency=1, TCPNoDelay=1, and TcpDelAckTicks=0 on active physical network interfaces to lower online game ping/jitter.", "Backs up original values per active interface. Fully reversible."),
         ["net.nic_low_latency"] = new("Network Adapter Low Latency (Advanced)", "Disables Interrupt Moderation, Energy-Efficient Ethernet, Flow Control, and power saving on active wired adapters when the driver supports it. Driver-dependent; may require an adapter restart. Reversible.", "Turning off Interrupt Moderation raises CPU use per interrupt; on weak CPUs it can cause stutter, so one-click profiles skip it. Wi-Fi adapters are not touched: there it can lower throughput and cause drops. Backs up original values per adapter."),
+        ["net.download_speed"] = new("Maximize Download Speed (TCP, NIC Buffers & QoS)", "Sets the TCP receive window to normal auto-tuning, raises receive and transmit buffers on active physical adapters to the driver-supported maximum, and removes the QoS bandwidth reservation (NonBestEffortLimit=0). Reduces packet loss and helps sustained downloads; reversible.", "Does not exceed your Internet plan limit or improve Wi-Fi coverage: results depend on the router, server, and network driver. Backs up original values per adapter, TCP template, and QoS policy so it can be reverted exactly. Adapters without configurable buffers are skipped."),
 
         ["ui.show_extensions"] = new("Show File Extensions", "Shows known file extensions in File Explorer for clarity and security."),
         ["ui.show_hidden"] = new("Show Hidden Files", "Displays hidden files and folders in File Explorer."),
@@ -79,10 +80,88 @@ public static class TweakLocalization
         ["system.driver_updates_manual"] = new("Manual Driver Updates Only (Windows Update)", "Stops Windows Update from overwriting GPU, audio, or network drivers."),
 
         ["debloat.edge_policies"] = new("Remove Edge Sidebar, Shopping & Sponsored NTP", "Disables Edge sidebar (Hubs), shopping assistant/coupons, and sponsored new-tab content via policy. Reversible."),
-        ["debloat.widgets"] = new("Remove Widgets & News Board (Win11)", "Uninstalls Web Experience Pack & Widgets Platform Runtime and blocks the board via policy."),
-        ["debloat.xbox_ecosystem"] = new("Uninstall Xbox Apps & Gaming Services", "Removes Xbox App, Game Bar, Identity Provider, and Gaming Services."),
-        ["debloat.xbox_live_services"] = new("Disable Xbox Live & Accessory Services", "Stops and disables XblAuthManager, XblGameSave, XboxNetApiSvc, and XboxGipSvc."),
-        ["debloat.onedrive"] = new("Uninstall OneDrive & Remove Autostart", "Uninstalls OneDrive client, stops processes, removes update task, and blocks sync policy.")
+        ["debloat.widgets"] = new("Remove Widgets & News Board (Win11)", "Uninstalls Web Experience Pack & Widgets Platform Runtime and blocks the board via policy.", "Packages are removed for all users and are not restored automatically. Windows Update or Microsoft Store may reinstall components; policies keep the board blocked. May affect the Widgets board and shell web surfaces sharing the package."),
+        ["debloat.xbox_ecosystem"] = new("Uninstall Xbox Apps & Gaming Services", "Removes Xbox App, Game Bar, Identity Provider, and Gaming Services.", "Affects Xbox app, Game Pass, Microsoft Store game installs, Game Bar, and Xbox Live features. Windows or Microsoft Store may reinstall components. Does not remove common Windows drivers."),
+        ["debloat.xbox_live_services"] = new("Disable Xbox Live & Accessory Services", "Stops and disables XblAuthManager, XblGameSave, XboxNetApiSvc, and XboxGipSvc.", "Disables XblAuthManager, XblGameSave, XboxNetApiSvc, and XboxGipSvc. May affect cloud saves, online features, and Xbox accessories. Service entries are kept so they can be restored."),
+        ["debloat.onedrive"] = new("Uninstall OneDrive & Remove Autostart", "Uninstalls OneDrive client, stops processes, removes update task, and blocks sync policy.", "Does not delete the personal OneDrive folder or synced files. Data remains available at OneDrive.com. The Windows Cloud Files driver is kept because other apps use it."),
+        ["debloat.clipchamp"] = new("Uninstall Clipchamp", "Preinstalled video editor app.", "No automatic revert. Reinstall the app from Microsoft Store if you need it."),
+
+        ["debloat.bing_news"] = new("Uninstall News (Bing)", "Preinstalled news app.", "No automatic revert. Reinstall the app from Microsoft Store if you need it."),
+
+        ["debloat.bing_weather"] = new("Uninstall Weather", "Preinstalled weather app.", "No automatic revert. Reinstall the app from Microsoft Store if you need it."),
+
+        ["debloat.solitaire"] = new("Uninstall Microsoft Solitaire Collection", "Preinstalled game.", "No automatic revert. Reinstall the app from Microsoft Store if you need it."),
+
+        ["debloat.feedback_hub"] = new("Uninstall Feedback Hub", "Feedback Hub; reinstallable if you need to report problems.", "No automatic revert. Reinstall the app from Microsoft Store if you need it."),
+
+        ["debloat.getstarted"] = new("Uninstall Tips / Get Started", "Tips and getting-started guide.", "No automatic revert. Reinstall the app from Microsoft Store if you need it."),
+
+        ["debloat.todos"] = new("Uninstall Microsoft To Do", "Personal task app; reinstallable from the Store.", "No automatic revert. Reinstall the app from Microsoft Store if you need it."),
+
+        ["debloat.powerautomate"] = new("Uninstall Power Automate", "Preinstalled client; most users do not need it.", "No automatic revert. Reinstall the app from Microsoft Store if you need it."),
+
+        ["debloat.devhome"] = new("Uninstall Dev Home (if present)", "Developer tool preinstalled on some PCs. Requires 23H2 or later.", "No automatic revert. Reinstall the app from Microsoft Store if you need it."),
+
+        ["debloat.copilot_consumer"] = new("Uninstall Copilot app (consumer, if present)", "Uninstalls the Copilot app package when present; does not remove core system components. Requires 22H2 or later.", "No automatic revert. Reinstall the app from Microsoft Store if you need it."),
+
+        ["debloat.3dviewer"] = new("Uninstall 3D Viewer", "Preinstalled 3D viewer app.", "No automatic revert. Reinstall the app from Microsoft Store if you need it."),
+
+        ["debloat.3dbuilder"] = new("Uninstall 3D Builder", "Legacy 3D object editor; unnecessary without 3D printing.", "No automatic revert. Reinstall the app from Microsoft Store if you need it."),
+
+        ["debloat.mixed_reality"] = new("Uninstall Mixed Reality Portal", "Mixed Reality portal; unnecessary without an MR headset.", "No automatic revert. Reinstall the app from Microsoft Store if you need it."),
+
+        ["debloat.people"] = new("Uninstall Contacts (People)", "Preinstalled contacts app.", "No automatic revert. Reinstall the app from Microsoft Store if you need it."),
+
+        ["debloat.skype"] = new("Uninstall Skype (AppX, if present)", "Preinstalled AppX version of Skype.", "No automatic revert. Reinstall the app from Microsoft Store if you need it."),
+
+        ["debloat.maps"] = new("Uninstall Maps", "Preinstalled maps app.", "No automatic revert. Reinstall the app from Microsoft Store if you need it."),
+
+        ["debloat.officehub"] = new("Uninstall Microsoft 365 (Office) hub", "Preinstalled shortcut/hub; does not uninstall desktop Office.", "No automatic revert. Reinstall the app from Microsoft Store if you need it."),
+
+        ["debloat.your_phone"] = new("Uninstall Phone Link", "Phone integration; reinstallable if you use it.", "No automatic revert. Reinstall the app from Microsoft Store if you need it."),
+
+        ["debloat.quickassist"] = new("Uninstall Quick Assist", "Remote assistance tool; reinstallable.", "No automatic revert. Reinstall the app from Microsoft Store if you need it."),
+
+        ["debloat.camera"] = new("Uninstall Windows Camera", "Optional app for webcams; can be reinstalled from Microsoft Store.", "No automatic revert. Reinstall the app from Microsoft Store if you need it."),
+
+        ["debloat.sticky_notes"] = new("Uninstall Sticky Notes", "Windows sticky notes; also removes local data associated with the package.", "No automatic revert. Reinstall the app from Microsoft Store if you need it."),
+
+        ["debloat.sound_recorder"] = new("Uninstall Sound Recorder", "Built-in audio recorder; reinstallable from Microsoft Store.", "No automatic revert. Reinstall the app from Microsoft Store if you need it."),
+
+        ["debloat.media_player"] = new("Uninstall Media Player", "Windows music and media player.", "No automatic revert. Reinstall the app from Microsoft Store if you need it."),
+
+        ["debloat.movies_tv"] = new("Uninstall Movies & TV", "Legacy Windows video player.", "No automatic revert. Reinstall the app from Microsoft Store if you need it."),
+
+        ["debloat.get_help"] = new("Uninstall Get Help", "Microsoft support app; remove it only if you do not use it for assistance.", "No automatic revert. Reinstall the app from Microsoft Store if you need it."),
+
+        ["debloat.outlook"] = new("Uninstall Outlook (new)", "Preinstalled Outlook client; does not remove classic Outlook or desktop Microsoft 365.", "No automatic revert. Reinstall the app from Microsoft Store if you need it."),
+
+        ["debloat.whiteboard"] = new("Uninstall Microsoft Whiteboard", "Optional collaborative whiteboard.", "No automatic revert. Reinstall the app from Microsoft Store if you need it."),
+
+        ["debloat.journal"] = new("Uninstall Microsoft Journal", "Optional handwritten notes and journal app.", "No automatic revert. Reinstall the app from Microsoft Store if you need it."),
+
+        ["debloat.alarms"] = new("Uninstall Clock and Alarms", "Windows clock, timers, and alarms app.", "No automatic revert. Reinstall the app from Microsoft Store if you need it."),
+
+        ["debloat.paint"] = new("Uninstall Paint", "Basic image editor; reinstallable from Microsoft Store.", "No automatic revert. Reinstall the app from Microsoft Store if you need it."),
+
+        ["debloat.cortana"] = new("Uninstall Cortana (legacy)", "Assistant retired by Microsoft; the package only remains on old installations.", "No automatic revert. Reinstall the app from Microsoft Store if you need it."),
+
+        ["debloat.mobile_plans"] = new("Uninstall Mobile Plans", "Mobile data plan app; unnecessary on most PCs.", "No automatic revert. Reinstall the app from Microsoft Store if you need it."),
+
+        ["debloat.print3d"] = new("Uninstall 3D Print", "Preinstalled 3D viewer and printing app; reinstallable from Microsoft Store.", "No automatic revert. Reinstall the app from Microsoft Store if you need it."),
+
+        ["debloat.wallet"] = new("Uninstall Wallet", "Legacy wallet and NFC; does not remove browser payments.", "No automatic revert. Reinstall the app from Microsoft Store if you need it."),
+
+        ["debloat.network_speed_test"] = new("Uninstall Network Speed Test", "Network measurement utility preinstalled on some Windows versions.", "No automatic revert. Reinstall the app from Microsoft Store if you need it."),
+
+        ["debloat.mail_calendar"] = new("Uninstall Mail and Calendar", "Legacy client; new Outlook replaces it. Export your accounts before removing it.", "No automatic revert. Reinstall the app from Microsoft Store if you need it."),
+
+        ["debloat.teams_new"] = new("Uninstall Microsoft Teams (new)", "Teams client installed by the user or system. Do not remove it if you use it for work or school.", "No automatic revert. Reinstall the app from Microsoft Store if you need it."),
+
+        ["debloat.teams_consumer"] = new("Uninstall Teams consumer", "Removes the preinstalled Teams client from Start. Does not affect desktop Teams or work Teams.", "No automatic revert. Reinstall the app from Microsoft Store if you need it."),
+
+        ["debloat.microsoft_family"] = new("Uninstall Microsoft Family", "Preinstalled parental controls app. If you use time limits or family filters, do not remove it.", "No automatic revert. Reinstall the app from Microsoft Store if you need it."),
+
     };
 
     public static void ApplyLanguage(string language, IEnumerable<Tweak> tweaks)
@@ -99,7 +178,7 @@ public static class TweakLocalization
                 {
                     tweak.Name = en.Name;
                     tweak.Description = en.Description;
-                    if (en.Notes is not null) tweak.Notes = en.Notes;
+                    tweak.Notes = en.Notes;
                 }
                 else if (tweak.Id.StartsWith("debloat.", StringComparison.Ordinal)
                     && tweak.Name.StartsWith("Desinstalar ", StringComparison.Ordinal))

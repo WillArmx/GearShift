@@ -221,6 +221,8 @@ try
 
     RunHardeningStressTests(tempDir, sysInfo);
 
+    TestVisualEffectsMask();
+
     Console.WriteLine($"OK_PHASE3: CPU={topo.SummaryText} | SysTimer={sysRes.CurrentMs:F2} ms ({sysRes.MinMs:F2}-{sysRes.MaxMs:F2}) | StandbyAvg={avgMemMs:F2} ms | DpcAvg={avgDpcMs:F2} ms | RevLimiterAvg={avgPbMs:F2} ms | SleepWakeAvg={timer.AverageWakeMs:F2} ms");
     return 0;
 }
@@ -304,6 +306,38 @@ static byte[] BuildL3CacheEntry(long mask)
 static void Assert(bool condition, string label)
 {
     if (!condition) throw new InvalidOperationException("Falló la prueba: " + label);
+}
+
+static void TestVisualEffectsMask()
+{
+    // El perfil debe conservar el aspecto (sombras, menús, tooltips) y apagar solo lo
+    // que no se nota: desplazamiento suave y animación interna de controles.
+    var target = VisualEffectsService.BuildTargetMask(null);
+    Assert(target.Length == 8, "Máscara de efectos con tamaño estándar");
+    Assert(VisualEffectsService.IsMaskOnTarget(target), "Máscara de efectos en objetivo");
+    Assert((target[0] & 0x08) == 0, "Desplazamiento suave desactivado");
+    Assert((target[4] & 0x02) == 0, "Animación interna de controles desactivada");
+    Assert((target[0] & 0x02) != 0 && (target[0] & 0x04) != 0, "Menús y cuadros combinados conservados");
+    Assert((target[1] & 0x3E) == 0x3E, "Fundidos, tooltips y sombra del puntero conservados");
+    Assert((target[2] & 0x04) != 0, "Sombras de ventanas conservadas");
+
+    // Los bits ajenos al perfil y los bytes extra se respetan.
+    var custom = new byte[] { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xAA, 0x55 };
+    var adjusted = VisualEffectsService.BuildTargetMask(custom);
+    Assert(adjusted.Length == 10, "Se respeta el tamaño de la máscara existente");
+    Assert((adjusted[0] & 0x10) != 0 && (adjusted[3] & 0x80) != 0, "Bits ajenos intactos");
+    Assert(adjusted[8] == 0xAA && adjusted[9] == 0x55, "Bytes extra intactos");
+
+    // La máscara predeterminada no debe confundirse con el perfil aplicado.
+    Assert(!VisualEffectsService.IsMaskOnTarget(new byte[] { 0x9E, 0x3E, 0x07, 0x80, 0x12, 0, 0, 0 }),
+        "La máscara predeterminada no se detecta como aplicada");
+
+    Assert(VisualEffectsService.Targets.Count + 1 == VisualEffectsService.BackedUpValueCount,
+        "BackedUpValueCount coincide con los valores del perfil");
+    Assert(VisualEffectsService.Targets.All(t => t.Name is not ("MinAnimate" or "EnableAeroPeek" or "IconsOnly")),
+        "El perfil no toca Peek, miniaturas ni la animación de minimizar");
+
+    Console.WriteLine("OK_VISUAL_EFFECTS: sombras, menús y tooltips conservados; scroll suave y animación interna desactivados");
 }
 
 static void TestMemoryCleanerSkipsWhileGameIsRunning(string tempDir)

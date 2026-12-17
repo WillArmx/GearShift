@@ -1,10 +1,11 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Management;
 using System.Text.Json;
 using Microsoft.Win32;
+using L = GearShift.Services.LocalizationService;
 
 namespace GearShift.Services;
 
@@ -42,7 +43,7 @@ public static class UsbPowerTuningService
         {
             var paths = EnumerateInputDeviceParamPaths();
             if (paths.Count == 0)
-                return (false, "No se detectaron periféricos USB/HID compatibles.");
+                return (false, L.Tr("No se detectaron periféricos USB/HID compatibles."));
 
             var hadBackup = File.Exists(BackupPath);
             var backups = new List<UsbDeviceBackup>();
@@ -56,7 +57,7 @@ public static class UsbPowerTuningService
                 {
                     // Un respaldo ilegible no se pisa con los valores ya modificados: sin una
                     // línea base válida no se puede garantizar la reversión.
-                    return (false, "El respaldo de energía USB/HID no es válido; no se cambió nada: " + ex.Message);
+                    return (false, L.Tr("El respaldo de energía USB/HID no es válido; no se cambió nada: {0}", ex.Message));
                 }
             }
 
@@ -81,7 +82,7 @@ public static class UsbPowerTuningService
             }
 
             if (backups.Count == 0)
-                return (false, "No se pudieron leer los parámetros de los periféricos USB/HID.");
+                return (false, L.Tr("No se pudieron leer los parámetros de los periféricos USB/HID."));
 
             // El respaldo se escribe antes de tocar el Registro. Si falla, no se aplica nada.
             if (added.Count > 0 || !hadBackup)
@@ -94,7 +95,7 @@ public static class UsbPowerTuningService
                 }
                 catch (Exception ex)
                 {
-                    return (false, "No se pudo guardar el respaldo de energía USB/HID; no se cambió nada: " + ex.Message);
+                    return (false, L.Tr("No se pudo guardar el respaldo de energía USB/HID; no se cambió nada: {0}", ex.Message));
                 }
             }
 
@@ -112,7 +113,7 @@ public static class UsbPowerTuningService
                     if (RegistryHelper.ReadInt(key, "EnhancedPowerManagementEnabled") != 0
                         || RegistryHelper.ReadInt(key, "AllowIdleIrpInD3") != 0
                         || RegistryHelper.ReadInt(key, "DeviceSelectiveSuspended") != 0)
-                        throw new IOException("Windows no confirmó los valores de energía del dispositivo " + entry.DeviceParamsPath + ".");
+                        throw new IOException(L.Tr("Windows no confirmó los valores de energía del dispositivo {0}.", entry.DeviceParamsPath));
 
                     applied.Add(entry);
                 }
@@ -136,20 +137,20 @@ public static class UsbPowerTuningService
                 if (!rollbackFailed)
                 {
                     if (!hadBackup) { try { File.Delete(BackupPath); } catch { } }
-                    return (false, "No se pudo aplicar el ajuste USB/HID; se recuperaron los valores anteriores. " + ex.Message);
+                    return (false, L.Tr("No se pudo aplicar el ajuste USB/HID; se recuperaron los valores anteriores. {0}", ex.Message));
                 }
 
-                return (false, "No se pudo aplicar el ajuste USB/HID y la reversión quedó incompleta. El respaldo se conserva. " + ex.Message);
+                return (false, L.Tr("No se pudo aplicar el ajuste USB/HID y la reversión quedó incompleta. El respaldo se conserva. {0}", ex.Message));
             }
 
             if (applied.Count == 0)
-                return (false, "No se pudieron actualizar los parámetros de energía USB/HID.");
+                return (false, L.Tr("No se pudieron actualizar los parámetros de energía USB/HID."));
 
-            return (true, $"Ahorro de energía desactivado en {applied.Count} periférico(s) USB/HID (requiere reconexión o reinicio).");
+            return (true, L.Tr("Ahorro de energía desactivado en {0} periférico(s) USB/HID (requiere reconexión o reinicio).", applied.Count));
         }
         catch (Exception ex)
         {
-            return (false, "Error al configurar periféricos USB/HID: " + ex.Message);
+            return (false, L.Tr("Error al configurar periféricos USB/HID: {0}", ex.Message));
         }
     }
 
@@ -157,13 +158,13 @@ public static class UsbPowerTuningService
     {
         var path = BackupPath;
         if (!File.Exists(path))
-            return (false, "No existe respaldo previo de energía USB/HID.");
+            return (false, L.Tr("No existe respaldo previo de energía USB/HID."));
 
         try
         {
             var backups = JsonSerializer.Deserialize<List<UsbDeviceBackup>>(File.ReadAllText(path));
             if (backups is null || backups.Count == 0)
-                return (false, "El respaldo de energía USB/HID está vacío.");
+                return (false, L.Tr("El respaldo de energía USB/HID está vacío."));
 
             var restored = 0;
             foreach (var entry in backups)
@@ -178,11 +179,11 @@ public static class UsbPowerTuningService
             }
 
             try { File.Delete(path); } catch { }
-            return (true, $"Energía USB/HID restaurada en {restored} dispositivo(s).");
+            return (true, L.Tr("Energía USB/HID restaurada en {0} dispositivo(s).", restored));
         }
         catch (Exception ex)
         {
-            return (false, "Error al restaurar energía USB/HID: " + ex.Message);
+            return (false, L.Tr("Error al restaurar energía USB/HID: {0}", ex.Message));
         }
     }
 

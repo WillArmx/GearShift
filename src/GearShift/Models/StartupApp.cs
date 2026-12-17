@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using GearShift.Services;
 
 namespace GearShift.Models;
 
@@ -11,7 +12,6 @@ public sealed class StartupApp : INotifyPropertyChanged
 {
     private bool _isEnabled;
     private bool _isRunning;
-    private string _impactText = "Sin datos";
 
     public required string Id { get; init; }
     public required string Name { get; init; }
@@ -19,6 +19,7 @@ public sealed class StartupApp : INotifyPropertyChanged
 
     /// <summary>Origen legible: usuario, equipo o carpeta de inicio.</summary>
     public required string Source { get; init; }
+    public string SourceText => LocalizationService.Tr(Source);
 
     public bool IsEnabled
     {
@@ -49,16 +50,24 @@ public sealed class StartupApp : INotifyPropertyChanged
     /// <summary>Impacto estimado con la memoria medida: Alto, Medio, Bajo o Sin datos.</summary>
     public string ImpactText
     {
-        get => _impactText;
-        set
+        get
         {
-            if (_impactText == value) return;
-            _impactText = value;
-            OnPropertyChanged();
+            if (MemoryMb <= 0) return LocalizationService.Tr("Sin datos");
+            if (MemoryMb >= 250) return LocalizationService.Tr("Alto · {0} MB", MemoryMb.ToString("N0"));
+            if (MemoryMb >= 80) return LocalizationService.Tr("Medio · {0} MB", MemoryMb.ToString("N0"));
+            return LocalizationService.Tr("Bajo · {0} MB", MemoryMb.ToString("N0"));
         }
     }
 
-    public string StateText => IsEnabled ? "Activo" : "Desactivado";
+    public string StateText => IsEnabled ? LocalizationService.Tr("Activo") : LocalizationService.Tr("Desactivado");
+
+    /// <summary>Vuelve a evaluar los textos mostrados tras un cambio de idioma.</summary>
+    public void RefreshLocalization()
+    {
+        OnPropertyChanged(nameof(SourceText));
+        OnPropertyChanged(nameof(ImpactText));
+        OnPropertyChanged(nameof(StateText));
+    }
 
     public event PropertyChangedEventHandler? PropertyChanged;
 

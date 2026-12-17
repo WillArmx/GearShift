@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -34,7 +34,7 @@ public partial class App : Application
                 try
                 {
                     MessageBox.Show(
-                        $"Ocurrió un error inesperado. Los cambios ya aplicados no se pierden.\n\n{e.Exception.Message}",
+                        LocalizationService.Tr("Ocurrió un error inesperado. Los cambios ya aplicados no se pierden.\n\n{0}", e.Exception.Message),
                         "GearShift",
                         MessageBoxButton.OK,
                         MessageBoxImage.Warning);

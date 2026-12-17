@@ -6,6 +6,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using GearShift.Models;
 using GearShift.ViewModels;
+using L = GearShift.Services.LocalizationService;
 
 namespace GearShift.Views;
 
@@ -102,8 +103,8 @@ public partial class TweaksView : UserControl, IPageActions
         if (Vm is not { } vm) return;
 
         var answer = ThemedMessageBox.Show(
-            "Se cerrarán y volverán a abrirse el Explorador y la barra de tareas para aplicar los cambios de apariencia.\n\n¿Deseas continuar?",
-            "Reiniciar Explorador",
+            L.Tr("Se cerrarán y volverán a abrirse el Explorador y la barra de tareas para aplicar los cambios de apariencia.\n\n¿Deseas continuar?"),
+            L.Tr("Reiniciar Explorador"),
             MessageBoxButton.YesNo,
             MessageBoxImage.Question);
         if (answer != MessageBoxResult.Yes) return;
@@ -122,8 +123,8 @@ public partial class TweaksView : UserControl, IPageActions
         }
 
         var answer = ThemedMessageBox.Show(
-            $"Se aplicarán {count} ajustes seleccionados. Los cambios de registro guardan antes el estado original.\n\n¿Deseas continuar?",
-            "Confirmar cambios",
+            L.Tr("Se aplicarán {0} ajustes seleccionados. Los cambios de registro guardan antes el estado original.\n\n¿Deseas continuar?", count),
+            L.Tr("Confirmar cambios"),
             MessageBoxButton.YesNo,
             MessageBoxImage.Question);
         if (answer != MessageBoxResult.Yes) return;

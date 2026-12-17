@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using GearShift.Models;
 using GearShift.ViewModels;
+using L = GearShift.Services.LocalizationService;
 
 namespace GearShift.Views;
 
@@ -27,8 +28,8 @@ public partial class StartupView : UserControl, IPageActions
     {
         if (Vm is not { } vm) return;
         var answer = ThemedMessageBox.Show(
-            "Se devolverán a su estado original todas las entradas de inicio que GearShift haya cambiado.\n\n¿Deseas continuar?",
-            "Restaurar programas de inicio",
+            L.Tr("Se devolverán a su estado original todas las entradas de inicio que GearShift haya cambiado.\n\n¿Deseas continuar?"),
+            L.Tr("Restaurar programas de inicio"),
             MessageBoxButton.YesNo,
             MessageBoxImage.Question);
         if (answer != MessageBoxResult.Yes) return;

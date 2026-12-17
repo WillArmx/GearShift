@@ -1,8 +1,9 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Text.Json;
+using L = GearShift.Services.LocalizationService;
 
 namespace GearShift.Services;
 
@@ -93,16 +94,16 @@ public static class ScheduledTaskService
             {
                 var rollback = RestoreSet(backupPath, label);
                 return new(false, rollback.Success
-                    ? $"No se pudieron deshabilitar todas las tareas de {label}. Se restauró el estado anterior: " + result.msg
-                    : $"No se pudieron deshabilitar todas las tareas de {label} y la restauración quedó incompleta: " + result.msg);
+                    ? L.Tr("No se pudieron deshabilitar todas las tareas de {0}. Se restauró el estado anterior: {1}", L.Tr(label), result.msg)
+                    : L.Tr("No se pudieron deshabilitar todas las tareas de {0} y la restauración quedó incompleta: {1}", L.Tr(label), result.msg));
             }
             return new(false, result.msg);
         }
 
         var parts = result.stdout.Trim().Split('|');
         return parts.Length == 4 && parts[0] == "VO_RESULT" && parts[1] == "APPLIED"
-            ? new(true, $"Tareas de {label} deshabilitadas: {parts[3]} de {parts[2]} presentes.")
-            : new(false, $"No se confirmó el estado de las tareas de {label}.");
+            ? new(true, L.Tr("Tareas de {0} deshabilitadas: {1} de {2} presentes.", L.Tr(label), parts[3], parts[2]))
+            : new(false, L.Tr("No se confirmó el estado de las tareas de {0}.", L.Tr(label)));
     }
 
     private static ScheduledTaskResult RestoreSet(string backupPath, string label)
@@ -112,8 +113,8 @@ public static class ScheduledTaskService
 
         var parts = result.stdout.Trim().Split('|');
         return parts.Length == 3 && parts[0] == "VO_RESULT" && parts[1] == "RESTORED"
-            ? new(true, $"Tareas de {label} restauradas: {parts[2]}.")
-            : new(false, $"No se confirmó la restauración de las tareas de {label}.");
+            ? new(true, L.Tr("Tareas de {0} restauradas: {1}.", L.Tr(label), parts[2]))
+            : new(false, L.Tr("No se confirmó la restauración de las tareas de {0}.", L.Tr(label)));
     }
 
     private static bool? DetectSet((string Path, string Name)[] tasks)

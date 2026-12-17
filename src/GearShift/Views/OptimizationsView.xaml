@@ -11,11 +11,11 @@
 
         <Border Grid.Row="0" Style="{StaticResource SubTabStrip}">
             <StackPanel Orientation="Horizontal">
-                <RadioButton x:Name="TabTweaks" Content="Tweaks y Energía" IsChecked="True"
+                <RadioButton x:Name="TabTweaks" Content="{DynamicResource Str_Optimizations_007}" IsChecked="True"
                              Style="{StaticResource SubTabRadio}" Checked="SubTab_Changed"/>
-                <RadioButton x:Name="TabDebloat" Content="Debloat y Defender"
+                <RadioButton x:Name="TabDebloat" Content="{DynamicResource Str_Optimizations_008}"
                              Style="{StaticResource SubTabRadio}" Checked="SubTab_Changed"/>
-                <RadioButton x:Name="TabRevert" Content="Respaldo y Revertir"
+                <RadioButton x:Name="TabRevert" Content="{DynamicResource Str_Optimizations_009}"
                              Style="{StaticResource SubTabRadio}" Checked="SubTab_Changed"/>
             </StackPanel>
         </Border>
@@ -31,13 +31,13 @@
                 <!-- Descripción a todo el ancho y acciones debajo: en ventanas estrechas el
                      texto no se comprime contra los botones ni desborda la tarjeta. -->
                 <StackPanel>
-                    <TextBlock Text="Energía de núcleos y composición DWM" FontSize="13" FontWeight="SemiBold"/>
-                    <TextBlock Text="Moderado · Core Parking evita aparcar núcleos (sube el consumo en reposo). MPO apagado arregla parpadeos o pantalla negra con varios monitores, pero puede bajar el rendimiento; no sube los FPS. Requiere reiniciar."
+                    <TextBlock Text="{DynamicResource Str_Optimizations_001}" FontSize="13" FontWeight="SemiBold"/>
+                    <TextBlock Text="{DynamicResource Str_Optimizations_002}"
                                Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,2,0,0" TextWrapping="Wrap"/>
                     <WrapPanel HorizontalAlignment="Right" Margin="0,8,0,0">
-                        <Button Content="Core Parking 100%" Click="CoreParking100_Click" Style="{StaticResource ToolbarButton}" Margin="0,0,6,0"/>
-                        <Button Content="Core Parking 50%" Click="CoreParking50_Click" Style="{StaticResource ToolbarButton}" Margin="0,0,6,0"/>
-                        <Button Content="Restaurar Parking" Click="RestoreCoreParking_Click" Style="{StaticResource ToolbarButton}" Margin="0,0,6,0"/>
+                        <Button Content="{DynamicResource Str_Optimizations_010}" Click="CoreParking100_Click" Style="{StaticResource ToolbarButton}" Margin="0,0,6,0"/>
+                        <Button Content="{DynamicResource Str_Optimizations_011}" Click="CoreParking50_Click" Style="{StaticResource ToolbarButton}" Margin="0,0,6,0"/>
+                        <Button Content="{DynamicResource Str_Optimizations_012}" Click="RestoreCoreParking_Click" Style="{StaticResource ToolbarButton}" Margin="0,0,6,0"/>
                         <Button Content="{Binding StorageDisplayStatus.MpoButtonLabel}" Click="ToggleMpo_Click" Style="{StaticResource ToolbarButton}"/>
                     </WrapPanel>
                 </StackPanel>
@@ -59,11 +59,11 @@
                     </Grid.RowDefinitions>
                     <Grid Margin="0,0,0,8">
                         <StackPanel>
-                            <TextBlock Text="Exclusiones reversibles en Windows Defender (carpetas de juegos)" FontSize="13" FontWeight="SemiBold"/>
-                            <TextBlock Text="Evita análisis en tiempo real mientras cargas texturas o compilas shaders."
+                            <TextBlock Text="{DynamicResource Str_Optimizations_003}" FontSize="13" FontWeight="SemiBold"/>
+                            <TextBlock Text="{DynamicResource Str_Optimizations_004}"
                                        Style="{StaticResource MutedText}" FontSize="11.5"/>
                         </StackPanel>
-                        <Button Content="Escanear bibliotecas" Click="ScanFolders_Click" Style="{StaticResource ToolbarButton}" HorizontalAlignment="Right"/>
+                        <Button Content="{DynamicResource Str_Optimizations_013}" Click="ScanFolders_Click" Style="{StaticResource ToolbarButton}" HorizontalAlignment="Right"/>
                     </Grid>
                     <Grid Grid.Row="1">
                         <ListBox ItemsSource="{Binding GameFolders}" BorderThickness="0" Background="Transparent">
@@ -83,10 +83,10 @@
                                                 <TextBlock FontSize="11.5">
                                                     <TextBlock.Style>
                                                         <Style TargetType="TextBlock">
-                                                            <Setter Property="Text" Value="Excluir"/>
+                                                            <Setter Property="Text" Value="{DynamicResource Str_Optimizations_014}"/>
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding IsExcludedInDefender}" Value="True">
-                                                                    <Setter Property="Text" Value="Quitar exclusión"/>
+                                                                    <Setter Property="Text" Value="{DynamicResource Str_Optimizations_015}"/>
                                                                 </DataTrigger>
                                                             </Style.Triggers>
                                                         </Style>
@@ -110,8 +110,8 @@
                                     </Style.Triggers>
                                 </Style>
                             </StackPanel.Style>
-                            <TextBlock Text="Aún no hay bibliotecas cargadas" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                            <TextBlock Text="Pulsa «Escanear bibliotecas» para buscar carpetas de Steam, Epic, Xbox, Battle.net y Riot."
+                            <TextBlock Text="{DynamicResource Str_Optimizations_005}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource Str_Optimizations_006}"
                                        Style="{StaticResource ListMeta}" FontSize="11.5" TextAlignment="Center" MaxWidth="560" Margin="0,3,0,0"/>
                         </StackPanel>
                     </Grid>

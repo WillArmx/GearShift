@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -6,6 +6,7 @@ using System.Text;
 using Microsoft.Win32;
 using GearShift.Models;
 using GearShift.Services;
+using L = GearShift.Services.LocalizationService;
 
 namespace GearShift.Tweaks;
 
@@ -15,14 +16,14 @@ public static partial class TweakCatalog
     {
         Id = "debloat.widgets",
         Name = "Eliminar Widgets y Panel de noticias (Win11)",
-        Description = "Desinstala Windows Web Experience Pack y Widgets Platform Runtime, elimina sus copias provisionadas y bloquea el panel con directivas. No es una simple ocultaci├│n del bot├│n.",
+        Description = "Desinstala Windows Web Experience Pack y Widgets Platform Runtime, elimina sus copias provisionadas y bloquea el panel con directivas. No es una simple ocultación del botón.",
         Category = TweakCategory.Debloat,
         Risk = RiskLevel.Moderado,
         Recommended = false,
         Reversible = false,
         Target = WindowsTarget.Windows11Only,
         MinBuild = 22000,
-        Notes = "Los paquetes se eliminan para todos los usuarios y no se restauran autom├íticamente. Windows Update o Microsoft Store podr├¡an reinstalar componentes; las directivas mantienen el panel bloqueado. Puede afectar al panel de Widgets y a superficies web del shell que compartan el paquete.",
+        Notes = "Los paquetes se eliminan para todos los usuarios y no se restauran automáticamente. Windows Update o Microsoft Store podrían reinstalar componentes; las directivas mantienen el panel bloqueado. Puede afectar al panel de Widgets y a superficies web del shell que compartan el paquete.",
         Apply = ctx =>
         {
             const string id = "debloat.widgets";
@@ -51,7 +52,7 @@ public static partial class TweakCatalog
                 $remaining = @(Get-AppxPackage -AllUsers -ErrorAction Stop | Where-Object { $names -contains $_.Name })
                 $remainingProvisioned = @(Get-AppxProvisionedPackage -Online -ErrorAction Stop | Where-Object { $names -contains $_.DisplayName })
                 if ($remaining.Count -gt 0 -or $remainingProvisioned.Count -gt 0) {
-                    throw 'Los paquetes de Widgets siguen presentes despu├®s de la eliminaci├│n.'
+                    throw 'Los paquetes de Widgets siguen presentes después de la eliminación.'
                 }
 
                 Get-Process -Name 'WidgetService', 'Widgets', 'WindowsWidgets' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
@@ -61,7 +62,7 @@ public static partial class TweakCatalog
             if (!removed.ok)
             {
                 ctx.Backup.RestoreRegistryForTweak(id);
-                return new(false, "No se pudieron retirar los paquetes de Widgets. Se restauraron las directivas: " + removed.msg);
+                return new(false, L.Tr("No se pudieron retirar los paquetes de Widgets. Se restauraron las directivas: {0}", removed.msg));
             }
 
             var taskbarSet = RegistryHelper.SetValue(RegistryHive.CurrentUser, "64", advanced,
@@ -73,7 +74,7 @@ public static partial class TweakCatalog
             if (!taskbarSet || !allowSet || !boardSet)
             {
                 ctx.Backup.RestoreRegistryForTweak(id);
-                return new(false, "Los paquetes se retiraron, pero no se pudieron escribir todas las directivas. Se restaur├│ el estado anterior de las directivas; vuelve a aplicar para completar el bloqueo.");
+                return new(false, "Los paquetes se retiraron, pero no se pudieron escribir todas las directivas. Se restauró el estado anterior de las directivas; vuelve a aplicar para completar el bloqueo.");
             }
 
             var verified = DetectWidgetsRemoval();
@@ -81,11 +82,11 @@ public static partial class TweakCatalog
             {
                 ctx.Backup.RestoreRegistryForTweak(id);
                 return new(false, verified.HasValue
-                    ? "Windows no confirm├│ la eliminaci├│n completa de Widgets. Se restauraron las directivas; revisa el estado y vuelve a intentarlo."
+                    ? "Windows no confirmó la eliminación completa de Widgets. Se restauraron las directivas; revisa el estado y vuelve a intentarlo."
                     : "Se retiraron los paquetes, pero no se pudo verificar el estado completo. Ejecuta como administrador y vuelve a comprobar.");
             }
 
-            return new(true, "Widgets eliminado: paquetes Web Experience y Widgets Platform Runtime retirados para todos los usuarios; panel y bot├│n bloqueados por directiva. Reinicia Explorer o Windows.");
+            return new(true, "Widgets eliminado: paquetes Web Experience y Widgets Platform Runtime retirados para todos los usuarios; panel y botón bloqueados por directiva. Reinicia Explorer o Windows.");
         },
         Detect = _ => DetectWidgetsRemoval()
     };
@@ -125,7 +126,7 @@ public static partial class TweakCatalog
         Risk = RiskLevel.Moderado,
         Recommended = false,
         Reversible = false,
-        Notes = "Afecta Xbox app, Game Pass, instalaciones de juegos de Microsoft Store, Game Bar y funciones Xbox Live. Windows o Microsoft Store podr├¡an reinstalar componentes. No elimina controladores comunes de Windows.",
+        Notes = "Afecta Xbox app, Game Pass, instalaciones de juegos de Microsoft Store, Game Bar y funciones Xbox Live. Windows o Microsoft Store podrían reinstalar componentes. No elimina controladores comunes de Windows.",
         Apply = _ =>
         {
             const string script = """
@@ -194,7 +195,7 @@ public static partial class TweakCatalog
     {
         Id = "debloat.xbox_live_services",
         Name = "Desactivar servicios Xbox Live y accesorios",
-        Description = "Detiene y deshabilita autenticaci├│n Xbox Live, guardado en la nube, red Xbox y administraci├│n de accesorios.",
+        Description = "Detiene y deshabilita autenticación Xbox Live, guardado en la nube, red Xbox y administración de accesorios.",
         Category = TweakCategory.Debloat,
         Risk = RiskLevel.Moderado,
         Recommended = false,
@@ -214,7 +215,7 @@ public static partial class TweakCatalog
             {
                 if (!ctx.Backup.BackupRegistryValue(id, RegistryHive.LocalMachine, "64",
                     @"SYSTEM\CurrentControlSet\Services\" + service, "Start"))
-                    return new(false, "No se pudo guardar el respaldo del servicio " + service + ".");
+                    return new(false, L.Tr("No se pudo guardar el respaldo del servicio {0}.", service));
             }
 
             foreach (var service in existing)
@@ -223,7 +224,7 @@ public static partial class TweakCatalog
                     @"SYSTEM\CurrentControlSet\Services\" + service, "Start", 4, RegistryValueKind.DWord))
                 {
                     ctx.Backup.RestoreRegistryForTweak(id);
-                    return new(false, "No se pudo deshabilitar " + service + "; se intent├│ restaurar la configuraci├│n anterior.");
+                    return new(false, L.Tr("No se pudo deshabilitar {0}; se intentó restaurar la configuración anterior.", service));
                 }
             }
 
@@ -247,17 +248,17 @@ public static partial class TweakCatalog
             if (!stopped.ok)
             {
                 ctx.Backup.RestoreRegistryForTweak(id);
-                return new(false, "No se pudieron detener todos los servicios Xbox: " + stopped.msg);
+                return new(false, L.Tr("No se pudieron detener todos los servicios Xbox: {0}", stopped.msg));
             }
 
-            return new(true, "Servicios Xbox deshabilitados: " + string.Join(", ", existing) + ".");
+            return new(true, L.Tr("Servicios Xbox deshabilitados: {0}.", string.Join(", ", existing)));
         },
         Revert = ctx =>
         {
             var restored = ctx.Backup.RestoreRegistryForTweak("debloat.xbox_live_services");
             return new(restored, restored
                 ? "Se restauraron los tipos de inicio originales. Reinicia Windows o inicia manualmente los servicios que necesites."
-                : "No se encontr├│ un respaldo v├ílido de los servicios Xbox.");
+                : "No se encontró un respaldo válido de los servicios Xbox.");
         },
         Detect = _ =>
         {
@@ -285,8 +286,8 @@ public static partial class TweakCatalog
     private static Tweak OneDriveRemovalTweak() => new()
     {
         Id = "debloat.onedrive",
-        Name = "Desinstalar OneDrive y quitar inicio autom├ítico",
-        Description = "Desinstala el cliente, detiene sus procesos, retira su tarea de actualizaci├│n, quita su inicio autom├ítico y acceso del Explorador, y bloquea la sincronizaci├│n autom├ítica.",
+        Name = "Desinstalar OneDrive y quitar inicio automático",
+        Description = "Desinstala el cliente, detiene sus procesos, retira su tarea de actualización, quita su inicio automático y acceso del Explorador, y bloquea la sincronización automática.",
         Category = TweakCategory.Debloat,
         Risk = RiskLevel.Moderado,
         Recommended = false,
@@ -301,13 +302,13 @@ public static partial class TweakCatalog
             if (!ctx.Backup.BackupRegistryValue(id, RegistryHive.LocalMachine, "64", policyPath, "DisableFileSyncNGSC")
                 || !ctx.Backup.BackupRegistryValue(id, RegistryHive.CurrentUser, "64", runPath, "OneDrive")
                 || !ctx.Backup.BackupRegistryValue(id, RegistryHive.CurrentUser, "64", shellPath, "System.IsPinnedToNameSpaceTree"))
-                return new(false, "No se pudo guardar el respaldo de la configuraci├│n de OneDrive. No se hicieron cambios.");
+                return new(false, "No se pudo guardar el respaldo de la configuración de OneDrive. No se hicieron cambios.");
 
             if (!RegistryHelper.SetValue(RegistryHive.LocalMachine, "64", policyPath,
                 "DisableFileSyncNGSC", 1, RegistryValueKind.DWord))
             {
                 ctx.Backup.RestoreRegistryForTweak(id);
-                return new(false, "No se pudo establecer la directiva para bloquear la sincronizaci├│n de OneDrive.");
+                return new(false, "No se pudo establecer la directiva para bloquear la sincronización de OneDrive.");
             }
             if (!RegistryHelper.SetValue(RegistryHive.CurrentUser, "64", shellPath,
                 "System.IsPinnedToNameSpaceTree", 0, RegistryValueKind.DWord)
@@ -315,7 +316,7 @@ public static partial class TweakCatalog
                     && !RegistryHelper.DeleteValue(RegistryHive.CurrentUser, "64", runPath, "OneDrive")))
             {
                 ctx.Backup.RestoreRegistryForTweak(id);
-                return new(false, "No se pudo quitar el inicio autom├ítico o la integraci├│n de OneDrive en el Explorador.");
+                return new(false, "No se pudo quitar el inicio automático o la integración de OneDrive en el Explorador.");
             }
 
             const string script = """
@@ -335,12 +336,12 @@ public static partial class TweakCatalog
                 $installer = $candidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -Unique | Select-Object -First 1
                 if ($installer) {
                     $process = Start-Process -FilePath $installer -ArgumentList '/uninstall' -Wait -PassThru -WindowStyle Hidden
-                    if ($process.ExitCode -ne 0) { throw "El desinstalador de OneDrive termin├│ con c├│digo $($process.ExitCode)." }
+                    if ($process.ExitCode -ne 0) { throw "El desinstalador de OneDrive terminó con código $($process.ExitCode)." }
                 } else {
                     $winget = Get-Command winget.exe -ErrorAction SilentlyContinue
                     if ($winget) {
                         & $winget.Source uninstall --id Microsoft.OneDrive --exact --silent --accept-source-agreements --disable-interactivity
-                        if ($LASTEXITCODE -ne 0) { throw "winget no pudo desinstalar OneDrive (c├│digo $LASTEXITCODE)." }
+                        if ($LASTEXITCODE -ne 0) { throw "winget no pudo desinstalar OneDrive (código $LASTEXITCODE)." }
                     }
                 }
 
@@ -385,9 +386,9 @@ public static partial class TweakCatalog
                 )
                 $leftoverExe = @($exePaths | Where-Object { Test-Path -LiteralPath $_ })
                 if ($remaining.Count -gt 0 -or $running.Count -gt 0 -or $leftoverExe.Count -gt 0) {
-                    throw 'OneDrive sigue registrado, instalado o ejecut├índose. La directiva de bloqueo qued├│ aplicada.'
+                    throw 'OneDrive sigue registrado, instalado o ejecutándose. La directiva de bloqueo quedó aplicada.'
                 }
-                'Cliente OneDrive desinstalado; tarea de actualizaci├│n retirada y sincronizaci├│n bloqueada.'
+                'Cliente OneDrive desinstalado; tarea de actualización retirada y sincronización bloqueada.'
                 """;
 
             var result = ShellRunner.PowerShell(script, 120000);
@@ -459,7 +460,7 @@ public static partial class TweakCatalog
             Recommended = false,
             Reversible = false,
             MinBuild = minBuild,
-            Notes = "No se restaura autom├íticamente. Reinstala la app desde Microsoft Store si la necesitas.",
+            Notes = "No se restaura automáticamente. Reinstala la app desde Microsoft Store si la necesitas.",
             Apply = ctx =>
             {
                 var script = $@"
@@ -477,7 +478,7 @@ public static partial class TweakCatalog
                     $remaining = @(Get-AppxPackage -Name $name -AllUsers -ErrorAction Stop)
                     $remainingProvisioned = @(Get-AppxProvisionedPackage -Online -ErrorAction Stop | Where-Object {{ $_.DisplayName -eq $name }})
                     if ($remaining.Count -gt 0 -or $remainingProvisioned.Count -gt 0) {{
-                        throw 'El paquete sigue presente despu├®s de la eliminaci├│n.'
+                        throw 'El paquete sigue presente después de la eliminación.'
                     }}
                     if ($installed.Count -eq 0 -and $provisioned.Count -eq 0) {{
                         Write-Output 'El paquete ya estaba ausente.'

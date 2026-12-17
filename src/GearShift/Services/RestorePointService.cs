@@ -1,4 +1,5 @@
-using System;
+﻿using System;
+using L = GearShift.Services.LocalizationService;
 
 namespace GearShift.Services;
 
@@ -21,9 +22,9 @@ public static class RestorePointService
 
         var result = ShellRunner.PowerShell(script, 120000);
         if (result.ok && result.stdout.Contains("OK", StringComparison.OrdinalIgnoreCase))
-            return (true, "Punto de restauración creado.");
+            return (true, L.Tr("Punto de restauración creado."));
 
         var error = string.IsNullOrWhiteSpace(result.msg) ? result.stdout.Trim() : result.msg;
-        return (false, "No se pudo crear el punto de restauración: " + error);
+        return (false, L.Tr("No se pudo crear el punto de restauración: {0}", error));
     }
 }

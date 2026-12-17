@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -14,6 +14,7 @@ using System.Windows.Media;
 using GearShift.Models;
 using GearShift.Services;
 using GearShift.Tweaks;
+using L = GearShift.Services.LocalizationService;
 using ThemeMode = GearShift.Services.ThemeMode;
 
 namespace GearShift.ViewModels;
@@ -52,21 +53,24 @@ public sealed partial class MainViewModel
             OnPropertyChanged();
             OnPropertyChanged(nameof(MemoryPressureText));
             OnPropertyChanged(nameof(MemorySummary));
+            OnPropertyChanged(nameof(MemoryUsedText));
         }
     }
-    public string MemorySummary => $"{MemoryAvailableMb:N0} MB disponibles de {MemoryTotalMb:N0} MB ({MemoryUsedPercent:0.#}% en uso)";
+    public string MemorySummary => L.Tr("{0:N0} MB disponibles de {1:N0} MB ({2:0.#}% en uso)",
+        MemoryAvailableMb, MemoryTotalMb, MemoryUsedPercent);
+    public string MemoryUsedText => L.Tr("{0:0.#}% en uso", MemoryUsedPercent);
     /// <summary>Versión corta para la tira de indicadores de Inicio.</summary>
-    public string MemoryCompactText => $"{MemoryAvailableMb:N0} de {MemoryTotalMb:N0} MB libres";
+    public string MemoryCompactText => L.Tr("{0:N0} de {1:N0} MB libres", MemoryAvailableMb, MemoryTotalMb);
     public string MemoryPressureText => MemoryUsedPercent switch
     {
-        >= 90 => "Crítica",
-        >= 80 => "Alta",
-        >= 60 => "Moderada",
-        _ => "Holgada"
+        >= 90 => L.Tr("Crítica"),
+        >= 80 => L.Tr("Alta"),
+        >= 60 => L.Tr("Moderada"),
+        _ => L.Tr("Holgada")
     };
-    public string RamCleanResultText { get => _ramCleanResultText; set { _ramCleanResultText = value; OnPropertyChanged(); } }
-    public string CleanResultText { get => _cleanResultText; set { _cleanResultText = value; OnPropertyChanged(); } }
-    public string CleanerScanText { get => _cleanerScanText; set { _cleanerScanText = value; OnPropertyChanged(); } }
+    public string RamCleanResultText { get => L.Tr(_ramCleanResultText); set { _ramCleanResultText = value; OnPropertyChanged(); } }
+    public string CleanResultText { get => L.Tr(_cleanResultText); set { _cleanResultText = value; OnPropertyChanged(); } }
+    public string CleanerScanText { get => L.Tr(_cleanerScanText); set { _cleanerScanText = value; OnPropertyChanged(); } }
     public bool HasCleanerScan { get; private set; }
 
     public void RefreshMemory()
@@ -149,7 +153,7 @@ public sealed partial class MainViewModel
         OnPropertyChanged(nameof(MemoryHistoryAreaPoints));
         MemoryHistorySummary = _memoryHistory.Count == 0
             ? "Recopilando muestras..."
-            : $"{_memoryHistory.Count} muestras · pico {_memoryHistory.Max():0.#}%";
+            : L.Tr("{0} muestras · pico {1:0.#}%", _memoryHistory.Count, _memoryHistory.Max());
         OnPropertyChanged(nameof(MemoryHistorySummary));
     }
 
@@ -173,28 +177,30 @@ public sealed partial class MainViewModel
             if (!result.gameDetected) await RefreshTopMemoryAsync();
 
             var protection = result.detectionFailed
-                ? "detección incompleta; limpieza omitida por seguridad"
+                ? L.Tr("detección incompleta; limpieza omitida por seguridad")
                 : result.gameDetected
-                    ? "juego detectado; limpieza omitida para no provocar tirones"
-                    : "sin juegos detectados; procesos no protegidos ajustados";
-            var standby = result.standbyPurged ? "Standby purgada" : "Standby conservada";
+                    ? L.Tr("juego detectado; limpieza omitida para no provocar tirones")
+                    : L.Tr("sin juegos detectados; procesos no protegidos ajustados");
+            var standby = result.standbyPurged ? L.Tr("Standby purgada") : L.Tr("Standby conservada");
             RamCleanResultText = result.detectionFailed
                 ? "Limpieza omitida: no se pudo verificar la protección de procesos."
                 : result.gameDetected
                     ? "Limpieza omitida: hay un juego abierto. Se reanudará cuando termine."
-                    : $"{result.recoveredMb} MB liberados · {result.trimmedProcesses} procesos ajustados · {result.protectedProcesses} protegidos · {standby}.";
-            AppendLog($"[RAM] {result.recoveredMb} MB recuperados; {result.trimmedProcesses} procesos ajustados; {result.protectedProcesses} protegidos; {protection}; {standby}.",
+                    : L.Tr("{0} MB liberados · {1} procesos ajustados · {2} protegidos · {3}.",
+                        result.recoveredMb, result.trimmedProcesses, result.protectedProcesses, standby);
+            AppendLog(L.Tr("[RAM] {0} MB recuperados; {1} procesos ajustados; {2} protegidos. {3}. {4}.",
+                    result.recoveredMb, result.trimmedProcesses, result.protectedProcesses, protection, standby),
                 result.detectionFailed ? LogLevel.Warning : result.gameDetected ? LogLevel.Info : LogLevel.Success);
             StatusText = result.detectionFailed
                 ? "Limpieza omitida: no se pudo validar la protección de procesos."
                 : result.gameDetected
                     ? "Limpieza omitida: hay un juego abierto."
-                    : $"Memoria liberada: {result.recoveredMb} MB. {protection}. {standby}.";
+                    : L.Tr("Memoria liberada: {0} MB. {1}. {2}.", result.recoveredMb, protection, standby);
         }
         catch (Exception ex)
         {
             StatusText = "No se pudo completar la limpieza de memoria.";
-            AppendLog($"[RAM] Error: {ex.Message}", LogLevel.Error);
+            AppendLog(L.Tr("[RAM] Error: {0}", ex.Message), LogLevel.Error);
         }
         finally
         {
@@ -223,7 +229,7 @@ public sealed partial class MainViewModel
                 : result.detectionFailed
                     ? "Purga cancelada: no se pudo verificar la protección."
                     : result.standbyPurged
-                        ? $"{result.recoveredMb} MB liberados al purgar Standby."
+                        ? L.Tr("{0} MB liberados al purgar Standby.", result.recoveredMb)
                         : "No se pudo purgar Standby. Ejecuta GearShift como administrador.";
             StandbyActionText = RamCleanResultText;
             AppendLog(RamCleanResultText, result.standbyPurged ? LogLevel.Success : LogLevel.Warning);
@@ -232,7 +238,7 @@ public sealed partial class MainViewModel
         catch (Exception ex)
         {
             StatusText = "No se pudo purgar la lista Standby.";
-            AppendLog("[RAM] Error al purgar Standby: " + ex.Message, LogLevel.Error);
+            AppendLog(L.Tr("[RAM] Error al purgar Standby: {0}", ex.Message), LogLevel.Error);
         }
         finally
         {
@@ -253,13 +259,13 @@ public sealed partial class MainViewModel
             var settings = Settings;
             var scan = await Task.Run(() => _cleanerService.Scan(settings));
             ApplyCleanerScan(scan);
-            AppendLog($"[LIMPIADOR] Análisis: {scan.TotalItems} elementos, {scan.TotalSizeText} recuperables.");
-            StatusText = $"Análisis completado: {scan.TotalSizeText} recuperables.";
+            AppendLog(L.Tr("[LIMPIADOR] Análisis: {0} elementos, {1} recuperables.", scan.TotalItems, scan.TotalSizeText));
+            StatusText = L.Tr("Análisis completado: {0} recuperables.", scan.TotalSizeText);
         }
         catch (Exception ex)
         {
             StatusText = "No se pudo analizar el espacio recuperable.";
-            AppendLog($"[LIMPIADOR] Error de análisis: {ex.Message}", LogLevel.Error);
+            AppendLog(L.Tr("[LIMPIADOR] Error de análisis: {0}", ex.Message), LogLevel.Error);
         }
         finally
         {
@@ -275,7 +281,7 @@ public sealed partial class MainViewModel
         foreach (var category in scan.Categories) CleanerCategories.Add(category);
         CleanerScanText = scan.TotalItems == 0 && scan.TotalBytes == 0
             ? "No hay elementos que limpiar con la selección actual."
-            : $"{scan.TotalItems:N0} elementos · {scan.TotalSizeText} recuperables.";
+            : L.Tr("{0:N0} elementos · {1} recuperables.", scan.TotalItems, scan.TotalSizeText);
     }
 
     public async void CleanNow()
@@ -295,12 +301,12 @@ public sealed partial class MainViewModel
             });
             // Solo se escribe esa marca: un guardado completo pisaría los cambios del motor.
             ApplyCleanerScan(scan);
-            CleanResultText = $"{result.Items} elementos · {result.SizeText}\n{result.Details}";
+            CleanResultText = L.Tr("{0} elementos · {1}\n{2}", result.Items, result.SizeText, result.Details);
             OnPropertyChanged(nameof(LastCleanText));
-            if (result.Details.StartsWith("Limpieza omitida", StringComparison.Ordinal))
+            if (result.Skipped)
             {
                 StatusText = result.Details;
-                AppendLog("[LIMPIADOR] " + result.Details, LogLevel.Info);
+                AppendLog(L.Tr("[LIMPIADOR] {0}", result.Details), LogLevel.Info);
                 return;
             }
 
@@ -308,14 +314,14 @@ public sealed partial class MainViewModel
             settings.LastCleanUtc = cleanUtc;
             await Task.Run(() => _settingsService.UpdateLastCleanUtc(cleanUtc));
             OnPropertyChanged(nameof(LastCleanText));
-            AppendLog($"[LIMPIADOR] {result.Items} elementos, {result.SizeText}.",
+            AppendLog(L.Tr("[LIMPIADOR] {0} elementos, {1}.", result.Items, result.SizeText),
                 result.Items > 0 ? LogLevel.Success : LogLevel.Info);
-            StatusText = $"Limpieza completada: {result.Items} elementos ({result.SizeText}).";
+            StatusText = L.Tr("Limpieza completada: {0} elementos ({1}).", result.Items, result.SizeText);
         }
         catch (Exception ex)
         {
             StatusText = "No se pudo completar la limpieza.";
-            AppendLog($"[LIMPIADOR] Error: {ex.Message}", LogLevel.Error);
+            AppendLog(L.Tr("[LIMPIADOR] Error: {0}", ex.Message), LogLevel.Error);
         }
         finally
         {
@@ -339,21 +345,21 @@ public sealed partial class MainViewModel
         {
             var customGames = CustomGameSet();
             var result = await Task.Run(() => _cleanerService.CleanTempOnly(customGames));
-            CleanResultText = $"{result.Items} elementos · {result.SizeText}\n{result.Details}";
-            if (result.Details.StartsWith("Limpieza omitida", StringComparison.Ordinal))
+            CleanResultText = L.Tr("{0} elementos · {1}\n{2}", result.Items, result.SizeText, result.Details);
+            if (result.Skipped)
             {
                 StatusText = result.Details;
-                AppendLog("[LIMPIADOR] " + result.Details, LogLevel.Info);
+                AppendLog(L.Tr("[LIMPIADOR] {0}", result.Details), LogLevel.Info);
                 return;
             }
-            AppendLog($"[LIMPIADOR] Temporales: {result.Items} elementos, {result.SizeText}.",
+            AppendLog(L.Tr("[LIMPIADOR] Temporales: {0} elementos, {1}.", result.Items, result.SizeText),
                 result.Items > 0 ? LogLevel.Success : LogLevel.Info);
-            StatusText = $"Temporales limpiados: {result.Items} elementos ({result.SizeText}).";
+            StatusText = L.Tr("Temporales limpiados: {0} elementos ({1}).", result.Items, result.SizeText);
         }
         catch (Exception ex)
         {
             StatusText = "No se pudieron limpiar los temporales.";
-            AppendLog("[LIMPIADOR] Error al limpiar temporales: " + ex.Message, LogLevel.Error);
+            AppendLog(L.Tr("[LIMPIADOR] Error al limpiar temporales: {0}", ex.Message), LogLevel.Error);
         }
         finally
         {

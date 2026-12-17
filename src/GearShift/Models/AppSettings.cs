@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -55,6 +55,13 @@ public sealed class AppSettings
     public bool WindowMaximized { get; set; }
 
     // GPU
+    /// <summary>
+    /// Si está activo, el motor reaplica y mantiene al arrancar la personalización de GPU
+    /// guardada (curva de ventilador, relojes/voltaje y curva V/F). Desactivarlo permite usar
+    /// el motor en segundo plano sin tocar la GPU hasta que se aplique algo manualmente.
+    /// </summary>
+    public bool GpuApplyOnStartup { get; set; } = true;
+
     /// <summary>Adaptador NVAPI cuyas confirmaciones persistentes debe mantener el motor.</summary>
     public int GpuSelectedIndex { get; set; }
 

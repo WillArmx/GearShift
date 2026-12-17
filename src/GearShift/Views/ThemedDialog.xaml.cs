@@ -106,13 +106,13 @@ public partial class ThemedDialog : Window
 
     private static List<(string label, MessageBoxResult result)> OptionsFor(MessageBoxButton buttons) => buttons switch
     {
-        MessageBoxButton.OKCancel => new() { ("Aceptar", MessageBoxResult.OK), ("Cancelar", MessageBoxResult.Cancel) },
-        MessageBoxButton.YesNo => new() { ("Sí", MessageBoxResult.Yes), ("No", MessageBoxResult.No) },
+        MessageBoxButton.OKCancel => new() { (Services.LocalizationService.Tr("Aceptar"), MessageBoxResult.OK), (Services.LocalizationService.Tr("Cancelar"), MessageBoxResult.Cancel) },
+        MessageBoxButton.YesNo => new() { (Services.LocalizationService.Tr("Sí"), MessageBoxResult.Yes), (Services.LocalizationService.Tr("No"), MessageBoxResult.No) },
         MessageBoxButton.YesNoCancel => new()
         {
-            ("Sí", MessageBoxResult.Yes), ("No", MessageBoxResult.No), ("Cancelar", MessageBoxResult.Cancel)
+            (Services.LocalizationService.Tr("Sí"), MessageBoxResult.Yes), (Services.LocalizationService.Tr("No"), MessageBoxResult.No), (Services.LocalizationService.Tr("Cancelar"), MessageBoxResult.Cancel)
         },
-        _ => new() { ("Aceptar", MessageBoxResult.OK) }
+        _ => new() { (Services.LocalizationService.Tr("Aceptar"), MessageBoxResult.OK) }
     };
 
     private void BuildButtons(List<(string label, MessageBoxResult result)> options, MessageBoxResult defaultResult)

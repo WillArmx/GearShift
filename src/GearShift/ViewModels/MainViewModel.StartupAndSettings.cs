@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -14,6 +14,7 @@ using System.Windows.Media;
 using GearShift.Models;
 using GearShift.Services;
 using GearShift.Tweaks;
+using L = GearShift.Services.LocalizationService;
 using ThemeMode = GearShift.Services.ThemeMode;
 
 namespace GearShift.ViewModels;
@@ -63,13 +64,20 @@ public sealed partial class MainViewModel
             Settings.RunAtStartup = false;
             _settingsService.ScheduleSave();
             OnPropertyChanged();
-            StatusText = "No se pudo configurar el arranque automático: " + ex.Message;
+            StatusText = L.Tr("No se pudo configurar el arranque automático: {0}", ex.Message);
         }
     }
     public bool TurboEnabled
     {
         get => Settings.TurboEnabled;
         set { Settings.TurboEnabled = value; _settingsService.ScheduleSave(); OnPropertyChanged(); }
+    }
+
+    /// <summary>Controla si el motor reaplica la personalización de GPU NVIDIA al arrancar.</summary>
+    public bool GpuApplyOnStartup
+    {
+        get => Settings.GpuApplyOnStartup;
+        set { Settings.GpuApplyOnStartup = value; _settingsService.ScheduleSave(); OnPropertyChanged(); }
     }
 
     public ObservableCollection<string> CustomTurboExecutables { get; } = new();
@@ -87,7 +95,7 @@ public sealed partial class MainViewModel
         CustomTurboExecutables.Add(name);
         Settings.CustomTurboExecutables = CustomTurboExecutables.ToList();
         _settingsService.ScheduleSave();
-        AppendLog($"[TURBO] Ejecutable personalizado añadido: {name}.exe", LogLevel.Info);
+        AppendLog(L.Tr("[TURBO] Ejecutable personalizado añadido: {0}.exe", name), LogLevel.Info);
     }
 
     public void RemoveCustomTurboExecutable(string? name)
@@ -98,10 +106,25 @@ public sealed partial class MainViewModel
         CustomTurboExecutables.Remove(match);
         Settings.CustomTurboExecutables = CustomTurboExecutables.ToList();
         _settingsService.ScheduleSave();
-        AppendLog($"[TURBO] Ejecutable personalizado quitado: {match}.exe", LogLevel.Info);
+        AppendLog(L.Tr("[TURBO] Ejecutable personalizado quitado: {0}.exe", match), LogLevel.Info);
     }
 
-    public sealed record Win32PriorityOption(int Value, string Label);
+    public sealed class Win32PriorityOption : INotifyPropertyChanged
+    {
+        private readonly string _labelSource;
+
+        public int Value { get; }
+        public string Label => L.Tr(_labelSource);
+
+        public Win32PriorityOption(int value, string labelSource)
+        {
+            Value = value;
+            _labelSource = labelSource;
+            L.LanguageChanged += (_, _) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Label)));
+        }
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+    }
 
     public IReadOnlyList<Win32PriorityOption> Win32PriorityOptions { get; } = new List<Win32PriorityOption>
     {
@@ -136,7 +159,7 @@ public sealed partial class MainViewModel
     /// <summary>Estado real del Modo Turbo, escrito por el motor en segundo plano.</summary>
     public string TurboStatusText
     {
-        get => _turboStatusText;
+        get => L.Tr(_turboStatusText);
         private set
         {
             if (_turboStatusText == value) return;
@@ -235,15 +258,15 @@ public sealed partial class MainViewModel
         set { Settings.CleanAppCaches = value; _settingsService.ScheduleSave(); OnPropertyChanged(); }
     }
     public string LastCleanText => Settings.LastCleanUtc is null
-        ? "Nunca"
+        ? L.Tr("Nunca")
         : Settings.LastCleanUtc.Value.ToLocalTime().ToString("g");
 
     // Apariencia
     public string ThemeSelection => Settings.Theme switch
     {
-        "Light" => "Claro",
-        "Dark" => "Oscuro",
-        _ => "Sistema"
+        "Light" => L.Tr("Claro"),
+        "Dark" => L.Tr("Oscuro"),
+        _ => L.Tr("Sistema")
     };
     public bool FollowSystemAccent
     {
@@ -257,9 +280,10 @@ public sealed partial class MainViewModel
         }
     }
     public string ThemeDescription => ThemeService.Current.IsLight
-        ? "Tema claro activo"
-        : "Tema oscuro activo";
+        ? L.Tr("Tema claro activo")
+        : L.Tr("Tema oscuro activo");
     public string AccentHex => $"#{ThemeService.Current.Accent.R:X2}{ThemeService.Current.Accent.G:X2}{ThemeService.Current.Accent.B:X2}";
+    public string AccentSummaryText => L.Tr("Color de acento actual: {0}", AccentHex);
     public string LanguageSelection => LocalizationService.Normalize(Settings.Language);
 
     public void SetLanguage(string lang)
@@ -270,15 +294,22 @@ public sealed partial class MainViewModel
         _settingsService.ScheduleSave();
         LocalizationService.Apply(normalized);
         TweakLocalization.ApplyLanguage(normalized, _catalogTweaks);
+        foreach (var tweak in AllTweaks) tweak.RefreshLocalization();
+        foreach (var row in Processes) row.RefreshLocalization();
+        foreach (var app in StartupApps) app.RefreshLocalization();
+        foreach (var rule in ProcessRules) rule.RefreshLocalization();
+        foreach (var category in CleanerCategories) category.RefreshLocalization();
         RunOnUI(() =>
         {
             FilteredTweaks.Refresh();
             DebloatTweaks.Refresh();
             RevertibleTweaks.Refresh();
+            FilteredLogEntries?.Refresh();
         });
-        OnPropertyChanged(nameof(LanguageSelection));
-        OnPropertyChanged(nameof(GpuAvailabilityText));
-        OnPropertyChanged(nameof(GpuTemperatureStatusText));
+        RefreshSelectedProcessDetails();
+        // Un aviso vacío refresca todas las propiedades calculadas del ViewModel (textos,
+        // resúmenes y etiquetas) sin tener que enumerarlas una a una.
+        OnPropertyChanged(string.Empty);
     }
 
     private bool _isCheckingUpdates;
@@ -327,7 +358,7 @@ public sealed partial class MainViewModel
             UpdateReleaseUrl = result.ReleaseUrl;
             HasUpdateAvailable = result.HasUpdate;
             UpdateStatusText = result.Message;
-            AppendLog($"[ACTUALIZACIÓN] {result.Message}", result.Success ? LogLevel.Info : LogLevel.Warning);
+            AppendLog(L.Tr("[ACTUALIZACIÓN] {0}", result.Message), result.Success ? LogLevel.Info : LogLevel.Warning);
         }
         finally
         {
@@ -346,15 +377,15 @@ public sealed partial class MainViewModel
 
     public string StartupResultText
     {
-        get => _startupResultText;
+        get => L.Tr(_startupResultText);
         private set { _startupResultText = value; OnPropertyChanged(); }
     }
 
     public int StartupEnabledCount => StartupApps.Count(app => app.IsEnabled);
     public int StartupTotalCount => StartupApps.Count;
     public string StartupSummary => StartupTotalCount == 0
-        ? "Sin datos todavía"
-        : $"{StartupEnabledCount} activos de {StartupTotalCount}";
+        ? L.Tr("Sin datos todavía")
+        : L.Tr("{0} activos de {1}", StartupEnabledCount, StartupTotalCount);
     public bool HasStartupBackup => _startupService.HasBackupState;
 
     /// <summary>Lee las claves Run y las carpetas de inicio sin bloquear la interfaz.</summary>
@@ -370,12 +401,12 @@ public sealed partial class MainViewModel
             RefreshStartupSummary();
             StartupResultText = StartupTotalCount == 0
                 ? "No se encontraron programas de inicio."
-                : $"Leídos {StartupTotalCount} programas. El impacto usa la memoria de cada proceso en este momento.";
+                : L.Tr("Leídos {0} programas. El impacto usa la memoria de cada proceso en este momento.", StartupTotalCount);
         }
         catch (Exception ex)
         {
-            StartupResultText = "No se pudo leer la lista: " + ex.Message;
-            AppendLog("[INICIO] " + StartupResultText, LogLevel.Warning);
+            StartupResultText = L.Tr("No se pudo leer la lista: {0}", ex.Message);
+            AppendLog(L.Tr("[INICIO] {0}", StartupResultText), LogLevel.Warning);
         }
         finally { _startupLoading = false; }
     }
@@ -391,20 +422,21 @@ public sealed partial class MainViewModel
         var result = await Task.Run(() => BackupImportService.ImportFrom(folder));
         if (result.Error is not null)
         {
-            StatusText = "No se pudieron importar los respaldos: " + result.Error;
-            AppendLog("[RESPALDOS] " + StatusText, LogLevel.Warning);
+            StatusText = L.Tr("No se pudieron importar los respaldos: {0}", result.Error);
+            AppendLog(L.Tr("[RESPALDOS] {0}", StatusText), LogLevel.Warning);
             return;
         }
 
         if (result.Imported == 0 && result.Existing == 0 && result.Invalid == 0)
         {
             StatusText = "No se encontraron respaldos de GearShift en esa carpeta.";
-            AppendLog("[RESPALDOS] " + StatusText, LogLevel.Warning);
+            AppendLog(L.Tr("[RESPALDOS] {0}", StatusText), LogLevel.Warning);
             return;
         }
 
-        StatusText = $"Respaldos importados: {result.Imported}. Ya existían: {result.Existing}. Inválidos: {result.Invalid}.";
-        AppendLog("[RESPALDOS] " + StatusText, result.Imported > 0 ? LogLevel.Success : LogLevel.Info);
+        StatusText = L.Tr("Respaldos importados: {0}. Ya existían: {1}. Inválidos: {2}.",
+            result.Imported, result.Existing, result.Invalid);
+        AppendLog(L.Tr("[RESPALDOS] {0}", StatusText), result.Imported > 0 ? LogLevel.Success : LogLevel.Info);
 
         if (result.Imported > 0)
         {
@@ -423,14 +455,14 @@ public sealed partial class MainViewModel
         if (ok) app.IsEnabled = enabled;
         StartupResultText = message;
         RefreshStartupSummary();
-        AppendLog($"[INICIO] {app.Name}: {message}", ok ? LogLevel.Success : LogLevel.Warning);
+        AppendLog(L.Tr("[INICIO] {0}: {1}", app.Name, message), ok ? LogLevel.Success : LogLevel.Warning);
     }
 
     public (bool Ok, int Restored) RestoreStartup()
     {
         var (ok, restored, message) = _startupService.RestoreAll();
         StartupResultText = message;
-        AppendLog("[INICIO] " + message, ok ? LogLevel.Success : LogLevel.Warning);
+        AppendLog(L.Tr("[INICIO] {0}", message), ok ? LogLevel.Success : LogLevel.Warning);
         if (ok) _ = RefreshStartupAsync();
         else RefreshStartupSummary();
         return (ok, restored);
@@ -455,7 +487,7 @@ public sealed partial class MainViewModel
         // Si el tema efectivo no cambió (p. ej. «Sistema» ya era oscuro), ThemeChanged no se
         // dispara; la selección sí debe reflejarse igualmente.
         OnPropertyChanged(nameof(ThemeSelection));
-        AppendLog($"Tema cambiado a {ThemeSelection.ToLowerInvariant()}.");
+        AppendLog(L.Tr("Tema cambiado a {0}.", ThemeSelection.ToLowerInvariant()));
     }
 
     /// <summary>Mantiene sincronizados los textos de apariencia al cambiar el tema o el acento.</summary>
@@ -464,6 +496,7 @@ public sealed partial class MainViewModel
         OnPropertyChanged(nameof(ThemeSelection));
         OnPropertyChanged(nameof(ThemeDescription));
         OnPropertyChanged(nameof(AccentHex));
+        OnPropertyChanged(nameof(AccentSummaryText));
     }
 
     // ---------- Reglas por aplicación ----------
@@ -552,8 +585,8 @@ public sealed partial class MainViewModel
 
             var target = parts[2].Trim();
             TurboStatusText = parts[1] == "juego"
-                ? "Turbo: juego " + target + " · CPU y E/S por delante."
-                : "Turbo: primer plano " + target + " · CPU por delante.";
+                ? L.Tr("Turbo: juego {0} · CPU y E/S por delante.", target)
+                : L.Tr("Turbo: primer plano {0} · CPU por delante.", target);
         }
         catch
         {

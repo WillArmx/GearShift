@@ -1,8 +1,9 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using Microsoft.Win32;
 using GearShift.Models;
 using GearShift.Services;
+using L = GearShift.Services.LocalizationService;
 
 namespace GearShift.Tweaks;
 
@@ -80,6 +81,7 @@ public static partial class TweakCatalog
         MmcssNetworkThrottlingTweak(),
         TcpLowLatencyTweak(),
         NicLowLatencyTweak(),
+        DownloadSpeedTweak(),
         RegToggle("perf.power_throttling", "Desactivar Power Throttling", "Evita que Windows limite la frecuencia de procesos en segundo plano. Mejora consistencia en cargas sostenidas; reversible.", TweakCategory.Rendimiento, RiskLevel.Seguro, true,
             (RegistryHive.LocalMachine, "64", @"SYSTEM\CurrentControlSet\Control\Power\PowerThrottling", "PowerThrottlingOff", 1, RegistryValueKind.DWord, 0)),
         Win32PriorityTweak(),

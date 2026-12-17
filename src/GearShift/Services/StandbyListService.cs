@@ -19,11 +19,14 @@ public sealed record TimerMeasureResult(
     double P99WakeMs,
     double MaxWakeMs,
     double JitterMs,
-    string Verdict,
+    string VerdictSource,
     double[] SamplesMs,
     double? SystemTimerCurrentMs = null,
     double? SystemTimerMinMs = null,
-    double? SystemTimerMaxMs = null);
+    double? SystemTimerMaxMs = null)
+{
+    public string Verdict => LocalizationService.Tr(VerdictSource);
+}
 
 // Lectura de la Standby List, resolución del temporizador del kernel
 // (NtQueryTimerResolution) y latencia de despertar de Thread.Sleep(1).

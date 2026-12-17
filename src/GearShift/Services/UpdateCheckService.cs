@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Net.Http;
 using System.Reflection;
 using System.Text.Json;
@@ -32,7 +32,7 @@ public static class UpdateCheckService
     public static string GetCurrentVersionString()
     {
         var v = Assembly.GetExecutingAssembly().GetName().Version;
-        return v is null ? "2.1.0" : $"{v.Major}.{v.Minor}.{Math.Max(0, v.Build)}";
+        return v is null ? "2.2.0" : $"{v.Major}.{v.Minor}.{Math.Max(0, v.Build)}";
     }
 
     public static async Task<UpdateCheckResult> CheckAsync(CancellationToken ct = default)

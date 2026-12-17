@@ -1,7 +1,8 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.Text;
 using System.Threading.Tasks;
+using L = GearShift.Services.LocalizationService;
 
 namespace GearShift.Services;
 
@@ -23,7 +24,7 @@ public static class ShellRunner
             };
 
             using var process = Process.Start(startInfo);
-            if (process is null) return (false, "No se pudo iniciar el proceso.", "");
+            if (process is null) return (false, L.Tr("No se pudo iniciar el proceso."), "");
 
             var stdoutTask = process.StandardOutput.ReadToEndAsync();
             var stderrTask = process.StandardError.ReadToEndAsync();
@@ -33,7 +34,7 @@ public static class ShellRunner
                 try { process.Kill(true); } catch { }
                 process.WaitForExit();
                 Task.WaitAll(stdoutTask, stderrTask);
-                return (false, $"El proceso superó el límite de {timeoutMs / 1000} segundos.", stdoutTask.Result);
+                return (false, L.Tr("El proceso superó el límite de {0} segundos.", timeoutMs / 1000), stdoutTask.Result);
             }
 
             Task.WaitAll(stdoutTask, stderrTask);

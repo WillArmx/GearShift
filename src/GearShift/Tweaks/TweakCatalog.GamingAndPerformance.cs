@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -6,6 +6,7 @@ using System.Text;
 using Microsoft.Win32;
 using GearShift.Models;
 using GearShift.Services;
+using L = GearShift.Services.LocalizationService;
 
 namespace GearShift.Tweaks;
 
@@ -49,19 +50,20 @@ public static partial class TweakCatalog
     };
 
     /// <summary>
-    /// Perfil "Personalizar" de Opciones de rendimiento: desactiva animaciones, sombras,
-    /// Peek y miniaturas, y conserva los cuatro efectos que no cuestan legibilidad.
+    /// Perfil "Personalizar" de Opciones de rendimiento: quita solo los efectos que no
+    /// cambian el aspecto (desplazamiento suave, animación interna, barra de tareas y
+    /// caché de miniaturas) y conserva sombras, menús animados, tooltips y suavizado.
     /// </summary>
     private static Tweak VisualEffectsTweak() => new()
     {
         Id = VisualEffectsService.TweakId,
-        Name = "Efectos visuales: rendimiento conservando 4 efectos",
-        Description = "Desactiva animaciones, sombras, Peek y miniaturas, y mantiene solo cuadros combinados, contenido al arrastrar, selección translúcida y suavizado de fuentes. Guarda el perfil como Personalizar para que Windows no lo revierta al iniciar sesión.",
+        Name = "Efectos visuales: rendimiento sin cambiar el aspecto",
+        Description = "Quita solo lo que no se nota: desplazamiento suave de listas, animación interna de controles, animaciones de la barra de tareas y guardado de miniaturas. Mantiene sombras, menús y tooltips animados, contenido al arrastrar, selección translúcida y suavizado de fuentes.",
         Category = TweakCategory.Rendimiento,
         Risk = RiskLevel.Seguro,
         Recommended = false,
         RequiredRestoreEntries = VisualEffectsService.BackedUpValueCount,
-        Notes = "Equivale a Opciones de rendimiento > Efectos visuales > Personalizar con esas cuatro casillas marcadas. Comprobable en SystemPropertiesPerformance.exe.",
+        Notes = "Equivale a Opciones de rendimiento > Efectos visuales > Personalizar. No toca Peek, las miniaturas ni la animación de minimizar. Comprobable en SystemPropertiesPerformance.exe.",
         Apply = ctx =>
         {
             var (ok, message) = VisualEffectsService.Apply(ctx.Backup);
@@ -99,7 +101,7 @@ public static partial class TweakCatalog
             if (result.ok) return new(true, "Plan de alto rendimiento activado.");
 
             ctx.Backup.RestorePowerPlan("perf.power_plan_high");
-            return new(false, "No se pudo cambiar el plan de energía: " + result.msg);
+            return new(false, L.Tr("No se pudo cambiar el plan de energía: {0}", result.msg));
         },
         Revert = ctx =>
         {
@@ -242,8 +244,8 @@ public static partial class TweakCatalog
             {
                 var restored = ctx.Backup.RestoreRegistryForTweak(id);
                 return new(false, restored
-                    ? "No se pudo pausar la indexación. Se recuperó la configuración anterior: " + configured.msg
-                    : "No se pudo pausar la indexación ni restaurar el estado anterior: " + configured.msg);
+                    ? L.Tr("No se pudo pausar la indexación. Se recuperó la configuración anterior: {0}", configured.msg)
+                    : L.Tr("No se pudo pausar la indexación ni restaurar el estado anterior: {0}", configured.msg));
             }
 
             var stopped = ShellRunner.PowerShell("""
@@ -259,9 +261,9 @@ public static partial class TweakCatalog
                 var synchronized = restored && ShellRunner.PowerShell(BuildServicesSyncScript(new[] { "WSearch" }), 60000).ok;
                 return new(false, restored
                     ? synchronized
-                        ? "No se pudo detener la indexación. Se recuperó la configuración anterior: " + stopped.msg
-                        : "No se pudo detener la indexación. Se restauró el registro; reinicia para completar la restauración: " + stopped.msg
-                    : "No se pudo detener la indexación ni restaurar el estado anterior: " + stopped.msg);
+                        ? L.Tr("No se pudo detener la indexación. Se recuperó la configuración anterior: {0}", stopped.msg)
+                        : L.Tr("No se pudo detener la indexación. Se restauró el registro; reinicia para completar la restauración: {0}", stopped.msg)
+                    : L.Tr("No se pudo detener la indexación ni restaurar el estado anterior: {0}", stopped.msg));
             }
 
             return new(true, "Indexación detenida y servicio en Manual.");
@@ -273,8 +275,8 @@ public static partial class TweakCatalog
 
             var synchronized = ShellRunner.PowerShell(BuildServicesSyncScript(new[] { "WSearch" }), 60000);
             return new(true, synchronized.ok
-                ? "Servicio de indexación restaurado."
-                : "Se restauró el registro; reinicia para completar la restauración: " + synchronized.msg);
+                ? L.Tr("Servicio de indexación restaurado.")
+                : L.Tr("Se restauró el registro; reinicia para completar la restauración: {0}", synchronized.msg));
         },
         Detect = _ =>
         {
@@ -405,7 +407,7 @@ public static partial class TweakCatalog
             if (!r.ok)
             {
                 ctx.Backup.RestoreRegistryForTweak(id);
-                return new(false, "No se pudo desactivar la hibernación: " + r.msg);
+                return new(false, L.Tr("No se pudo desactivar la hibernación: {0}", r.msg));
             }
             return new(true, "Hibernación desactivada y hiberfil.sys liberado.");
         },
@@ -414,8 +416,8 @@ public static partial class TweakCatalog
             var r = ShellRunner.Run("powercfg", "/h on");
             ctx.Backup.RestoreRegistryForTweak("perf.hibernation_off");
             return new(r.ok, r.ok
-                ? "Hibernación reactivada."
-                : "No se pudo reactivar la hibernación: " + r.msg);
+                ? L.Tr("Hibernación reactivada.")
+                : L.Tr("No se pudo reactivar la hibernación: {0}", r.msg));
         },
         Detect = _ =>
         {
@@ -475,7 +477,7 @@ public static partial class TweakCatalog
                 ctx.Backup.RestoreRegistryForTweak(id);
                 return new(false, "No se pudo escribir Win32PrioritySeparation.");
             }
-            return new(true, $"Win32PrioritySeparation ajustado a 0x{preset:X2} ({preset}).");
+            return new(true, L.Tr("Win32PrioritySeparation ajustado a 0x{0:X2} ({1}).", preset, preset));
         },
         Revert = ctx =>
         {
@@ -531,7 +533,7 @@ public static partial class TweakCatalog
                 ctx.Backup.RestoreRegistryForTweak(id);
                 return new(false, "No se pudo escribir SvcHostSplitThresholdInKB.");
             }
-            return new(true, $"SvcHostSplitThresholdInKB ajustado a {targetKb:N0} KB. Requiere reinicio.");
+            return new(true, L.Tr("SvcHostSplitThresholdInKB ajustado a {0:N0} KB. Requiere reinicio.", targetKb));
         },
         Revert = ctx =>
         {
@@ -638,7 +640,7 @@ public static partial class TweakCatalog
                 if (!configured.ok)
                 {
                     ctx.Backup.RestoreRegistryForTweak(id);
-                    return new(false, "No se pudo deshabilitar NvTelemetryContainer: " + configured.msg);
+                    return new(false, L.Tr("No se pudo deshabilitar NvTelemetryContainer: {0}", configured.msg));
                 }
             }
 

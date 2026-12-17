@@ -1,6 +1,7 @@
 using System;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using GearShift.Services;
 
 namespace GearShift.Models;
 
@@ -109,7 +110,17 @@ public sealed class Tweak : INotifyPropertyChanged
 
     public bool CanApply => IsSupported && IsStateVerified && !IsApplied;
     public bool CanRevert => IsApplied && IsStateVerified && Reversible && HasRestoreData;
-    public string StatusNote { get => _statusNote; set { _statusNote = value; OnPropertyChanged(); } }
+    public string StatusNote { get => LocalizationService.Tr(_statusNote); set { _statusNote = value; OnPropertyChanged(); } }
+    public string CategoryText => LocalizationService.Tr(Category.ToString());
+    public string RiskText => LocalizationService.Tr(Risk.ToString());
+
+    /// <summary>Vuelve a evaluar los textos mostrados tras un cambio de idioma.</summary>
+    public void RefreshLocalization()
+    {
+        OnPropertyChanged(nameof(StatusNote));
+        OnPropertyChanged(nameof(CategoryText));
+        OnPropertyChanged(nameof(RiskText));
+    }
 
     public Func<TweakExecutionContext, TweakResult>? Apply { get; init; }
     public Func<TweakExecutionContext, TweakResult>? Revert { get; init; }

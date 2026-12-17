@@ -1,8 +1,9 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using GearShift.Models;
+using L = GearShift.Services.LocalizationService;
 
 namespace GearShift.Services;
 
@@ -54,8 +55,7 @@ public sealed class ProcessRulesService
                 var ok = ApplyTo(process.Id, rule, processes);
                 appliedNow++;
                 if (!ok)
-                    log?.Invoke($"[REGLAS] {name} ({process.Id}): la regla no se pudo aplicar. "
-                        + "El proceso puede requerir permisos elevados.");
+                    log?.Invoke(L.Tr("[REGLAS] {0} ({1}): la regla no se pudo aplicar. El proceso puede requerir permisos elevados.", name, process.Id));
             }
             catch { }
             finally { process.Dispose(); }

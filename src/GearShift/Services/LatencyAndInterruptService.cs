@@ -6,6 +6,8 @@ using System.Linq;
 using System.Management;
 using System.Text.Json;
 using Microsoft.Win32;
+using System.ComponentModel;
+using L = GearShift.Services.LocalizationService;
 
 namespace GearShift.Services;
 
@@ -13,13 +15,31 @@ public sealed record DpcSample(
     double DpcTimePercent,
     double InterruptTimePercent,
     double DpcsPerSec,
-    string HealthLabel,
-    string TopDriverHint);
-
-public sealed class PciInterruptDevice
+    string HealthSource,
+    string HintSource)
 {
+    public string HealthLabel => LocalizationService.Tr(HealthSource);
+    public string TopDriverHint => LocalizationService.Tr(HintSource);
+}
+
+public sealed class PciInterruptDevice : INotifyPropertyChanged
+{
+    public PciInterruptDevice()
+    {
+        LocalizationService.LanguageChanged += (_, _) =>
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CategoryText)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(AffinitySummary)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(MsiSummary)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(RiskLabel)));
+        };
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
     public string FriendlyName { get; init; } = "";
     public string Category { get; init; } = "";
+    public string CategoryText => LocalizationService.Tr(Category);
     public string InstanceId { get; init; } = "";
     public string RegistryPath { get; init; } = "";
     public bool MsiSupported { get; init; }
@@ -30,20 +50,28 @@ public sealed class PciInterruptDevice
     public long AffinityMask { get; init; }
     public string AffinitySummary => DevicePolicy == 4 && AffinityMask > 0
         ? CpuTopologyService.FormatMask(AffinityMask)
-        : "Automático (Windows)";
+        : LocalizationService.Tr("Automático (Windows)");
     public string MsiSummary => MsiSupported
-        ? (MsiLimit > 0 ? $"MSI/MSI-X (límite {MsiLimit})" : "MSI/MSI-X activo")
+        ? (MsiLimit > 0 ? LocalizationService.Tr("MSI/MSI-X (límite {0})", MsiLimit) : LocalizationService.Tr("MSI/MSI-X activo"))
         : "Line-Based (IRQ)";
     public string RiskLabel => Category switch
     {
-        "Almacenamiento / NVMe" => "Alto riesgo (requiere MSI en NVMe)",
-        "Audio" or "USB / xHCI" => "Moderado (probar estabilidad)",
-        _ => "Moderado (requiere reiniciar)"
+        "Almacenamiento / NVMe" => LocalizationService.Tr("Alto riesgo (requiere MSI en NVMe)"),
+        "Audio" or "USB / xHCI" => LocalizationService.Tr("Moderado (probar estabilidad)"),
+        _ => LocalizationService.Tr("Moderado (requiere reiniciar)")
     };
 }
 
-public sealed class NicRssInfo
+public sealed class NicRssInfo : INotifyPropertyChanged
 {
+    public NicRssInfo()
+    {
+        LocalizationService.LanguageChanged += (_, _) =>
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Summary)));
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
     public string AdapterName { get; init; } = "";
     public string InterfaceDescription { get; init; } = "";
     public bool RssEnabled { get; init; }
@@ -51,8 +79,8 @@ public sealed class NicRssInfo
     public int BaseProcessorNumber { get; init; }
     public int MaxProcessorNumber { get; init; }
     public string Summary => RssEnabled
-        ? $"RSS activo · {MaxProcessors} colas (CPU {BaseProcessorNumber}–{MaxProcessorNumber})"
-        : "RSS desactivado o no compatible";
+        ? LocalizationService.Tr("RSS activo · {0} colas (CPU {1}–{2})", MaxProcessors, BaseProcessorNumber, MaxProcessorNumber)
+        : LocalizationService.Tr("RSS desactivado o no compatible");
 }
 
 // Monitor DPC/ISR, gestor de Interrupt Affinity Policy (MSI/MSI-X) y colas RSS de red
@@ -225,7 +253,7 @@ public sealed class LatencyAndInterruptService : IDisposable
         error = "";
         if (!TryLoadJsonDict<IrqBackupEntry>(IrqBackupFile, out var dict, out var readError))
         {
-            error = "El respaldo de IRQ no es válido; no se cambió nada: " + readError;
+            error = L.Tr("El respaldo de IRQ no es válido; no se cambió nada: {0}", readError);
             return false;
         }
 
@@ -252,7 +280,7 @@ public sealed class LatencyAndInterruptService : IDisposable
             catch (Exception ex)
             {
                 dict.Remove(device.InstanceId);
-                error = "No se pudo guardar el respaldo de IRQ; no se cambió nada: " + ex.Message;
+                error = L.Tr("No se pudo guardar el respaldo de IRQ; no se cambió nada: {0}", ex.Message);
                 return false;
             }
         }
@@ -263,15 +291,15 @@ public sealed class LatencyAndInterruptService : IDisposable
             var affPath = $@"{device.RegistryPath}\Device Parameters\Interrupt Management\Affinity Policy";
 
             using (var msiKey = Registry.LocalMachine.CreateSubKey(msiPath, true)
-                ?? throw new IOException("No se pudo abrir la clave MSI del dispositivo."))
+                ?? throw new IOException(L.Tr("No se pudo abrir la clave MSI del dispositivo.")))
             {
                 msiKey.SetValue("MSISupported", enableMsi ? 1 : 0, RegistryValueKind.DWord);
                 if (msiKey.GetValue("MSISupported") is not int written || written != (enableMsi ? 1 : 0))
-                    throw new IOException("Windows no confirmó MSISupported en el dispositivo.");
+                    throw new IOException(L.Tr("Windows no confirmó MSISupported en el dispositivo."));
             }
 
             using (var affKey = Registry.LocalMachine.CreateSubKey(affPath, true)
-                ?? throw new IOException("No se pudo abrir la clave de afinidad del dispositivo."))
+                ?? throw new IOException(L.Tr("No se pudo abrir la clave de afinidad del dispositivo.")))
             {
                 if (affinityMask > 0)
                 {
@@ -292,10 +320,9 @@ public sealed class LatencyAndInterruptService : IDisposable
             // Si algo falla, deshacemos con el respaldo que acabamos de guardar. Si la vuelta
             // atrás también falla, dejamos el respaldo para reintentarlo.
             if (ResetInterruptPolicy(device, out var rollbackError))
-                error = "No se pudo aplicar la política de interrupciones; se recuperó el estado anterior. " + ex.Message;
+                error = L.Tr("No se pudo aplicar la política de interrupciones; se recuperó el estado anterior. {0}", ex.Message);
             else
-                error = "No se pudo aplicar la política y la reversión quedó incompleta. El respaldo se conserva. "
-                    + ex.Message + " / " + rollbackError;
+                error = L.Tr("No se pudo aplicar la política y la reversión quedó incompleta. El respaldo se conserva. {0} / {1}", ex.Message, rollbackError);
             return false;
         }
     }
@@ -307,14 +334,14 @@ public sealed class LatencyAndInterruptService : IDisposable
         {
             if (!TryLoadJsonDict<IrqBackupEntry>(IrqBackupFile, out var dict, out var readError))
             {
-                error = "El respaldo de IRQ no es válido: " + readError;
+                error = L.Tr("El respaldo de IRQ no es válido: {0}", readError);
                 return false;
             }
             if (!dict.TryGetValue(device.InstanceId, out var entry) || entry is null)
             {
                 // Sin respaldo no borramos nada. Podrían ser valores del usuario o del
                 // fabricante, y la interfaz solo debe deshacer lo que escribió GearShift.
-                error = "No hay un respaldo de GearShift para este dispositivo; no se cambió nada.";
+                error = L.Tr("No hay un respaldo de GearShift para este dispositivo; no se cambió nada.");
                 return false;
             }
 
@@ -398,7 +425,7 @@ public sealed class LatencyAndInterruptService : IDisposable
             Directory.CreateDirectory(AppDataPaths.SharedDirectory);
             if (!TryLoadJsonDict<RssBackupEntry>(RssBackupFile, out var backups, out var readError))
             {
-                message = "El respaldo RSS no es válido; no se cambió nada: " + readError;
+                message = L.Tr("El respaldo RSS no es válido; no se cambió nada: {0}", readError);
                 return false;
             }
             if (!backups.ContainsKey(nic.AdapterName))
@@ -415,7 +442,7 @@ public sealed class LatencyAndInterruptService : IDisposable
         }
         catch (Exception ex)
         {
-            message = "No se pudo guardar el respaldo RSS; no se cambió nada: " + ex.Message;
+            message = L.Tr("No se pudo guardar el respaldo RSS; no se cambió nada: {0}", ex.Message);
             return false;
         }
 
@@ -423,8 +450,8 @@ public sealed class LatencyAndInterruptService : IDisposable
                   $"Set-NetAdapterRss -Name '{safeName}' -BaseProcessorNumber {safeBase} -MaxProcessorNumber {maxCore} -MaxProcessors {safeQueues}";
         var res = ShellRunner.PowerShell(cmd);
         message = res.ok
-            ? $"RSS de '{nic.AdapterName}' alineado a CPU {safeBase}–{maxCore} ({safeQueues} colas)."
-            : (string.IsNullOrWhiteSpace(res.msg) ? "No se pudo aplicar Set-NetAdapterRss." : res.msg);
+            ? L.Tr("RSS de '{0}' alineado a CPU {1}–{2} ({3} colas).", nic.AdapterName, safeBase, maxCore, safeQueues)
+            : (string.IsNullOrWhiteSpace(res.msg) ? L.Tr("No se pudo aplicar Set-NetAdapterRss.") : res.msg);
         return res.ok;
     }
 
@@ -433,7 +460,7 @@ public sealed class LatencyAndInterruptService : IDisposable
         var backups = LoadJsonDict<RssBackupEntry>(RssBackupFile);
         if (!backups.TryGetValue(adapterName, out var prev))
         {
-            message = $"No hay respaldo RSS previo para '{adapterName}'.";
+            message = L.Tr("No hay respaldo RSS previo para '{0}'.", adapterName);
             return false;
         }
 
@@ -450,8 +477,8 @@ public sealed class LatencyAndInterruptService : IDisposable
             try { SaveJsonDictAtomic(RssBackupFile, backups); } catch { }
         }
         message = res.ok
-            ? $"RSS de '{adapterName}' restaurado a su configuración previa."
-            : (string.IsNullOrWhiteSpace(res.msg) ? "No se pudo restaurar RSS." : res.msg);
+            ? L.Tr("RSS de '{0}' restaurado a su configuración previa.", adapterName)
+            : (string.IsNullOrWhiteSpace(res.msg) ? L.Tr("No se pudo restaurar RSS.") : res.msg);
         return res.ok;
     }
 
@@ -467,12 +494,12 @@ public sealed class LatencyAndInterruptService : IDisposable
             if (ResetInterruptPolicy(dev, out var err))
             {
                 restored++;
-                log?.Invoke($"[IRQ] Restaurado {instanceId}.");
+                log?.Invoke(L.Tr("[IRQ] Restaurado {0}.", instanceId));
             }
             else
             {
                 failed++;
-                log?.Invoke($"[IRQ] Error al restaurar {instanceId}: {err}");
+                log?.Invoke(L.Tr("[IRQ] Error al restaurar {0}: {1}", instanceId, err));
             }
         }
 
@@ -482,12 +509,12 @@ public sealed class LatencyAndInterruptService : IDisposable
             if (ResetNicRss(adapterName, out var msg))
             {
                 restored++;
-                log?.Invoke("[RSS] " + msg);
+                log?.Invoke(L.Tr("[RSS] {0}", msg));
             }
             else
             {
                 failed++;
-                log?.Invoke("[RSS] Error: " + msg);
+                log?.Invoke(L.Tr("[RSS] Error: {0}", msg));
             }
         }
 
@@ -503,7 +530,7 @@ public sealed class LatencyAndInterruptService : IDisposable
 
         if (devices.Count == 0)
         {
-            message = "No se detectaron dispositivos GPU, USB/xHCI o Red para optimizar.";
+            message = L.Tr("No se detectaron dispositivos GPU, USB/xHCI o Red para optimizar.");
             return (0, 0);
         }
 
@@ -532,9 +559,10 @@ public sealed class LatencyAndInterruptService : IDisposable
         }
 
         message = failed == 0
-            ? $"MSI/MSI-X y afinidad optimizados en {applied} dispositivos fuera del núcleo 0"
-              + (skipped > 0 ? $"; {skipped} sin soporte MSI omitidos." : ".") + " Reinicia para aplicar."
-            : $"Optimizados {applied} dispositivos ({failed} con error, {skipped} omitidos). Reinicia para aplicar los cambios.";
+            ? (skipped > 0
+                ? L.Tr("MSI/MSI-X y afinidad optimizados en {0} dispositivos fuera del núcleo 0; {1} sin soporte MSI omitidos. Reinicia para aplicar.", applied, skipped)
+                : L.Tr("MSI/MSI-X y afinidad optimizados en {0} dispositivos fuera del núcleo 0. Reinicia para aplicar.", applied))
+            : L.Tr("Optimizados {0} dispositivos ({1} con error, {2} omitidos). Reinicia para aplicar los cambios.", applied, failed, skipped);
         return (applied, failed);
     }
 
@@ -543,7 +571,7 @@ public sealed class LatencyAndInterruptService : IDisposable
         var irqDict = LoadJsonDict<IrqBackupEntry>(IrqBackupFile);
         if (irqDict.Count == 0)
         {
-            message = "No hay respaldos de IRQ/MSI-X guardados para restaurar.";
+            message = L.Tr("No hay respaldos de IRQ/MSI-X guardados para restaurar.");
             return (0, 0);
         }
 
@@ -559,8 +587,8 @@ public sealed class LatencyAndInterruptService : IDisposable
         }
 
         message = failed == 0
-            ? $"Restaurada la política IRQ/MSI-X de {restored} dispositivos. Reinicia para aplicar."
-            : $"Restaurados {restored} dispositivos IRQ/MSI-X ({failed} con error).";
+            ? L.Tr("Restaurada la política IRQ/MSI-X de {0} dispositivos. Reinicia para aplicar.", restored)
+            : L.Tr("Restaurados {0} dispositivos IRQ/MSI-X ({1} con error).", restored, failed);
         return (restored, failed);
     }
 
@@ -569,7 +597,7 @@ public sealed class LatencyAndInterruptService : IDisposable
         var nics = GetNicRssInfo();
         if (nics.Count == 0)
         {
-            message = "No se detectaron adaptadores de red compatibles con RSS.";
+            message = L.Tr("No se detectaron adaptadores de red compatibles con RSS.");
             return (0, 0);
         }
 
@@ -592,8 +620,8 @@ public sealed class LatencyAndInterruptService : IDisposable
 
         var maxCore = Math.Min(logical - 1, baseCore + queues - 1);
         message = aligned > 0
-            ? $"RSS alineado en {aligned} adaptador(es) a CPU {baseCore}–{maxCore} ({queues} colas)."
-            : "No se pudo alinear RSS en los adaptadores detectados (puede requerir permisos de administrador o soporte del driver).";
+            ? L.Tr("RSS alineado en {0} adaptador(es) a CPU {1}–{2} ({3} colas).", aligned, baseCore, maxCore, queues)
+            : L.Tr("No se pudo alinear RSS en los adaptadores detectados (puede requerir permisos de administrador o soporte del driver).");
         return (aligned, failed);
     }
 

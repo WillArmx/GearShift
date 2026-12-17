@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using GearShift.Models;
 using GearShift.ViewModels;
+using L = GearShift.Services.LocalizationService;
 
 namespace GearShift.Views;
 
@@ -104,9 +105,9 @@ public partial class HomeView : UserControl, IPageActions
             await vm.RunAutopilotDiagnosticAsync();
             ThemedMessageBox.Show(
                 string.IsNullOrWhiteSpace(vm.StatusText)
-                    ? "No se pudo completar el diagnóstico. Inténtalo de nuevo cuando no haya un juego abierto."
+                    ? L.Tr("No se pudo completar el diagnóstico. Inténtalo de nuevo cuando no haya un juego abierto.")
                     : vm.StatusText,
-                "Autopilot",
+                L.Tr("Autopilot"),
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
             return;
@@ -117,17 +118,16 @@ public partial class HomeView : UserControl, IPageActions
         {
             vm.ClearSelection();
             ThemedMessageBox.Show(
-                $"Tu equipo ya tiene todos los ajustes del perfil «{profileName}» aplicados.",
-                "Autopilot",
+                L.Tr("Tu equipo ya tiene todos los ajustes del perfil «{0}» aplicados.", L.Tr(profileName)),
+                L.Tr("Autopilot"),
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
             return;
         }
 
         var answer = ThemedMessageBox.Show(
-            $"Se aplicarán {pending} ajustes recomendados del perfil «{profileName}».\n\n"
-                + "Cada cambio guarda un respaldo automático para que puedas revertirlo cuando quieras.",
-            "Aplicar optimización recomendada",
+            L.Tr("Se aplicarán {0} ajustes recomendados del perfil «{1}».\n\nCada cambio guarda un respaldo automático para que puedas revertirlo cuando quieras.", pending, L.Tr(profileName)),
+            L.Tr("Aplicar optimización recomendada"),
             MessageBoxButton.YesNo,
             MessageBoxImage.Question,
             MessageBoxResult.Yes);
@@ -142,8 +142,8 @@ public partial class HomeView : UserControl, IPageActions
         if (fail > 0)
         {
             ThemedMessageBox.Show(
-                $"Se aplicaron {ok} ajustes correctamente y {fail} no pudieron aplicarse. Revisa el registro para más detalles.",
-                "Optimización completada con avisos",
+                L.Tr("Se aplicaron {0} ajustes correctamente y {1} no pudieron aplicarse. Revisa el registro para más detalles.", ok, fail),
+                L.Tr("Optimización completada con avisos"),
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);
         }
@@ -189,9 +189,9 @@ public partial class HomeView : UserControl, IPageActions
         if (Vm is not { IsBusy: false } vm) return;
 
         var parts = new List<string>();
-        if (vm.RevertibleCount > 0) parts.Add($"{vm.RevertibleCount} ajustes con respaldo");
-        if (vm.HasGpuChanges) parts.Add("los ajustes de GPU");
-        if (vm.HasStartupBackup) parts.Add("las entradas de inicio");
+        if (vm.RevertibleCount > 0) parts.Add(L.Tr("{0} ajustes con respaldo", vm.RevertibleCount));
+        if (vm.HasGpuChanges) parts.Add(L.Tr("los ajustes de GPU"));
+        if (vm.HasStartupBackup) parts.Add(L.Tr("las entradas de inicio"));
 
         if (parts.Count == 0)
         {
@@ -200,10 +200,8 @@ public partial class HomeView : UserControl, IPageActions
         }
 
         var answer = ThemedMessageBox.Show(
-            "Se restaurará el estado anterior de " + string.Join(", ", parts) + ".\n\n"
-                + "El motor en segundo plano se detendrá. Las aplicaciones desinstaladas desde "
-                + "Debloat no se recuperan aquí.\n\n¿Deshacer todo?",
-            "Deshacer todos los cambios",
+            L.Tr("Se restaurará el estado anterior de {0}.\n\nEl motor en segundo plano se detendrá. Las aplicaciones desinstaladas desde Debloat no se recuperan aquí.\n\n¿Deshacer todo?", string.Join(", ", parts)),
+            L.Tr("Deshacer todos los cambios"),
             MessageBoxButton.YesNo,
             MessageBoxImage.Warning,
             MessageBoxResult.No);
@@ -212,7 +210,7 @@ public partial class HomeView : UserControl, IPageActions
 
         var (summary, complete) = await vm.UndoEverythingAsync();
         ThemedMessageBox.Show(summary,
-            complete ? "Deshacer completado" : "Deshacer incompleto",
+            complete ? L.Tr("Deshacer completado") : L.Tr("Deshacer incompleto"),
             MessageBoxButton.OK,
             complete ? MessageBoxImage.Information : MessageBoxImage.Warning);
     }

@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using GearShift.Models;
 using GearShift.ViewModels;
+using L = GearShift.Services.LocalizationService;
 
 namespace GearShift.Views;
 
@@ -85,7 +86,7 @@ public partial class ControlCenterView : UserControl, IPageActions
     {
         var selected = Vm?.SelectedProcess;
         if (selected is null) return;
-        if (ThemedMessageBox.Show($"¿Suspender {selected.Name} (PID {selected.Id})? La aplicación quedará congelada hasta que la reanudes.",
+        if (ThemedMessageBox.Show(L.Tr("¿Suspender {0} (PID {1})? La aplicación quedará congelada hasta que la reanudes.", selected.Name, selected.Id),
                 "GearShift", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
             return;
         Vm?.SuspendSelectedProcess();
@@ -101,7 +102,7 @@ public partial class ControlCenterView : UserControl, IPageActions
     {
         var selected = Vm?.SelectedProcess;
         if (selected is null) return;
-        if (ThemedMessageBox.Show($"¿Finalizar {selected.Name} (PID {selected.Id}) y sus procesos secundarios? Se perderán los datos sin guardar.",
+        if (ThemedMessageBox.Show(L.Tr("¿Finalizar {0} (PID {1}) y sus procesos secundarios? Se perderán los datos sin guardar.", selected.Name, selected.Id),
                 "GearShift", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
             return;
         Vm?.KillSelectedProcess();

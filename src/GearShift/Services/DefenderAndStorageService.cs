@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
+using L = GearShift.Services.LocalizationService;
 
 namespace GearShift.Services;
 
@@ -23,8 +24,8 @@ public sealed record StorageAndDisplayStatus(
     string CoreParkingSummary)
 {
     public string MpoButtonLabel => IsMpoDisabled
-        ? "MPO: Desactivado (reinicio)"
-        : "MPO: Activo (predeterminado)";
+        ? LocalizationService.Tr("MPO: Desactivado (reinicio)")
+        : LocalizationService.Tr("MPO: Activo (predeterminado)");
 }
 
 // Exclusiones reversibles de Windows Defender para bibliotecas de juegos,
@@ -109,8 +110,8 @@ public static class DefenderAndStorageService
             : $"Remove-MpPreference -ExclusionPath '{escaped}'";
         var res = ShellRunner.PowerShell(cmd);
         message = res.ok
-            ? (exclude ? $"Exclusión añadida en Defender: {path}" : $"Exclusión retirada de Defender: {path}")
-            : (string.IsNullOrWhiteSpace(res.msg) ? "No se pudo modificar Windows Defender." : res.msg);
+            ? (exclude ? L.Tr("Exclusión añadida en Defender: {0}", path) : L.Tr("Exclusión retirada de Defender: {0}", path))
+            : (string.IsNullOrWhiteSpace(res.msg) ? L.Tr("No se pudo modificar Windows Defender.") : res.msg);
         return res.ok;
     }
 
@@ -154,17 +155,17 @@ public static class DefenderAndStorageService
 
         var dsSummary = (isWin11, hasNvme, bypass) switch
         {
-            (true, true, BypassIoSupport.Full) => $"DirectStorage + BypassIO activos en {sysDrive} ({nvmeName})",
-            (true, true, BypassIoSupport.Limited) => $"NVMe detectado ({nvmeName}), pero BypassIO está limitado o bloqueado por un filtro o driver",
-            (true, true, BypassIoSupport.Unknown) => $"NVMe detectado ({nvmeName}) · BypassIO no se pudo comprobar",
-            (false, true, _) => $"NVMe detectado ({nvmeName}) · Windows 10 (DirectStorage sin BypassIO)",
-            _ => "Sin unidad NVMe detectada para DirectStorage"
+            (true, true, BypassIoSupport.Full) => L.Tr("DirectStorage + BypassIO activos en {0} ({1})", sysDrive, nvmeName),
+            (true, true, BypassIoSupport.Limited) => L.Tr("NVMe detectado ({0}), pero BypassIO está limitado o bloqueado por un filtro o driver", nvmeName),
+            (true, true, BypassIoSupport.Unknown) => L.Tr("NVMe detectado ({0}) · BypassIO no se pudo comprobar", nvmeName),
+            (false, true, _) => L.Tr("NVMe detectado ({0}) · Windows 10 (DirectStorage sin BypassIO)", nvmeName),
+            _ => L.Tr("Sin unidad NVMe detectada para DirectStorage")
         };
 
         var currentParking = ReadCurrentCoreParking();
         var parkingText = currentParking is { } parking
-            ? $"Core Parking AC actual: {parking.Percent}% núcleos activos"
-            : "Core Parking no disponible en el plan de energía actual";
+            ? L.Tr("Core Parking AC actual: {0}% núcleos activos", parking.Percent)
+            : L.Tr("Core Parking no disponible en el plan de energía actual");
 
         return new StorageAndDisplayStatus(
             mpoDisabled,
@@ -181,7 +182,7 @@ public static class DefenderAndStorageService
             using var k = Registry.LocalMachine.CreateSubKey(DwmKey, true);
             if (k is null)
             {
-                message = "No se pudo abrir la clave DWM.";
+                message = L.Tr("No se pudo abrir la clave DWM.");
                 return false;
             }
             if (disable)
@@ -189,20 +190,20 @@ public static class DefenderAndStorageService
                 // Se guarda el valor anterior para poder devolverlo exactamente al revertir.
                 if (!SaveMpoBackup(k))
                 {
-                    message = "No se pudo guardar el respaldo de MPO; no se cambió nada.";
+                    message = L.Tr("No se pudo guardar el respaldo de MPO; no se cambió nada.");
                     return false;
                 }
                 k.SetValue("OverlayTestMode", 5, RegistryValueKind.DWord);
-                message = "MPO desactivado. Es un arreglo para parpadeos o pantalla negra con varios monitores; puede bajar el rendimiento y no sube los FPS. Reinicia para aplicar.";
+                message = L.Tr("MPO desactivado. Es un arreglo para parpadeos o pantalla negra con varios monitores; puede bajar el rendimiento y no sube los FPS. Reinicia para aplicar.");
                 return true;
             }
 
             if (!RestoreMpoBackup(k))
             {
-                message = "No se pudo leer el respaldo de MPO. No se cambió nada.";
+                message = L.Tr("No se pudo leer el respaldo de MPO. No se cambió nada.");
                 return false;
             }
-            message = "MPO restaurado al valor que tenía el equipo (reinicia para aplicar).";
+            message = L.Tr("MPO restaurado al valor que tenía el equipo (reinicia para aplicar).");
             return true;
         }
         catch (Exception ex)
@@ -275,7 +276,7 @@ public static class DefenderAndStorageService
             var prev = ReadCurrentCoreParking();
             if (prev is not { } snapshot)
             {
-                message = "Este plan de energía no expone Core Parking; no se aplicó ningún cambio.";
+                message = L.Tr("Este plan de energía no expone Core Parking; no se aplicó ningún cambio.");
                 return false;
             }
 
@@ -290,7 +291,7 @@ public static class DefenderAndStorageService
             }
             catch (Exception ex)
             {
-                message = "No se pudo guardar el respaldo de Core Parking, así que no se cambió nada: " + ex.Message;
+                message = L.Tr("No se pudo guardar el respaldo de Core Parking, así que no se cambió nada: {0}", ex.Message);
                 return false;
             }
         }
@@ -299,8 +300,8 @@ public static class DefenderAndStorageService
         var r2 = ShellRunner.Run("powercfg.exe", "/setactive SCHEME_CURRENT");
         var ok = r1.ok && r2.ok;
         message = ok
-            ? $"Core Parking (mínimo núcleos activos AC) fijado en {clamped}%."
-            : "No se pudo actualizar Core Parking con powercfg.";
+            ? L.Tr("Core Parking (mínimo núcleos activos AC) fijado en {0}%.", clamped)
+            : L.Tr("No se pudo actualizar Core Parking con powercfg.");
         return ok;
     }
 
@@ -308,7 +309,7 @@ public static class DefenderAndStorageService
     {
         if (!File.Exists(CoreParkingBackupFile))
         {
-            message = "No hay respaldo previo de Core Parking.";
+            message = L.Tr("No hay respaldo previo de Core Parking.");
             return false;
         }
         try
@@ -328,10 +329,10 @@ public static class DefenderAndStorageService
             if (r1.ok && r2.ok)
             {
                 File.Delete(CoreParkingBackupFile);
-                message = $"Core Parking AC restaurado a su valor original ({prev}%).";
+                message = L.Tr("Core Parking AC restaurado a su valor original ({0}%).", prev);
                 return true;
             }
-            message = "No se pudo restaurar Core Parking con powercfg.";
+            message = L.Tr("No se pudo restaurar Core Parking con powercfg.");
             return false;
         }
         catch (Exception ex)

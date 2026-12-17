@@ -1,4 +1,4 @@
-; GearShift - Script del instalador Inno Setup
+﻿; GearShift - Script del instalador Inno Setup
 ; Instalador ligero de Windows, consumo de recursos bajo.
 ; Compilar: iscc GearShift.iss  (se necesita Inno Setup 6+)
 
@@ -7,7 +7,7 @@
 #define MyAppURL "https://github.com/WillArmx/GearShift"
 #define MyAppExeName "GearShift.exe"
 #ifndef MyAppVersion
-#define MyAppVersion "2.1.0"
+#define MyAppVersion "2.2.0"
 #endif
 
 [Setup]
@@ -24,7 +24,7 @@ VersionInfoVersion={#MyAppVersion}.0
 VersionInfoProductVersion={#MyAppVersion}
 VersionInfoProductName={#MyAppName}
 VersionInfoCompany={#MyAppPublisher}
-VersionInfoDescription=Instalador de GearShift
+VersionInfoDescription=GearShift Setup / Instalador de GearShift
 SetupIconFile=..\Assets\app.ico
 DefaultDirName={autopf}\{#MyAppName}
 DefaultGroupName={#MyAppName}
@@ -39,8 +39,26 @@ WizardStyle=modern
 UninstallDisplayIcon={app}\{#MyAppExeName}
 
 [Languages]
-Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
-Name: "english"; MessagesFile: "compiler:Default.isl"
+Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"; InfoBeforeFile: "..\..\..\readme.txt"
+Name: "english"; MessagesFile: "compiler:Default.isl"; InfoBeforeFile: "..\..\..\readme.en.txt"
+
+[CustomMessages]
+spanish.UninstallPageTitle=Opciones de desinstalación
+spanish.UninstallPageSubtitle=Selecciona qué deseas conservar al desinstalar GearShift:
+spanish.UninstallFullRemove=Eliminar todo y restaurar ajustes (Full Remove)
+spanish.UninstallFullRemoveDesc=Restaura los ajustes que tienen respaldo y elimina configuración y datos. Las aplicaciones ya desinstaladas no se pueden reinstalar automáticamente.
+spanish.UninstallKeep=Conservar ajustes y configuración (Keep tweaks)
+spanish.UninstallKeepDesc=Conserva el estado actual y los respaldos, pero detiene el motor y retira su arranque: GearShift ya no mantendrá las curvas en segundo plano.
+spanish.UninstallPrepareError=GearShift no pudo preparar la desinstalación (código %1). No se borrarán los respaldos. Reintenta o cancela para conservar la instalación.
+spanish.RemoveDirectoryError=No se pudo eliminar completamente:
+english.UninstallPageTitle=Uninstall options
+english.UninstallPageSubtitle=Choose what to keep when uninstalling GearShift:
+english.UninstallFullRemove=Remove everything and restore tweaks (Full Remove)
+english.UninstallFullRemoveDesc=Restores tweaks that have a backup and removes configuration and data. Apps already uninstalled cannot be reinstalled automatically.
+english.UninstallKeep=Keep tweaks and settings (Keep tweaks)
+english.UninstallKeepDesc=Keeps the current state and backups, but stops the engine and removes its startup: GearShift will no longer keep curves running in the background.
+english.UninstallPrepareError=GearShift could not prepare the uninstall (code %1). Backups will not be deleted. Retry or cancel to keep the installation.
+english.RemoveDirectoryError=Could not completely remove:
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
@@ -80,15 +98,15 @@ procedure CreateUninstallChoicePage;
 var
   Description: TNewStaticText;
 begin
-  UninstallChoicePage := CreateCustomPage(wpWelcome, 'Opciones de desinstalación',
-    'Selecciona qué deseas conservar al desinstalar GearShift:');
+  UninstallChoicePage := CreateCustomPage(wpWelcome, ExpandConstant('{cm:UninstallPageTitle}'),
+    ExpandConstant('{cm:UninstallPageSubtitle}'));
 
   RadioFullRemove := TNewRadioButton.Create(UninstallChoicePage);
   RadioFullRemove.Parent := UninstallChoicePage.Surface;
   RadioFullRemove.Left := ScaleX(24);
   RadioFullRemove.Top := ScaleY(36);
   RadioFullRemove.Width := ScaleX(430);
-  RadioFullRemove.Caption := 'Eliminar todo y restaurar ajustes (Full Remove)';
+  RadioFullRemove.Caption := ExpandConstant('{cm:UninstallFullRemove}');
   RadioFullRemove.Checked := False;
 
   Description := TNewStaticText.Create(UninstallChoicePage);
@@ -98,14 +116,14 @@ begin
   Description.Width := ScaleX(390);
   Description.Height := ScaleY(44);
   Description.WordWrap := True;
-  Description.Caption := 'Restaura los ajustes que tienen respaldo y elimina configuración y datos. Las aplicaciones ya desinstaladas no se pueden reinstalar automáticamente.';
+  Description.Caption := ExpandConstant('{cm:UninstallFullRemoveDesc}');
 
   RadioKeepTweaks := TNewRadioButton.Create(UninstallChoicePage);
   RadioKeepTweaks.Parent := UninstallChoicePage.Surface;
   RadioKeepTweaks.Left := ScaleX(24);
   RadioKeepTweaks.Top := ScaleY(116);
   RadioKeepTweaks.Width := ScaleX(430);
-  RadioKeepTweaks.Caption := 'Conservar ajustes y configuración (Keep tweaks)';
+  RadioKeepTweaks.Caption := ExpandConstant('{cm:UninstallKeep}');
   RadioKeepTweaks.Checked := True;
 
   Description := TNewStaticText.Create(UninstallChoicePage);
@@ -115,7 +133,7 @@ begin
   Description.Width := ScaleX(390);
   Description.Height := ScaleY(48);
   Description.WordWrap := True;
-  Description.Caption := 'Conserva el estado actual y los respaldos, pero detiene el motor y retira su arranque: GearShift ya no mantendrá las curvas en segundo plano.';
+  Description.Caption := ExpandConstant('{cm:UninstallKeepDesc}');
 end;
 
 function InitializeUninstall: Boolean;
@@ -146,8 +164,7 @@ begin
       exit;
     end;
 
-    if MsgBox('GearShift no pudo preparar la desinstalación (código ' + IntToStr(ResultCode)
-      + '). No se borrarán los respaldos. Reintenta o cancela para conservar la instalación.',
+    if MsgBox(FmtMessage(ExpandConstant('{cm:UninstallPrepareError}'), [IntToStr(ResultCode)]),
       mbError, MB_RETRYCANCEL) = IDCANCEL then
     begin
       Result := False;
@@ -159,7 +176,7 @@ end;
 procedure RemoveDirectoryIfPresent(const Path: string);
 begin
   if DirExists(Path) and not DelTree(Path, True, True, True) then
-    MsgBox('No se pudo eliminar completamente:' #13#10 + Path, mbInformation, MB_OK);
+    MsgBox(ExpandConstant('{cm:RemoveDirectoryError}') + #13#10 + Path, mbInformation, MB_OK);
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);

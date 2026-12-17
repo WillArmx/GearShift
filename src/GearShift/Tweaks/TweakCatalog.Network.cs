@@ -1,7 +1,8 @@
-using System;
+﻿using System;
 using Microsoft.Win32;
 using GearShift.Models;
 using GearShift.Services;
+using L = GearShift.Services.LocalizationService;
 
 namespace GearShift.Tweaks;
 
@@ -67,5 +68,29 @@ public static partial class TweakCatalog
         },
         HasCustomRestoreData = () => NetworkAdapterTuningService.HasRestoreData,
         Detect = _ => NetworkAdapterTuningService.DetectApplied()
+    };
+
+    private static Tweak DownloadSpeedTweak() => new()
+    {
+        Id = "net.download_speed",
+        Name = "Maximizar velocidad de descarga (TCP, búferes de red y QoS)",
+        Description = "Deja la ventana de recepción TCP en ajuste automático normal, amplía los búferes de recepción y transmisión de los adaptadores físicos activos al máximo admitido por el controlador y elimina la reserva de QoS (NonBestEffortLimit=0). Reduce pérdidas de paquetes y ayuda en descargas sostenidas; reversible.",
+        Category = TweakCategory.Red,
+        Risk = RiskLevel.Seguro,
+        Recommended = true,
+        Reversible = true,
+        Notes = "No supera el límite de tu plan de Internet ni mejora la cobertura Wi-Fi: depende del router, del servidor y del controlador de red. Guarda los valores originales de cada adaptador, plantilla TCP y directiva QoS para revertirlo con exactitud. Si un adaptador no expone búferes configurables, se omite.",
+        Apply = _ =>
+        {
+            var result = DownloadSpeedService.Apply();
+            return new(result.Success, result.Message);
+        },
+        Revert = _ =>
+        {
+            var result = DownloadSpeedService.Restore();
+            return new(result.Success, result.Message);
+        },
+        HasCustomRestoreData = () => DownloadSpeedService.HasRestoreData,
+        Detect = _ => DownloadSpeedService.DetectApplied()
     };
 }

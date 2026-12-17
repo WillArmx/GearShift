@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using L = GearShift.Services.LocalizationService;
 
 namespace GearShift.Views.Controls;
 
@@ -56,14 +57,14 @@ public partial class GpuLiveChart : UserControl
             AddLine(LeftPad, y, LeftPad + width, y, "ChartGridBrush", 1);
             AddText(value.ToString(), 0, y - 7, 24, 11, TextAlignment.Right);
         }
-        AddText("Anterior", LeftPad, TopPad + height + 4, 60, 11, TextAlignment.Left);
-        AddText("Ahora", LeftPad + width - 52, TopPad + height + 4, 52, 11, TextAlignment.Right);
+        AddText(L.Tr("Anterior"), LeftPad, TopPad + height + 4, 60, 11, TextAlignment.Left);
+        AddText(L.Tr("Ahora"), LeftPad + width - 52, TopPad + height + 4, 52, 11, TextAlignment.Right);
 
         if (_temperature.Count == 0)
         {
             var empty = new TextBlock
             {
-                Text = "Esperando telemetría de NVAPI…",
+                Text = L.Tr("Esperando telemetría de NVAPI…"),
                 FontSize = 13,
                 TextAlignment = TextAlignment.Center,
                 Width = width,

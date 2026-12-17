@@ -2,6 +2,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using GearShift.ViewModels;
+using L = GearShift.Services.LocalizationService;
 
 namespace GearShift.Views;
 
@@ -29,9 +30,9 @@ public partial class CleanerView : UserControl, IPageActions
         var selected = vm.CleanerCategories.Count;
         var answer = ThemedMessageBox.Show(
             selected > 0
-                ? $"Se limpiarán las categorías del análisis actual. Los documentos personales no se tocan.\n\n¿Continuar?"
-                : "Se limpiarán las categorías marcadas. Analizar antes muestra el espacio real recuperable.\n\n¿Continuar?",
-            "Confirmar limpieza",
+                ? L.Tr("Se limpiarán las categorías del análisis actual. Los documentos personales no se tocan.\n\n¿Continuar?")
+                : L.Tr("Se limpiarán las categorías marcadas. Analizar antes muestra el espacio real recuperable.\n\n¿Continuar?"),
+            L.Tr("Confirmar limpieza"),
             MessageBoxButton.YesNo,
             MessageBoxImage.Question);
         if (answer == MessageBoxResult.Yes) vm.CleanNow();

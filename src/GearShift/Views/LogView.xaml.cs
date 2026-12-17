@@ -7,6 +7,7 @@ using System.Windows.Input;
 using Microsoft.Win32;
 using GearShift.Services;
 using GearShift.ViewModels;
+using L = GearShift.Services.LocalizationService;
 
 namespace GearShift.Views;
 
@@ -102,7 +103,7 @@ public partial class LogView : UserControl, IPageActions
         }
         catch (Exception ex)
         {
-            ThemedMessageBox.Show($"No se pudo abrir crash.log: {ex.Message}", "Registro",
+            ThemedMessageBox.Show(L.Tr("No se pudo abrir crash.log: {0}", ex.Message), L.Tr("Registro"),
                 MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
@@ -119,8 +120,8 @@ public partial class LogView : UserControl, IPageActions
         }
         catch (Exception ex)
         {
-            ThemedMessageBox.Show($"No se pudo copiar el registro: {ex.Message}",
-                "Registro", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ThemedMessageBox.Show(L.Tr("No se pudo copiar el registro: {0}", ex.Message),
+                L.Tr("Registro"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -129,16 +130,16 @@ public partial class LogView : UserControl, IPageActions
         var content = Vm?.FilteredLogText ?? "";
         if (string.IsNullOrWhiteSpace(content))
         {
-            ThemedMessageBox.Show("No hay eventos que guardar con el filtro actual.", "Registro",
+            ThemedMessageBox.Show(L.Tr("No hay eventos que guardar con el filtro actual."), L.Tr("Registro"),
                 MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
         var dialog = new SaveFileDialog
         {
-            Title = "Guardar registro de actividad",
-            FileName = $"gearshift-registro-{DateTime.Now:yyyyMMdd-HHmm}.txt",
-            Filter = "Archivo de texto (*.txt)|*.txt|Todos los archivos (*.*)|*.*",
+            Title = L.Tr("Guardar registro de actividad"),
+            FileName = $"gearshift-log-{DateTime.Now:yyyyMMdd-HHmm}.txt",
+            Filter = L.Tr("Archivo de texto (*.txt)|*.txt|Todos los archivos (*.*)|*.*"),
             DefaultExt = ".txt",
             AddExtension = true
         };
@@ -147,11 +148,11 @@ public partial class LogView : UserControl, IPageActions
         try
         {
             File.WriteAllText(dialog.FileName, content + Environment.NewLine);
-            Vm?.AppendLog($"Registro guardado en {dialog.FileName}.");
+            Vm?.AppendLog(L.Tr("Registro guardado en {0}.", dialog.FileName));
         }
         catch (Exception ex)
         {
-            ThemedMessageBox.Show($"No se pudo guardar el registro: {ex.Message}", "Registro",
+            ThemedMessageBox.Show(L.Tr("No se pudo guardar el registro: {0}", ex.Message), L.Tr("Registro"),
                 MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
@@ -162,8 +163,8 @@ public partial class LogView : UserControl, IPageActions
         if (vm.LogEntries.Count == 0) return;
 
         var confirm = ThemedMessageBox.Show(
-            $"Se van a borrar {vm.LogEntries.Count} eventos de esta sesión. Las acciones ya aplicadas no cambian.\n\n¿Vaciar el registro?",
-            "Vaciar registro", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
+            L.Tr("Se van a borrar {0} eventos de esta sesión. Las acciones ya aplicadas no cambian.\n\n¿Vaciar el registro?", vm.LogEntries.Count),
+            L.Tr("Vaciar registro"), MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
         if (confirm == MessageBoxResult.Yes) vm.ClearLog();
     }
 

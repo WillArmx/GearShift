@@ -2,13 +2,19 @@ using System;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using L = GearShift.Services.LocalizationService;
 
 namespace GearShift.Services;
 
 public sealed class NvDrsSettingsSnapshot
 {
     public bool Available { get; init; }
-    public string StatusMessage { get; init; } = "";
+    private string _statusMessage = "";
+    public string StatusMessage
+    {
+        get => LocalizationService.Tr(_statusMessage);
+        init => _statusMessage = value;
+    }
     public bool RebarEnabled { get; set; }
     public int LowLatencyMode { get; set; } // 0 = Off, 1 = On, 2 = Ultra
     public int FrameRateLimitFps { get; set; } // 0 = Sin límite
@@ -168,7 +174,7 @@ public static class NvApiDrsService
     {
         if (!EnsureReady())
         {
-            message = "nvapi64.dll no disponible.";
+            message = L.Tr("nvapi64.dll no disponible.");
             return false;
         }
 
@@ -183,20 +189,20 @@ public static class NvApiDrsService
         if (createSession is null || destroySession is null || loadSettings is null ||
             saveSettings is null || getBaseProfile is null || getSetting is null || setSetting is null)
         {
-            message = "Funciones DRS no disponibles en este driver.";
+            message = L.Tr("Funciones DRS no disponibles en este driver.");
             return false;
         }
 
         // Un límite bajo reduce los FPS a propósito. Solo se aceptan 0 (libre) o 30-1000.
         if ((settings.FrameRateLimitFps is > 0 and < 30) || settings.FrameRateLimitFps > 1000)
         {
-            message = "El límite de FPS debe ser 0 (libre) o estar entre 30 y 1000. No se aplicó ningún cambio.";
+            message = L.Tr("El límite de FPS debe ser 0 (libre) o estar entre 30 y 1000. No se aplicó ningún cambio.");
             return false;
         }
 
         if (createSession(out var session) != 0 || session == IntPtr.Zero)
         {
-            message = "No se pudo crear sesión DRS.";
+            message = L.Tr("No se pudo crear sesión DRS.");
             return false;
         }
 
@@ -204,7 +210,7 @@ public static class NvApiDrsService
         {
             if (loadSettings(session) != 0 || getBaseProfile(session, out var profile) != 0 || profile == IntPtr.Zero)
             {
-                message = "No se pudo abrir el perfil global de NVIDIA.";
+                message = L.Tr("No se pudo abrir el perfil global de NVIDIA.");
                 return false;
             }
 
@@ -213,7 +219,7 @@ public static class NvApiDrsService
                 var prev = ReadGlobalSettings();
                 if (!prev.Available)
                 {
-                    message = "No se pudo leer la configuración actual para crear el respaldo; no se aplicó nada.";
+                    message = L.Tr("No se pudo leer la configuración actual para crear el respaldo; no se aplicó nada.");
                     return false;
                 }
 
@@ -224,7 +230,7 @@ public static class NvApiDrsService
                 }
                 catch (Exception ex)
                 {
-                    message = "No se pudo guardar el respaldo de NVIDIA; no se aplicó nada: " + ex.Message;
+                    message = L.Tr("No se pudo guardar el respaldo de NVIDIA; no se aplicó nada: {0}", ex.Message);
                     return false;
                 }
             }
@@ -234,13 +240,13 @@ public static class NvApiDrsService
                 {
                     if (JsonSerializer.Deserialize<NvDrsSettingsSnapshot>(File.ReadAllText(BackupPath)) is null)
                     {
-                        message = "El respaldo de NVIDIA está dañado; no se aplicó nada.";
+                        message = L.Tr("El respaldo de NVIDIA está dañado; no se aplicó nada.");
                         return false;
                     }
                 }
                 catch (Exception ex)
                 {
-                    message = "El respaldo de NVIDIA no es válido; no se aplicó nada: " + ex.Message;
+                    message = L.Tr("El respaldo de NVIDIA no es válido; no se aplicó nada: {0}", ex.Message);
                     return false;
                 }
             }
@@ -263,13 +269,13 @@ public static class NvApiDrsService
             var saveRc = saveSettings(session);
             if (saveRc != 0)
             {
-                message = $"Error al guardar perfil DRS (código {saveRc}).";
+                message = L.Tr("Error al guardar perfil DRS (código {0}).", saveRc);
                 return false;
             }
 
             message = rc == 0
-                ? "Ajustes globales NVIDIA aplicados y respaldados vía NvAPI_DRS."
-                : "Algunos ajustes no fueron aceptados por esta versión del driver; los compatibles se guardaron.";
+                ? L.Tr("Ajustes globales NVIDIA aplicados y respaldados vía NvAPI_DRS.")
+                : L.Tr("Algunos ajustes no fueron aceptados por esta versión del driver; los compatibles se guardaron.");
             return true;
         }
         finally
@@ -282,7 +288,7 @@ public static class NvApiDrsService
     {
         if (!File.Exists(BackupPath))
         {
-            message = "No hay respaldo previo de NvAPI_DRS creado por GearShift.";
+            message = L.Tr("No hay respaldo previo de NvAPI_DRS creado por GearShift.");
             return false;
         }
         try
@@ -290,14 +296,14 @@ public static class NvApiDrsService
             var prev = JsonSerializer.Deserialize<NvDrsSettingsSnapshot>(File.ReadAllText(BackupPath));
             if (prev is null)
             {
-                message = "El respaldo de NvAPI_DRS está dañado.";
+                message = L.Tr("El respaldo de NvAPI_DRS está dañado.");
                 return false;
             }
             var ok = ApplyGlobalSettings(prev, out message);
             if (ok)
             {
                 try { File.Delete(BackupPath); } catch { }
-                message = "Valores previos del perfil global NVIDIA restaurados desde el respaldo.";
+                message = L.Tr("Valores previos del perfil global NVIDIA restaurados desde el respaldo.");
             }
             return ok;
         }
@@ -312,7 +318,7 @@ public static class NvApiDrsService
     {
         if (!EnsureReady())
         {
-            message = "nvapi64.dll no disponible.";
+            message = L.Tr("nvapi64.dll no disponible.");
             return false;
         }
 
@@ -324,13 +330,13 @@ public static class NvApiDrsService
 
         if (createSession is null || destroySession is null || loadSettings is null || saveSettings is null || restoreAll is null)
         {
-            message = "No se pudo resolver NvAPI_DRS_RestoreAllDefaults.";
+            message = L.Tr("No se pudo resolver NvAPI_DRS_RestoreAllDefaults.");
             return false;
         }
 
         if (createSession(out var session) != 0 || session == IntPtr.Zero)
         {
-            message = "No se pudo abrir sesión DRS.";
+            message = L.Tr("No se pudo abrir sesión DRS.");
             return false;
         }
 
@@ -339,26 +345,26 @@ public static class NvApiDrsService
             var loadRc = loadSettings(session);
             if (loadRc != 0)
             {
-                message = $"No se pudo cargar el perfil DRS (código {loadRc}).";
+                message = L.Tr("No se pudo cargar el perfil DRS (código {0}).", loadRc);
                 return false;
             }
 
             var rc = restoreAll(session);
             if (rc != 0)
             {
-                message = $"Error al restaurar DRS ({rc}).";
+                message = L.Tr("Error al restaurar DRS ({0}).", rc);
                 return false;
             }
 
             var saveRc = saveSettings(session);
             if (saveRc != 0)
             {
-                message = $"Los valores se restauraron, pero no se pudieron guardar (código {saveRc}).";
+                message = L.Tr("Los valores se restauraron, pero no se pudieron guardar (código {0}).", saveRc);
                 return false;
             }
 
             try { if (File.Exists(BackupPath)) File.Delete(BackupPath); } catch { }
-            message = "Todos los perfiles NVIDIA restaurados a valores de fábrica.";
+            message = L.Tr("Todos los perfiles NVIDIA restaurados a valores de fábrica.");
             return true;
         }
         finally

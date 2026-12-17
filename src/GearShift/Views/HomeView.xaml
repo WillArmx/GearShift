@@ -10,9 +10,9 @@
 
         <Border Grid.Row="0" Style="{StaticResource SubTabStrip}">
             <StackPanel Orientation="Horizontal">
-                <RadioButton x:Name="TabSummary" Content="Resumen y Autopilot" IsChecked="True"
+                <RadioButton x:Name="TabSummary" Content="{DynamicResource Str_Home_042}" IsChecked="True"
                              Style="{StaticResource SubTabRadio}" Checked="SubTab_Changed"/>
-                <RadioButton x:Name="TabTelemetry" Content="Telemetría y Benchmark A/B"
+                <RadioButton x:Name="TabTelemetry" Content="{DynamicResource Str_Home_043}"
                              Style="{StaticResource SubTabRadio}" Checked="SubTab_Changed"/>
             </StackPanel>
         </Border>
@@ -25,14 +25,14 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="PANEL GENERAL" Style="{StaticResource PageEyebrow}" Margin="0,0,0,6"/>
-                    <TextBlock Text="Estado del equipo" Style="{StaticResource PageTitle}" FontSize="30"/>
-                    <TextBlock Text="Supervisa los recursos, analiza tu hardware y optimiza en un clic."
+                    <TextBlock Text="{DynamicResource Str_Home_001}" Style="{StaticResource PageEyebrow}" Margin="0,0,0,6"/>
+                    <TextBlock Text="{DynamicResource Str_Home_002}" Style="{StaticResource PageTitle}" FontSize="30"/>
+                    <TextBlock Text="{DynamicResource Str_Home_003}"
                                Style="{StaticResource PageSubtitle}" Margin="0,6,0,0"/>
                 </StackPanel>
                 <WrapPanel Grid.Column="1" VerticalAlignment="Center" Margin="18,0,0,0">
-                    <Button Content="Limpiar RAM" Click="CleanMemory_Click" Style="{StaticResource ToolbarButton}" Margin="0,0,8,0"/>
-                    <Button Content="Explorar tweaks" Click="GoTweaks_Click" Style="{StaticResource PrimaryButton}"/>
+                    <Button Content="{DynamicResource Str_Home_044}" Click="CleanMemory_Click" Style="{StaticResource ToolbarButton}" Margin="0,0,8,0"/>
+                    <Button Content="{DynamicResource Str_Home_045}" Click="GoTweaks_Click" Style="{StaticResource PrimaryButton}"/>
                 </WrapPanel>
             </Grid>
 
@@ -50,13 +50,13 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Margin="16,14">
-                        <TextBlock Text="CPU DEL SISTEMA" Style="{StaticResource MetricLabel}"/>
+                        <TextBlock Text="{DynamicResource Str_Home_004}" Style="{StaticResource MetricLabel}"/>
                         <TextBlock Text="{Binding SystemCpuText}" Style="{StaticResource DataValue}" Margin="0,6,0,0"/>
-                        <TextBlock Text="Carga actual del procesador" Style="{StaticResource MutedText}" FontSize="12" Margin="0,4,0,0"/>
+                        <TextBlock Text="{DynamicResource Str_Home_005}" Style="{StaticResource MutedText}" FontSize="12" Margin="0,4,0,0"/>
                     </StackPanel>
                     <Border Grid.Column="1" Background="{DynamicResource HairlineBrush}" Margin="0,14"/>
                     <StackPanel Grid.Column="2" Margin="16,14">
-                        <TextBlock Text="MEMORIA EN USO" Style="{StaticResource MetricLabel}"/>
+                        <TextBlock Text="{DynamicResource Str_Home_006}" Style="{StaticResource MetricLabel}"/>
                         <TextBlock Text="{Binding MemoryUsedPercent, StringFormat={}{0:0.#}%}" Style="{StaticResource DataValue}" Margin="0,6,0,0"/>
                         <ProgressBar Value="{Binding MemoryUsedPercent, Mode=OneWay}" Maximum="100" Height="4" Margin="0,8,0,5"/>
                         <TextBlock Text="{Binding MemoryCompactText}" Style="{StaticResource MutedText}" FontSize="11.5"
@@ -64,14 +64,14 @@
                     </StackPanel>
                     <Border Grid.Column="3" Background="{DynamicResource HairlineBrush}" Margin="0,14"/>
                     <StackPanel Grid.Column="4" Margin="16,14">
-                        <TextBlock Text="CONFIGURACIÓN" Style="{StaticResource MetricLabel}"/>
+                        <TextBlock Text="{DynamicResource Str_Home_007}" Style="{StaticResource MetricLabel}"/>
                         <TextBlock Text="{Binding TweakSummaryShort}" FontSize="15" FontWeight="SemiBold" Margin="0,9,0,0"
                                    TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
-                        <TextBlock Text="Estado verificado en este equipo" Style="{StaticResource MutedText}" FontSize="12" Margin="0,6,0,0"/>
+                        <TextBlock Text="{DynamicResource Str_Home_008}" Style="{StaticResource MutedText}" FontSize="12" Margin="0,6,0,0"/>
                     </StackPanel>
                     <Border Grid.Column="5" Background="{DynamicResource HairlineBrush}" Margin="0,14"/>
                     <StackPanel Grid.Column="6" Margin="16,14">
-                        <TextBlock Text="AUTOMATIZACIÓN" Style="{StaticResource MetricLabel}"/>
+                        <TextBlock Text="{DynamicResource Str_Home_009}" Style="{StaticResource MetricLabel}"/>
                         <Grid Margin="0,9,0,0">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                             <Ellipse Width="7" Height="7" VerticalAlignment="Center">
@@ -92,10 +92,10 @@
                         <TextBlock FontSize="12" Margin="0,6,0,0" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
-                                    <Setter Property="Text" Value="GPU y reglas en pausa"/>
+                                    <Setter Property="Text" Value="{DynamicResource Str_Home_056}"/>
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding EngineRunning}" Value="True">
-                                            <Setter Property="Text" Value="GPU y reglas activas"/>
+                                            <Setter Property="Text" Value="{DynamicResource Str_Home_057}"/>
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -117,13 +117,13 @@
                     <Border Background="{DynamicResource AccentSoftBrush}" BorderBrush="{DynamicResource AccentBorderBrush}"
                             BorderThickness="1" CornerRadius="10" Padding="14,10" VerticalAlignment="Center" Margin="0,0,16,0" MinWidth="88">
                         <StackPanel HorizontalAlignment="Center">
-                            <TextBlock Text="AUTOPILOT" Style="{StaticResource MetricLabel}" FontSize="9.5" HorizontalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource Str_Home_010}" Style="{StaticResource MetricLabel}" FontSize="9.5" HorizontalAlignment="Center"/>
                             <TextBlock Text="{Binding AutopilotScoreText}" FontFamily="{StaticResource DataFont}" FontSize="22" FontWeight="Bold"
                                        Foreground="{DynamicResource AccentTextBrush}" HorizontalAlignment="Center" Margin="0,2,0,0"/>
                         </StackPanel>
                     </Border>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                        <TextBlock Text="Diagnóstico inteligente del equipo" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{DynamicResource Str_Home_011}" FontSize="15" FontWeight="SemiBold"/>
                         <TextBlock Text="{Binding AutopilotRecommendationText}" Foreground="{DynamicResource AccentTextBrush}"
                                    FontSize="12.5" FontWeight="Medium" Margin="0,3,0,0" TextWrapping="Wrap"/>
                         <TextBlock Text="{Binding CpuTopology.SummaryText}" Style="{StaticResource MutedText}" FontSize="12" Margin="0,3,0,0"/>
@@ -136,8 +136,8 @@
                         </ItemsControl>
                     </StackPanel>
                     <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="16,0,0,0">
-                        <Button Content="Aplicar recomendado" Click="ApplyAutopilot_Click" Style="{StaticResource PrimaryButton}" Margin="0,0,0,6"/>
-                        <Button Content="Analizar equipo" Click="RunAutopilot_Click" Style="{StaticResource ToolbarButton}"/>
+                        <Button Content="{DynamicResource Str_Home_046}" Click="ApplyAutopilot_Click" Style="{StaticResource PrimaryButton}" Margin="0,0,0,6"/>
+                        <Button Content="{DynamicResource Str_Home_047}" Click="RunAutopilot_Click" Style="{StaticResource ToolbarButton}"/>
                     </StackPanel>
                 </Grid>
             </Border>
@@ -150,8 +150,8 @@
 
                 <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,12,0" Padding="16,14">
                     <StackPanel>
-                        <TextBlock Text="Herramientas principales" Style="{StaticResource SectionTitle}"/>
-                        <TextBlock Text="Una entrada clara para cada flujo de trabajo." Style="{StaticResource MutedText}"
+                        <TextBlock Text="{DynamicResource Str_Home_012}" Style="{StaticResource SectionTitle}"/>
+                        <TextBlock Text="{DynamicResource Str_Home_013}" Style="{StaticResource MutedText}"
                                    FontSize="12.5" Margin="0,5,0,10"/>
 
                         <Button Style="{StaticResource ActionRowButton}" Click="GoTweaks_Click">
@@ -162,8 +162,8 @@
                                           Stroke="{DynamicResource AccentTextBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"/>
                                 </Border>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="9,0,10,0">
-                                    <TextBlock Text="Optimizar Windows" FontSize="14" FontWeight="SemiBold"/>
-                                    <TextBlock Text="Privacidad, rendimiento, red y gaming." Style="{StaticResource MutedText}" FontSize="12.5" Margin="0,3,0,0"/>
+                                    <TextBlock Text="{DynamicResource Str_Home_014}" FontSize="14" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{DynamicResource Str_Home_015}" Style="{StaticResource MutedText}" FontSize="12.5" Margin="0,3,0,0"/>
                                 </StackPanel>
                                 <TextBlock Grid.Column="2" Text="›" FontSize="20" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
                             </Grid>
@@ -177,8 +177,8 @@
                                           Stroke="{DynamicResource MutedBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"/>
                                 </Border>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="9,0,10,0">
-                                    <TextBlock Text="Revisar aplicaciones" FontSize="14" FontWeight="SemiBold"/>
-                                    <TextBlock Text="Selecciona componentes opcionales antes de desinstalar." Style="{StaticResource MutedText}" FontSize="12.5" Margin="0,3,0,0"/>
+                                    <TextBlock Text="{DynamicResource Str_Home_016}" FontSize="14" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{DynamicResource Str_Home_017}" Style="{StaticResource MutedText}" FontSize="12.5" Margin="0,3,0,0"/>
                                 </StackPanel>
                                 <TextBlock Grid.Column="2" Text="›" FontSize="20" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
                             </Grid>
@@ -192,8 +192,8 @@
                                           Stroke="{DynamicResource MutedBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"/>
                                 </Border>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="9,0,10,0">
-                                    <TextBlock Text="Revertir cambios" FontSize="14" FontWeight="SemiBold"/>
-                                    <TextBlock Text="Restaura únicamente los cambios con respaldo." Style="{StaticResource MutedText}" FontSize="12.5" Margin="0,3,0,0"/>
+                                    <TextBlock Text="{DynamicResource Str_Home_018}" FontSize="14" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{DynamicResource Str_Home_019}" Style="{StaticResource MutedText}" FontSize="12.5" Margin="0,3,0,0"/>
                                 </StackPanel>
                                 <TextBlock Grid.Column="2" Text="›" FontSize="20" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
                             </Grid>
@@ -207,8 +207,8 @@
                                           Stroke="{DynamicResource MutedBrush}" StrokeThickness="1.5" StrokeLineJoin="Round"/>
                                 </Border>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="9,0,10,0">
-                                    <TextBlock Text="Registro de actividad" FontSize="14" FontWeight="SemiBold"/>
-                                    <TextBlock Text="Consulta las acciones y avisos de esta sesión." Style="{StaticResource MutedText}" FontSize="12.5" Margin="0,3,0,0"/>
+                                    <TextBlock Text="{DynamicResource Str_Home_020}" FontSize="14" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{DynamicResource Str_Home_021}" Style="{StaticResource MutedText}" FontSize="12.5" Margin="0,3,0,0"/>
                                 </StackPanel>
                                 <TextBlock Grid.Column="2" Text="›" FontSize="20" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
                             </Grid>
@@ -219,22 +219,22 @@
                 <StackPanel Grid.Column="1">
                     <Border Style="{StaticResource Card}" Padding="16,14">
                         <StackPanel>
-                            <TextBlock Text="Mantenimiento" Style="{StaticResource SectionTitle}"/>
-                            <TextBlock Text="Protege el equipo antes de aplicar cambios importantes."
+                            <TextBlock Text="{DynamicResource Str_Home_022}" Style="{StaticResource SectionTitle}"/>
+                            <TextBlock Text="{DynamicResource Str_Home_023}"
                                        Style="{StaticResource MutedText}" FontSize="12.5" Margin="0,5,0,12"/>
                             <WrapPanel>
-                                <Button Content="Crear punto de restauración" Click="QuickRestore_Click" Style="{StaticResource ToolbarButton}" Margin="0,0,7,7"/>
-                                <Button Content="Limpiar temporales" Click="QuickCleanup_Click" Style="{StaticResource ToolbarButton}" Margin="0,0,0,7"/>
+                                <Button Content="{DynamicResource Str_Home_048}" Click="QuickRestore_Click" Style="{StaticResource ToolbarButton}" Margin="0,0,7,7"/>
+                                <Button Content="{DynamicResource Str_Home_049}" Click="QuickCleanup_Click" Style="{StaticResource ToolbarButton}" Margin="0,0,0,7"/>
                             </WrapPanel>
                             <Border Height="1" Background="{DynamicResource HairlineBrush}" Margin="0,9,0,10"/>
-                            <Button Content="Deshacer todo" Click="UndoAll_Click" Style="{StaticResource SubtleDangerButton}"
+                            <Button Content="{DynamicResource Str_Home_050}" Click="UndoAll_Click" Style="{StaticResource SubtleDangerButton}"
                                     HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="0,7"/>
-                            <TextBlock Text="Revierte los ajustes con respaldo, la GPU y el inicio, y detiene el motor."
+                            <TextBlock Text="{DynamicResource Str_Home_024}"
                                        Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,6,0,0" TextWrapping="Wrap"/>
                             <Border Height="1" Background="{DynamicResource HairlineBrush}" Margin="0,10,0,10"/>
                             <Grid>
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                <TextBlock Text="Última limpieza" Style="{StaticResource MutedText}" FontSize="12.5"/>
+                                <TextBlock Text="{DynamicResource Str_Home_025}" Style="{StaticResource MutedText}" FontSize="12.5"/>
                                 <TextBlock Grid.Column="1" Text="{Binding LastCleanText}" FontSize="12.5" FontWeight="Medium"/>
                             </Grid>
                             <TextBlock Text="{Binding StatusText}" Style="{StaticResource MutedText}" FontSize="12" Margin="0,7,0,0"
@@ -246,36 +246,36 @@
                         <StackPanel>
                             <Grid>
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                <TextBlock Text="Este equipo" Style="{StaticResource SectionTitle}"/>
+                                <TextBlock Text="{DynamicResource Str_Home_026}" Style="{StaticResource SectionTitle}"/>
                                 <TextBlock Grid.Column="1" Text="{Binding System.DeviceType}" Style="{StaticResource MutedText}" FontSize="12" VerticalAlignment="Center"/>
                             </Grid>
                             <TextBlock Text="{Binding System.ProductName}" FontSize="14" FontWeight="SemiBold" Margin="0,6,0,0"/>
                             <Border Height="1" Background="{DynamicResource HairlineBrush}" Margin="0,12,0,10"/>
                             <Grid Margin="0,0,0,9">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="76"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                <TextBlock Text="Sistema" Style="{StaticResource MutedText}" FontSize="12.5"/>
+                                <TextBlock Text="{DynamicResource Str_Home_027}" Style="{StaticResource MutedText}" FontSize="12.5"/>
                                 <TextBlock Grid.Column="1" Style="{StaticResource MutedText}" FontSize="12.5" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis">
-                                    <Run Text="{Binding System.DisplayVersion}"/><Run Text="  ·  build "/><Run Text="{Binding System.Build}"/>
+                                    <Run Text="{Binding System.DisplayVersion}"/><Run Text="{DynamicResource Str_Home_028}"/><Run Text="{Binding System.Build}"/>
                                 </TextBlock>
                             </Grid>
                             <Grid Margin="0,0,0,9">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="76"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                <TextBlock Text="Soporte" Style="{StaticResource MutedText}" FontSize="12.5"/>
+                                <TextBlock Text="{DynamicResource Str_Home_029}" Style="{StaticResource MutedText}" FontSize="12.5"/>
                                 <TextBlock Grid.Column="1" Text="{Binding System.SupportNote}" FontSize="12.5"/>
                             </Grid>
                             <Grid Margin="0,0,0,9">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="76"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                <TextBlock Text="Procesador" Style="{StaticResource MutedText}" FontSize="12.5"/>
+                                <TextBlock Text="{DynamicResource Str_Home_030}" Style="{StaticResource MutedText}" FontSize="12.5"/>
                                 <TextBlock Grid.Column="1" Text="{Binding System.Cpu}" FontSize="12.5" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
                             </Grid>
                             <Grid Margin="0,0,0,9">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="76"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                <TextBlock Text="Gráficos" Style="{StaticResource MutedText}" FontSize="12.5"/>
+                                <TextBlock Text="{DynamicResource Str_Home_031}" Style="{StaticResource MutedText}" FontSize="12.5"/>
                                 <TextBlock Grid.Column="1" Text="{Binding System.Gpu}" FontSize="12.5" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
                             </Grid>
                             <Grid>
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="76"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                <TextBlock Text="Red" Style="{StaticResource MutedText}" FontSize="12.5"/>
+                                <TextBlock Text="{DynamicResource Str_Home_032}" Style="{StaticResource MutedText}" FontSize="12.5"/>
                                 <TextBlock Grid.Column="1" Text="{Binding NetworkSummary}" FontSize="12.5" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
                             </Grid>
                         </StackPanel>
@@ -286,8 +286,8 @@
                 <StackPanel>
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                        <StackPanel><TextBlock Text="Actividad reciente" Style="{StaticResource SectionTitle}"/><TextBlock Text="{Binding LogSummary}" Style="{StaticResource MutedText}" FontSize="12" Margin="0,3,0,0"/></StackPanel>
-                        <Button Grid.Column="1" Content="Abrir registro" Click="GoLog_Click" Style="{StaticResource ToolbarButton}" VerticalAlignment="Center"/>
+                        <StackPanel><TextBlock Text="{DynamicResource Str_Home_033}" Style="{StaticResource SectionTitle}"/><TextBlock Text="{Binding LogSummary}" Style="{StaticResource MutedText}" FontSize="12" Margin="0,3,0,0"/></StackPanel>
+                        <Button Grid.Column="1" Content="{DynamicResource Str_Home_051}" Click="GoLog_Click" Style="{StaticResource ToolbarButton}" VerticalAlignment="Center"/>
                     </Grid>
                     <Border Height="1" Background="{DynamicResource HairlineBrush}" Margin="0,11,0,5"/>
                     <ScrollViewer MaxHeight="150" VerticalScrollBarVisibility="Auto">
@@ -295,7 +295,7 @@
                             <ItemsControl.ItemTemplate><DataTemplate><Grid Margin="0,5"><Grid.ColumnDefinitions><ColumnDefinition Width="62"/><ColumnDefinition Width="48"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="{Binding TimeText}" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{DynamicResource MutedBrush}"/><TextBlock Grid.Column="1" Text="{Binding LevelText}" FontSize="11" Foreground="{DynamicResource MutedBrush}"/><TextBlock Grid.Column="2" Text="{Binding Message}" FontSize="12.5" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/></Grid></DataTemplate></ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </ScrollViewer>
-                    <TextBlock Text="Las acciones que ejecutes aparecerán aquí." FontSize="11.5" Margin="0,8,0,0">
+                    <TextBlock Text="{DynamicResource Str_Home_034}" FontSize="11.5" Margin="0,8,0,0">
                         <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding LogEntries.Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
                     </TextBlock>
                 </StackPanel>
@@ -308,8 +308,8 @@
             <Border Style="{StaticResource Card}" Padding="18" Margin="0,0,0,12">
                 <StackPanel>
                     <Grid>
-                        <TextBlock Text="MONITOR EN VIVO (CPU · GPU · LATENCIA · RAM)" Style="{StaticResource MetricLabel}"/>
-                        <Button Content="Actualizar muestra" Click="RefreshTelemetry_Click" Style="{StaticResource ToolbarButton}" HorizontalAlignment="Right"/>
+                        <TextBlock Text="{DynamicResource Str_Home_035}" Style="{StaticResource MetricLabel}"/>
+                        <Button Content="{DynamicResource Str_Home_052}" Click="RefreshTelemetry_Click" Style="{StaticResource ToolbarButton}" HorizontalAlignment="Right"/>
                     </Grid>
                     <Grid Margin="0,12,0,0">
                         <Grid.ColumnDefinitions>
@@ -319,21 +319,21 @@
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="CPU" Style="{StaticResource MutedText}" FontSize="11.5"/>
+                            <TextBlock Text="{DynamicResource Str_Home_036}" Style="{StaticResource MutedText}" FontSize="11.5"/>
                             <TextBlock Text="{Binding CurrentBottleneck.CpuPercent, StringFormat={}{0:0.0}%}" Style="{StaticResource DataValue}"/>
                         </StackPanel>
                         <StackPanel Grid.Column="1">
-                            <TextBlock Text="GPU (NVAPI)" Style="{StaticResource MutedText}" FontSize="11.5"/>
+                            <TextBlock Text="{DynamicResource Str_Home_037}" Style="{StaticResource MutedText}" FontSize="11.5"/>
                             <TextBlock Text="{Binding CurrentBottleneck.GpuLoadText}" Style="{StaticResource DataValue}"/>
                         </StackPanel>
                         <StackPanel Grid.Column="2">
-                            <TextBlock Text="DPC / ISR" Style="{StaticResource MutedText}" FontSize="11.5"/>
+                            <TextBlock Text="{DynamicResource Str_Home_038}" Style="{StaticResource MutedText}" FontSize="11.5"/>
                             <TextBlock FontFamily="{StaticResource DataFont}" FontSize="16" FontWeight="SemiBold" Margin="0,4,0,0">
                                 <Run Text="{Binding CurrentBottleneck.DpcPercent, StringFormat={}{0:0.00}%}"/><Run Text=" · "/><Run Text="{Binding CurrentBottleneck.InterruptPercent, StringFormat={}{0:0.00}%}"/>
                             </TextBlock>
                         </StackPanel>
                         <StackPanel Grid.Column="3">
-                            <TextBlock Text="STANDBY / LIBRE" Style="{StaticResource MutedText}" FontSize="11.5"/>
+                            <TextBlock Text="{DynamicResource Str_Home_039}" Style="{StaticResource MutedText}" FontSize="11.5"/>
                             <TextBlock FontFamily="{StaticResource DataFont}" FontSize="15" FontWeight="SemiBold" Margin="0,4,0,0">
                                 <Run Text="{Binding CurrentBottleneck.StandbyMb, StringFormat={}{0:N0} MB}"/><Run Text=" · "/><Run Text="{Binding CurrentBottleneck.FreeMb, StringFormat={}{0:N0} MB}"/>
                             </TextBlock>
@@ -345,15 +345,15 @@
 
             <Border Style="{StaticResource Card}" Padding="18">
                 <StackPanel>
-                    <TextBlock Text="COMPARATIVA ANTES / DESPUÉS (MÉTRICAS REALES)" Style="{StaticResource MetricLabel}"/>
+                    <TextBlock Text="{DynamicResource Str_Home_040}" Style="{StaticResource MetricLabel}"/>
                     <TextBlock Text="{Binding BenchmarkStatusText}" FontSize="13" FontWeight="SemiBold" Margin="0,6,0,0"/>
                     <TextBlock Text="{Binding BenchmarkComparisonText}" Style="{StaticResource MutedText}" FontSize="12.5" Margin="0,4,0,6" TextWrapping="Wrap"/>
-                    <TextBlock Text="Nota de reproducibilidad: cierra descargas o apps pesadas en segundo plano y espera estabilidad térmica antes de comparar Antes vs. Después. FPS, 1%/0.1% lows y frametimes requieren un proveedor externo (ETW/PresentMon) y no se estiman aquí."
+                    <TextBlock Text="{DynamicResource Str_Home_041}"
                                Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,0,0,12" TextWrapping="Wrap"/>
                     <WrapPanel>
-                        <Button Content="1. Capturar Antes (8s)" Click="BenchBefore_Click" Style="{StaticResource ToolbarButton}" Margin="0,0,8,0"/>
-                        <Button Content="2. Capturar Después (8s)" Click="BenchAfter_Click" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"/>
-                        <Button Content="Medir precisión del reloj" Click="MeasureTimerHome_Click" Style="{StaticResource ToolbarButton}"/>
+                        <Button Content="{DynamicResource Str_Home_053}" Click="BenchBefore_Click" Style="{StaticResource ToolbarButton}" Margin="0,0,8,0"/>
+                        <Button Content="{DynamicResource Str_Home_054}" Click="BenchAfter_Click" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"/>
+                        <Button Content="{DynamicResource Str_Home_055}" Click="MeasureTimerHome_Click" Style="{StaticResource ToolbarButton}"/>
                     </WrapPanel>
                     <TextBlock Text="{Binding TimerMeasureSummary}" Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,10,0,0" TextWrapping="Wrap"/>
                 </StackPanel>

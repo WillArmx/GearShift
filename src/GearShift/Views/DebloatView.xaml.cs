@@ -6,6 +6,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using GearShift.Models;
 using GearShift.ViewModels;
+using L = GearShift.Services.LocalizationService;
 
 namespace GearShift.Views;
 
@@ -98,8 +99,8 @@ public partial class DebloatView : UserControl, IPageActions
         }
 
         var answer = ThemedMessageBox.Show(
-            $"Se procesarán {selectedCount} componentes seleccionados. Esto puede desinstalar aplicaciones, retirar servicios o bloquear sincronización.\n\nLas desinstalaciones no tienen reversión automática. ¿Deseas continuar?",
-            "Confirmar desinstalación Debloat",
+            L.Tr("Se procesarán {0} componentes seleccionados. Esto puede desinstalar aplicaciones, retirar servicios o bloquear sincronización.\n\nLas desinstalaciones no tienen reversión automática. ¿Deseas continuar?", selectedCount),
+            L.Tr("Confirmar desinstalación Debloat"),
             MessageBoxButton.YesNo,
             MessageBoxImage.Warning);
 

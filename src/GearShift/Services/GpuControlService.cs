@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -6,6 +6,7 @@ using System.Runtime.InteropServices;
 using System.Security.Principal;
 using System.Text.Json;
 using GearShift.Models;
+using L = GearShift.Services.LocalizationService;
 
 namespace GearShift.Services;
 
@@ -100,14 +101,19 @@ public sealed class GpuControlService : IDisposable
 
     public bool IsAvailable => _gpu != IntPtr.Zero;
     public string GpuName => _gpuName;
-    public string Status => _lastStatus;
+    public string Status => LocalizationService.Tr(_lastStatus);
     public bool IsFanManual => _fanManualActive;
     public bool CurveSuspended => _curveSuspended;
     public bool IsFaulted => _faulted;
-    public string FaultMessage => _faultMessage;
+    public string FaultMessage => LocalizationService.Tr(_faultMessage);
 
+    private string _vfCurveReadStatus = "Sin lectura.";
     /// <summary>Detalle de la última lectura de la curva V/F para diagnóstico de compatibilidad.</summary>
-    public string VfCurveReadStatus { get; private set; } = "Sin lectura.";
+    public string VfCurveReadStatus
+    {
+        get => LocalizationService.Tr(_vfCurveReadStatus);
+        private set => _vfCurveReadStatus = value;
+    }
 
     /// <summary>Indica si el adaptador seleccionado tiene una línea base válida para restaurar.</summary>
     public bool HasRestoreData()
@@ -167,7 +173,7 @@ public sealed class GpuControlService : IDisposable
     {
         _faulted = true;
         _faultMessage = message;
-        RaiseLog(GpuLogLevel.Error, "[GPU] " + message);
+        RaiseLog(GpuLogLevel.Error, L.Tr("[GPU] {0}", message));
     }
 
     /// <summary>Permite reanudar la curva tras una protección térmica o un cambio del usuario.</summary>
@@ -185,7 +191,7 @@ public sealed class GpuControlService : IDisposable
 
         _faulted = true;
         _faultMessage = "El controlador de NVIDIA no respondió. Las operaciones GPU se han detenido para proteger la interfaz; reinicia GearShift para reintentar.";
-        RaiseLog(GpuLogLevel.Error, "[GPU] " + _faultMessage);
+        RaiseLog(GpuLogLevel.Error, L.Tr("[GPU] {0}", _faultMessage));
         return false;
     }
 
@@ -206,14 +212,14 @@ public sealed class GpuControlService : IDisposable
 
             if (!NvApi.IsAvailable)
             {
-                SetStatus($"NVAPI no disponible: {NvApi.LoadError}");
+                SetStatus(L.Tr("NVAPI no disponible: {0}", NvApi.LoadError));
                 return false;
             }
 
             var status = NvApi.Initialize();
             if (status != NvApi.Ok)
             {
-                SetStatus($"No se pudo inicializar NVAPI ({NvApi.StatusText(status)}).");
+                SetStatus(L.Tr("No se pudo inicializar NVAPI ({0}).", NvApi.StatusText(status)));
                 return false;
             }
 
@@ -221,7 +227,7 @@ public sealed class GpuControlService : IDisposable
             status = NvApi.EnumPhysicalGpus(handles, out var count);
             if (status != NvApi.Ok || count == 0)
             {
-                SetStatus($"No se detectaron GPU NVIDIA ({NvApi.StatusText(status)}).");
+                SetStatus(L.Tr("No se detectaron GPU NVIDIA ({0}).", NvApi.StatusText(status)));
                 return false;
             }
 
@@ -229,7 +235,7 @@ public sealed class GpuControlService : IDisposable
             for (var i = 0; i < count; i++)
             {
                 NvApi.GetFullName(handles[i], out var name);
-                if (string.IsNullOrWhiteSpace(name)) name = $"GPU NVIDIA #{i + 1}";
+                if (string.IsNullOrWhiteSpace(name)) name = L.Tr("GPU NVIDIA #{0}", i + 1);
                 _gpus.Add((handles[i], name));
             }
 
@@ -239,8 +245,8 @@ public sealed class GpuControlService : IDisposable
             _gpuName = _gpus[_selectedGpuIndex].Name;
 
             LoadBackup();
-            SetStatus($"NVAPI listo: {_gpuName} ({_selectedGpuIndex + 1} de {_gpus.Count}).");
-            RaiseLog(GpuLogLevel.Info, $"[GPU] {_lastStatus}");
+            SetStatus(L.Tr("NVAPI listo: {0} ({1} de {2}).", _gpuName, _selectedGpuIndex + 1, _gpus.Count));
+            RaiseLog(GpuLogLevel.Info, L.Tr("[GPU] {0}", _lastStatus));
             return true;
         }
         finally { Exit(); }
@@ -258,8 +264,8 @@ public sealed class GpuControlService : IDisposable
             _gpu = _gpus[index].Handle;
             _gpuName = _gpus[index].Name;
             LoadBackup();
-            SetStatus($"GPU seleccionada: {_gpuName} ({index + 1} de {_gpus.Count}).");
-            RaiseLog(GpuLogLevel.Info, $"[GPU] {_lastStatus}");
+            SetStatus(L.Tr("GPU seleccionada: {0} ({1} de {2}).", _gpuName, index + 1, _gpus.Count));
+            RaiseLog(GpuLogLevel.Info, L.Tr("[GPU] {0}", _lastStatus));
             return true;
         }
         finally { Exit(); }
@@ -329,7 +335,7 @@ public sealed class GpuControlService : IDisposable
                 var controlStatus = NvApi.ClientFanCoolersGetControl(_gpu, out var control);
                 if (controlStatus == NvApi.Ok && control.Count > 0 && control.Entries.Length > 0)
                     fanManual = (control.Entries[0].ControlMode & FanControlManual) != 0;
-                fanMode = fanManual ? "Manual (NVAPI Client)" : "Automático";
+                fanMode = fanManual ? L.Tr("Manual (NVAPI Client)") : L.Tr("Automático");
             }
             else
             {
@@ -339,12 +345,12 @@ public sealed class GpuControlService : IDisposable
                     var cooler = coolers.Coolers[0];
                     fanPercent = (int)cooler.CurrentLevel;
                     fanManual = (cooler.CurrentPolicy & CoolerPolicyManual) != 0;
-                    fanMode = fanManual ? "Manual (NVAPI)" : "Automático";
+                    fanMode = fanManual ? L.Tr("Manual (NVAPI)") : L.Tr("Automático");
                     reportedMinimum = (int)cooler.CurrentMinimumLevel;
                 }
                 else
                 {
-                    fanMode = "No disponible";
+                    fanMode = L.Tr("No disponible");
                 }
                 var tachStatus = NvApi.GetTachReading(_gpu, out var rpm);
                 if (tachStatus == NvApi.Ok) fanRpm = (int)rpm;
@@ -363,9 +369,9 @@ public sealed class GpuControlService : IDisposable
             _fanManualActive = fanManual;
 
             var errors = new List<string>();
-            if (tempStatus != NvApi.Ok) errors.Add($"temperatura: {NvApi.StatusText(tempStatus)}");
-            if (voltageStatus != NvApi.Ok) errors.Add($"voltaje: {NvApi.StatusText(voltageStatus)}");
-            if (clockStatus != NvApi.Ok) errors.Add($"relojes: {NvApi.StatusText(clockStatus)}");
+            if (tempStatus != NvApi.Ok) errors.Add(L.Tr("temperatura: {0}", NvApi.StatusText(tempStatus)));
+            if (voltageStatus != NvApi.Ok) errors.Add(L.Tr("voltaje: {0}", NvApi.StatusText(voltageStatus)));
+            if (clockStatus != NvApi.Ok) errors.Add(L.Tr("relojes: {0}", NvApi.StatusText(clockStatus)));
 
             return new GpuSnapshot
             {
@@ -394,7 +400,7 @@ public sealed class GpuControlService : IDisposable
         {
             if (_gpu == IntPtr.Zero) return Array.Empty<GpuVfPoint>();
             var state = ReadVfState(out var error);
-            VfCurveReadStatus = error ?? $"{state.Points.Count} puntos válidos.";
+            VfCurveReadStatus = error ?? L.Tr("{0} puntos válidos.", state.Points.Count);
             return state.Points;
         }
         finally { Exit(); }
@@ -439,8 +445,8 @@ public sealed class GpuControlService : IDisposable
             if (legacyStatus != NvApi.Ok || legacy.Count == 0)
             {
                 error = infoStatus != NvApi.Ok
-                    ? $"NVAPI devolvió {infoStatus} ({NvApi.StatusText(infoStatus)})."
-                    : $"NVAPI devolvió {legacyStatus} ({NvApi.StatusText(legacyStatus)}).";
+                    ? L.Tr("NVAPI devolvió {0} ({1}).", infoStatus, NvApi.StatusText(infoStatus))
+                    : L.Tr("NVAPI devolvió {0} ({1}).", legacyStatus, NvApi.StatusText(legacyStatus));
                 return new VfState();
             }
             points = legacy;
@@ -496,17 +502,17 @@ public sealed class GpuControlService : IDisposable
     public GpuControlResult SetVfCurveTargets(IReadOnlyDictionary<int, int> targetMhzByIndex)
     {
         if (!Initialize()) return GpuControlResult.Fail(_faulted ? _faultMessage : _lastStatus);
-        var adminError = RequireAdmin("editar la curva V/F");
+        var adminError = RequireAdmin(L.Tr("editar la curva V/F"));
         if (adminError is not null) return adminError;
         if (targetMhzByIndex.Count == 0)
-            return GpuControlResult.Fail("No hay puntos modificados en la curva V/F.");
+            return GpuControlResult.Fail(L.Tr("No hay puntos modificados en la curva V/F."));
         if (!TryEnter()) return GpuControlResult.Fail(_faultMessage);
 
         try
         {
             var state = ReadVfState(out var error);
             if (state.Points.Count == 0)
-                return GpuControlResult.Fail("No se pudo leer la curva V/F. " + (error ?? ""));
+                return GpuControlResult.Fail(L.Tr("No se pudo leer la curva V/F. {0}", error ?? ""));
 
             var table = BuildVfTable(state);
             var changed = 0;
@@ -523,10 +529,10 @@ public sealed class GpuControlService : IDisposable
             }
 
             if (changed == 0)
-                return GpuControlResult.Fail("Ningún punto de la curva coincide con la GPU detectada.");
+                return GpuControlResult.Fail(L.Tr("Ningún punto de la curva coincide con la GPU detectada."));
 
             if (!EnsureBackup(null, 0, state.OffsetsKhz, state.BaseKhz))
-                return GpuControlResult.Fail("No se pudo guardar o validar el respaldo V/F. No se aplicó ningún cambio.");
+                return GpuControlResult.Fail(L.Tr("No se pudo guardar o validar el respaldo V/F. No se aplicó ningún cambio."));
             return ApplyVfOffsets(state, table, changed, null, expected);
         }
         finally { Exit(); }
@@ -536,16 +542,16 @@ public sealed class GpuControlService : IDisposable
     public GpuControlResult SetVfCurveDeltas(IReadOnlyDictionary<int, int> deltasKhz)
     {
         if (!Initialize()) return GpuControlResult.Fail(_faulted ? _faultMessage : _lastStatus);
-        var adminError = RequireAdmin("aplicar la curva V/F guardada");
+        var adminError = RequireAdmin(L.Tr("aplicar la curva V/F guardada"));
         if (adminError is not null) return adminError;
-        if (deltasKhz.Count == 0) return GpuControlResult.Fail("No hay una curva V/F guardada.");
+        if (deltasKhz.Count == 0) return GpuControlResult.Fail(L.Tr("No hay una curva V/F guardada."));
         if (!TryEnter()) return GpuControlResult.Fail(_faultMessage);
 
         try
         {
             var state = ReadVfState(out var error);
             if (state.Points.Count == 0)
-                return GpuControlResult.Fail("No se pudo leer la curva V/F. " + (error ?? ""));
+                return GpuControlResult.Fail(L.Tr("No se pudo leer la curva V/F. {0}", error ?? ""));
 
             var table = BuildVfTable(state);
             var changed = 0;
@@ -556,10 +562,10 @@ public sealed class GpuControlService : IDisposable
                 table[index] = Math.Clamp(delta, -1_000_000, 1_000_000);
                 changed++;
             }
-            if (changed == 0) return GpuControlResult.Fail("La curva guardada no coincide con esta GPU.");
+            if (changed == 0) return GpuControlResult.Fail(L.Tr("La curva guardada no coincide con esta GPU."));
 
             if (!EnsureBackup(null, 0, state.OffsetsKhz, state.BaseKhz))
-                return GpuControlResult.Fail("No se pudo guardar o validar el respaldo V/F. No se aplicó ningún cambio.");
+                return GpuControlResult.Fail(L.Tr("No se pudo guardar o validar el respaldo V/F. No se aplicó ningún cambio."));
             return ApplyVfOffsets(state, table, changed);
         }
         finally { Exit(); }
@@ -569,7 +575,7 @@ public sealed class GpuControlService : IDisposable
     public GpuControlResult RestoreVfCurve()
     {
         if (!Initialize()) return GpuControlResult.Fail(_faulted ? _faultMessage : _lastStatus);
-        var adminError = RequireAdmin("restaurar la curva V/F");
+        var adminError = RequireAdmin(L.Tr("restaurar la curva V/F"));
         if (adminError is not null) return adminError;
         if (!TryEnter()) return GpuControlResult.Fail(_faultMessage);
 
@@ -577,7 +583,7 @@ public sealed class GpuControlService : IDisposable
         {
             var state = ReadVfState(out var error);
             if (state.Points.Count == 0)
-                return GpuControlResult.Fail("No se pudo leer la curva V/F. " + (error ?? ""));
+                return GpuControlResult.Fail(L.Tr("No se pudo leer la curva V/F. {0}", error ?? ""));
 
             // Estado previo a la primera modificación de GearShift (deltas originales).
             var backup = LoadBackup();
@@ -592,9 +598,9 @@ public sealed class GpuControlService : IDisposable
             }
 
             if (changed == 0)
-                return GpuControlResult.Ok("La curva V/F ya está en su estado original.");
+                return GpuControlResult.Ok(L.Tr("La curva V/F ya está en su estado original."));
 
-            return ApplyVfOffsets(state, table, changed, "Curva V/F restaurada.");
+            return ApplyVfOffsets(state, table, changed, L.Tr("Curva V/F restaurada."));
         }
         finally { Exit(); }
     }
@@ -635,10 +641,9 @@ public sealed class GpuControlService : IDisposable
 
             if (status != NvApi.Ok)
             {
-                var message = $"No se pudo escribir la curva V/F ({NvApi.StatusText(status)}). "
-                    + "Comprueba que no hay otra herramienta de OC controlando la GPU.";
+                var message = L.Tr("No se pudo escribir la curva V/F ({0}). Comprueba que no hay otra herramienta de OC controlando la GPU.", NvApi.StatusText(status));
                 SetStatus(message);
-                RaiseLog(GpuLogLevel.Warning, "[GPU] " + message);
+                RaiseLog(GpuLogLevel.Warning, L.Tr("[GPU] {0}", message));
                 return GpuControlResult.Fail(message);
             }
 
@@ -647,9 +652,9 @@ public sealed class GpuControlService : IDisposable
                 var rollback = new Dictionary<int, int>();
                 foreach (var index in state.ValidIndices) rollback[index] = state.OffsetsKhz[index];
                 NvApi.SetVfControlPreserving(_gpu, state.ValidIndices, rollback);
-                var message = "NVAPI aceptó la curva pero el controlador no la aplicó. Se ha restaurado la curva anterior.";
+                var message = L.Tr("NVAPI aceptó la curva pero el controlador no la aplicó. Se ha restaurado la curva anterior.");
                 SetStatus(message);
-                RaiseLog(GpuLogLevel.Warning, "[GPU] " + message);
+                RaiseLog(GpuLogLevel.Warning, L.Tr("[GPU] {0}", message));
                 return GpuControlResult.Fail(message);
             }
 
@@ -671,18 +676,17 @@ public sealed class GpuControlService : IDisposable
         }
 
         var summary = successMessage
-            ?? $"Curva V/F aplicada y verificada: {changedPoints} punto(s) modificados.";
+            ?? L.Tr("Curva V/F aplicada y verificada: {0} punto(s) modificados.", changedPoints);
 
         // Si el controlador no admite algún valor, se informa con el detalle real en lugar
         // de dar la curva por buena.
         if (pending > 0)
         {
-            summary = $"Curva V/F aplicada: {pending} punto(s) quedaron en la frecuencia "
-                + "válida más cercana que permite el controlador.";
+            summary = L.Tr("Curva V/F aplicada: {0} punto(s) quedaron en la frecuencia válida más cercana que permite el controlador.", pending);
         }
 
         SetStatus(summary);
-        RaiseLog(GpuLogLevel.Info, "[GPU] " + summary);
+        RaiseLog(GpuLogLevel.Info, L.Tr("[GPU] {0}", summary));
         return GpuControlResult.Ok(summary);
     }
 
@@ -712,7 +716,7 @@ public sealed class GpuControlService : IDisposable
     private GpuControlResult? RequireAdmin(string action)
     {
         if (IsAdministrator()) return null;
-        var message = $"Se necesitan permisos de administrador para {action}.";
+        var message = L.Tr("Se necesitan permisos de administrador para {0}.", action);
         SetStatus(message);
         return GpuControlResult.Fail(message);
     }
@@ -734,28 +738,26 @@ public sealed class GpuControlService : IDisposable
 
             if (!IsAdministrator())
             {
-                var message = "Se necesitan permisos de administrador para modificar relojes y voltaje. "
-                    + "Cierra GearShift y vuelve a abrirlo con «Ejecutar como administrador».";
+                var message = L.Tr("Se necesitan permisos de administrador para modificar relojes y voltaje. Cierra GearShift y vuelve a abrirlo con «Ejecutar como administrador».");
                 SetStatus(message);
                 return GpuControlResult.Fail(message);
             }
 
             var getStatus = NvApi.GetPstates20(_gpu, out var info);
             if (getStatus != NvApi.Ok)
-                return GpuControlResult.Fail($"No se pudieron leer los Pstates20 ({NvApi.StatusText(getStatus)}).");
+                return GpuControlResult.Fail(L.Tr("No se pudieron leer los Pstates20 ({0}).", NvApi.StatusText(getStatus)));
 
             var railStatus = NvApi.GetVoltageRailMask(_gpu, out var railMask);
             var hasVoltageRail = railStatus == NvApi.Ok && railMask != 0;
             if (settings.VoltageOffsetMv != 0 && !hasVoltageRail)
             {
-                var message = "El controlador no expone rieles de voltaje configurables "
-                    + $"({NvApi.StatusText(railStatus)}). No se ha aplicado ningún cambio.";
+                var message = L.Tr("El controlador no expone rieles de voltaje configurables ({0}). No se ha aplicado ningún cambio.", NvApi.StatusText(railStatus));
                 SetStatus(message);
                 return GpuControlResult.Fail(message);
             }
 
             if (!EnsureBackup(info, railMask))
-                return GpuControlResult.Fail("No se pudo guardar o validar el respaldo de relojes. No se aplicó ningún cambio.");
+                return GpuControlResult.Fail(L.Tr("No se pudo guardar o validar el respaldo de relojes. No se aplicó ningún cambio."));
 
             ReadClockOffsetsFrom(info, out var previousCoreKhz, out var previousMemoryKhz);
             var previousVoltageUv = 0;
@@ -769,8 +771,7 @@ public sealed class GpuControlService : IDisposable
             var status = WriteClockOffsets(coreKhz, memoryKhz);
             if (status != NvApi.Ok)
             {
-                var message = $"No se pudieron aplicar los relojes ({NvApi.StatusText(status)}). "
-                    + "Comprueba que GearShift se ejecuta como administrador y que no hay otra herramienta de OC activa.";
+                var message = L.Tr("No se pudieron aplicar los relojes ({0}). Comprueba que GearShift se ejecuta como administrador y que no hay otra herramienta de OC activa.", NvApi.StatusText(status));
                 SetStatus(message);
                 return GpuControlResult.Fail(message);
             }
@@ -778,8 +779,7 @@ public sealed class GpuControlService : IDisposable
             if (!VerifyClockOffsets(coreKhz, memoryKhz))
             {
                 WriteClockOffsets(previousCoreKhz, previousMemoryKhz);
-                var message = "NVAPI aceptó los relojes pero el controlador no los aplicó. "
-                    + "Se han restaurado los valores anteriores.";
+                var message = L.Tr("NVAPI aceptó los relojes pero el controlador no los aplicó. Se han restaurado los valores anteriores.");
                 SetStatus(message);
                 return GpuControlResult.Fail(message);
             }
@@ -794,9 +794,9 @@ public sealed class GpuControlService : IDisposable
                         _gpu, railMask, railSlot, previousVoltageUv, out _);
                     WriteClockOffsets(previousCoreKhz, previousMemoryKhz);
                     var detail = status == NvApi.Ok
-                        ? $"lectura {readbackUv} µV, esperado {voltageUv} µV"
+                        ? L.Tr("lectura {0} µV, esperado {1} µV", readbackUv, voltageUv)
                         : NvApi.StatusText(status);
-                    var message = $"No se pudo aplicar el voltaje ({detail}). Se han restaurado los valores anteriores.";
+                    var message = L.Tr("No se pudo aplicar el voltaje ({0}). Se han restaurado los valores anteriores.", detail);
                     SetStatus(message);
                     return GpuControlResult.Fail(message);
                 }
@@ -804,16 +804,16 @@ public sealed class GpuControlService : IDisposable
             else if (settings.VoltageOffsetMv != 0)
             {
                 WriteClockOffsets(previousCoreKhz, previousMemoryKhz);
-                return GpuControlResult.Fail("El controlador no expone voltaje configurable. Se han restaurado los relojes.");
+                return GpuControlResult.Fail(L.Tr("El controlador no expone voltaje configurable. Se han restaurado los relojes."));
             }
 
-            var summary = $"Desplazamientos aplicados y verificados: núcleo {settings.CoreOffsetMhz:+0;-0;0} MHz, "
-                + $"memoria {settings.MemoryOffsetMhz:+0;-0;0} MHz, "
-                + (hasVoltageRail
-                    ? $"voltaje {settings.VoltageOffsetMv:+0;-0;0} mV (techo del riel)."
-                    : "voltaje no configurable en esta GPU.");
+            var summary = hasVoltageRail
+                ? L.Tr("Desplazamientos aplicados y verificados: núcleo {0:+0;-0;0} MHz, memoria {1:+0;-0;0} MHz, voltaje {2:+0;-0;0} mV (techo del riel).",
+                    settings.CoreOffsetMhz, settings.MemoryOffsetMhz, settings.VoltageOffsetMv)
+                : L.Tr("Desplazamientos aplicados y verificados: núcleo {0:+0;-0;0} MHz, memoria {1:+0;-0;0} MHz, voltaje no configurable en esta GPU.",
+                    settings.CoreOffsetMhz, settings.MemoryOffsetMhz);
             SetStatus(summary);
-            RaiseLog(GpuLogLevel.Info, "[GPU] " + summary);
+            RaiseLog(GpuLogLevel.Info, L.Tr("[GPU] {0}", summary));
             return GpuControlResult.Ok(summary);
         }
         finally { Exit(); }
@@ -889,8 +889,7 @@ public sealed class GpuControlService : IDisposable
         if (!Initialize()) return GpuControlResult.Fail(_faulted ? _faultMessage : _lastStatus);
         if (_isLaptop)
         {
-            var message = "El control manual del ventilador está bloqueado en portátiles: "
-                + "la refrigeración pertenece al sistema térmico OEM compartido CPU/GPU.";
+            var message = L.Tr("El control manual del ventilador está bloqueado en portátiles: la refrigeración pertenece al sistema térmico OEM compartido CPU/GPU.");
             SetStatus(message);
             return GpuControlResult.Fail(message);
         }
@@ -901,7 +900,7 @@ public sealed class GpuControlService : IDisposable
         try
         {
             if (!EnsureFanBackup())
-                return GpuControlResult.Fail("No se pudo guardar o validar el respaldo del ventilador. No se aplicó ningún cambio.");
+                return GpuControlResult.Fail(L.Tr("No se pudo guardar o validar el respaldo del ventilador. No se aplicó ningún cambio."));
 
             if (_fanApi is GpuFanApi.None or GpuFanApi.Classic)
             {
@@ -915,8 +914,8 @@ public sealed class GpuControlService : IDisposable
                     _fanManualActive = true;
                     _lastFanLevel = (int)level;
                     _lastFanWriteUtc = DateTime.UtcNow;
-                    SetStatus($"Ventilador fijado al {level}% (NVAPI clásica).");
-                    RaiseLog(GpuLogLevel.Info, "[GPU] " + _lastStatus);
+                    SetStatus(L.Tr("Ventilador fijado al {0}% (NVAPI clásica).", level));
+                    RaiseLog(GpuLogLevel.Info, L.Tr("[GPU] {0}", _lastStatus));
                     return GpuControlResult.Ok(_lastStatus);
                 }
             }
@@ -936,13 +935,13 @@ public sealed class GpuControlService : IDisposable
                     _fanManualActive = true;
                     _lastFanLevel = (int)level;
                     _lastFanWriteUtc = DateTime.UtcNow;
-                    SetStatus($"Ventilador fijado al {level}% (NVAPI Client).");
-                    RaiseLog(GpuLogLevel.Info, "[GPU] " + _lastStatus);
+                    SetStatus(L.Tr("Ventilador fijado al {0}% (NVAPI Client).", level));
+                    RaiseLog(GpuLogLevel.Info, L.Tr("[GPU] {0}", _lastStatus));
                     return GpuControlResult.Ok(_lastStatus);
                 }
             }
 
-            SetStatus("No se pudo controlar el ventilador: la GPU/controlador no expone ningún método compatible.");
+            SetStatus(L.Tr("No se pudo controlar el ventilador: la GPU/controlador no expone ningún método compatible."));
             return GpuControlResult.Fail(_lastStatus);
         }
         finally { Exit(); }
@@ -969,15 +968,15 @@ public sealed class GpuControlService : IDisposable
                     control.Entries[i].ControlMode = FanControlAuto;
                 }
                 var setStatus = NvApi.ClientFanCoolersSetControl(_gpu, ref control);
-                if (setStatus != NvApi.Ok) details.Add($"clientes: {NvApi.StatusText(setStatus)}");
+                if (setStatus != NvApi.Ok) details.Add(L.Tr("clientes: {0}", NvApi.StatusText(setStatus)));
             }
             else
             {
-                details.Add($"clientes: {NvApi.StatusText(controlStatus)}");
+                details.Add(L.Tr("clientes: {0}", NvApi.StatusText(controlStatus)));
             }
 
             var classicStatus = NvApi.RestoreCoolerSettings(_gpu, new uint[] { 0 }, 1);
-            if (classicStatus != NvApi.Ok) details.Add($"clásica: {NvApi.StatusText(classicStatus)}");
+            if (classicStatus != NvApi.Ok) details.Add(L.Tr("clásica: {0}", NvApi.StatusText(classicStatus)));
 
             // El éxito de una escritura no basta si la otra API sigue marcando Manual.
             // Comprueba el modo resultante con la misma interfaz que expuso el control.
@@ -995,7 +994,7 @@ public sealed class GpuControlService : IDisposable
                         break;
                     }
                 }
-                if (!automatic) details.Add($"verificación cliente: {NvApi.StatusText(verifyStatus)}");
+                if (!automatic) details.Add(L.Tr("verificación cliente: {0}", NvApi.StatusText(verifyStatus)));
             }
             else if (classicStatus == NvApi.Ok)
             {
@@ -1003,15 +1002,15 @@ public sealed class GpuControlService : IDisposable
                 automatic = coolerStatus != NvApi.Ok;
                 if (coolerStatus == NvApi.Ok && coolers.Coolers.Length > 0)
                     automatic = coolers.Coolers.All(c => (c.CurrentPolicy & CoolerPolicyManual) == 0);
-                if (!automatic) details.Add($"verificación clásica: {NvApi.StatusText(coolerStatus)}");
+                if (!automatic) details.Add(L.Tr("verificación clásica: {0}", NvApi.StatusText(coolerStatus)));
             }
             else if (controlStatus is NvApi.NotSupported or NvApi.FeatureNotSupported
                 && classicStatus is NvApi.NotSupported or NvApi.FeatureNotSupported
                 && !_fanManualActive)
             {
                 // Sin una interfaz manual expuesta no hay un modo Manual propio que restaurar.
-                SetStatus("La GPU no expone control manual del ventilador.");
-                RaiseLog(GpuLogLevel.Info, "[GPU] " + _lastStatus);
+                SetStatus(L.Tr("La GPU no expone control manual del ventilador."));
+                RaiseLog(GpuLogLevel.Info, L.Tr("[GPU] {0}", _lastStatus));
                 return GpuControlResult.Ok(_lastStatus);
             }
 
@@ -1022,9 +1021,9 @@ public sealed class GpuControlService : IDisposable
                 _fanApi = GpuFanApi.None;
             }
             SetStatus(automatic
-                ? "Ventilador devuelto al control automático."
-                : "No se pudo confirmar el modo automático: " + string.Join(" · ", details));
-            RaiseLog(automatic ? GpuLogLevel.Info : GpuLogLevel.Warning, "[GPU] " + _lastStatus);
+                ? L.Tr("Ventilador devuelto al control automático.")
+                : L.Tr("No se pudo confirmar el modo automático: {0}", string.Join(" · ", details)));
+            RaiseLog(automatic ? GpuLogLevel.Info : GpuLogLevel.Warning, L.Tr("[GPU] {0}", _lastStatus));
             return automatic ? GpuControlResult.Ok(_lastStatus) : GpuControlResult.Fail(_lastStatus);
         }
         finally { Exit(); }
@@ -1040,16 +1039,15 @@ public sealed class GpuControlService : IDisposable
         if (!curve.Enabled || curve.Points.Count == 0)
         {
             _curveSuspended = false;
-            return _fanManualActive ? SetFanAuto() : GpuControlResult.Ok("Curva desactivada.");
+            return _fanManualActive ? SetFanAuto() : GpuControlResult.Ok(L.Tr("Curva desactivada."));
         }
 
         if (temperatureC <= 0)
-            return GpuControlResult.Fail("Temperatura no disponible; la curva no puede actuar.");
+            return GpuControlResult.Fail(L.Tr("Temperatura no disponible; la curva no puede actuar."));
 
         if (_isLaptop)
         {
-            var message = "El control manual del ventilador está bloqueado en portátiles: "
-                + "la refrigeración pertenece al sistema térmico OEM compartido CPU/GPU.";
+            var message = L.Tr("El control manual del ventilador está bloqueado en portátiles: la refrigeración pertenece al sistema térmico OEM compartido CPU/GPU.");
             SetStatus(message);
             return GpuControlResult.Fail(message);
         }
@@ -1059,8 +1057,8 @@ public sealed class GpuControlService : IDisposable
             _curveSuspended = true;
             SetFanAuto();
             RaiseLog(GpuLogLevel.Error,
-                $"[GPU] Seguridad: {temperatureC} °C. Curva detenida y ventilador devuelto al automático.");
-            return GpuControlResult.Fail($"Temperatura crítica ({temperatureC} °C): curva detenida por seguridad.");
+                L.Tr("[GPU] Seguridad: {0} °C. Curva detenida y ventilador devuelto al automático.", temperatureC));
+            return GpuControlResult.Fail(L.Tr("Temperatura crítica ({0} °C): curva detenida por seguridad.", temperatureC));
         }
 
         // Puntos ordenados y sin bajadas. La interfaz dibuja esta misma curva.
@@ -1077,7 +1075,7 @@ public sealed class GpuControlService : IDisposable
         if (_fanManualActive && desired == _lastFanLevel)
         {
             _lastCurveTemperatureC = temperatureC;
-            return GpuControlResult.Ok($"Curva activa: {_lastFanLevel}% a {temperatureC} °C.");
+            return GpuControlResult.Ok(L.Tr("Curva activa: {0}% a {1} °C.", _lastFanLevel, temperatureC));
         }
 
         // Histéresis: no movemos el ventilador por 1 °C o un 2 %. La protección a 83 °C
@@ -1091,7 +1089,7 @@ public sealed class GpuControlService : IDisposable
             var tooSoon = (DateTime.UtcNow - _lastFanWriteUtc).TotalMilliseconds < 3500;
             _lastCurveTemperatureC = temperatureC;
             if (smallChange || tooSoon)
-                return GpuControlResult.Ok($"Curva activa: {_lastFanLevel}% a {temperatureC} °C.");
+                return GpuControlResult.Ok(L.Tr("Curva activa: {0}% a {1} °C.", _lastFanLevel, temperatureC));
         }
 
         var result = SetFanLevel(desired);
@@ -1107,19 +1105,19 @@ public sealed class GpuControlService : IDisposable
     {
         if (!Initialize()) return GpuControlResult.Fail(_faulted ? _faultMessage : _lastStatus);
         if (!IsAdministrator())
-            return GpuControlResult.Fail("Se necesitan permisos de administrador para restaurar relojes y voltaje.");
+            return GpuControlResult.Fail(L.Tr("Se necesitan permisos de administrador para restaurar relojes y voltaje."));
         if (!TryEnter()) return GpuControlResult.Fail(_faultMessage);
 
         try
         {
             var backup = LoadBackup();
             if (backup is null || backup.OriginalDeltas.Count == 0)
-                return GpuControlResult.Fail("No hay una línea base válida para restaurar los relojes.");
+                return GpuControlResult.Fail(L.Tr("No hay una línea base válida para restaurar los relojes."));
 
             var result = RestoreClockValues(backup);
             SetStatus(result.Message);
             RaiseLog(result.Success ? GpuLogLevel.Info : GpuLogLevel.Warning,
-                "[GPU] Restauración de relojes: " + result.Message);
+                L.Tr("[GPU] Restauración de relojes: {0}", result.Message));
             return result;
         }
         finally { Exit(); }
@@ -1138,7 +1136,7 @@ public sealed class GpuControlService : IDisposable
             var backup = LoadBackup();
             if (!IsAdministrator())
             {
-                var adminMessage = "Se necesitan permisos de administrador para restaurar relojes y voltaje.";
+                var adminMessage = L.Tr("Se necesitan permisos de administrador para restaurar relojes y voltaje.");
                 SetStatus(adminMessage);
                 return GpuControlResult.Fail(adminMessage);
             }
@@ -1156,7 +1154,7 @@ public sealed class GpuControlService : IDisposable
                     }
                     else if (clockResult?.Success == true)
                     {
-                        clockResult = GpuControlResult.Ok(clockResult.Message + " Curva V/F restaurada.");
+                        clockResult = GpuControlResult.Ok(L.Tr("{0} Curva V/F restaurada.", clockResult.Message));
                     }
                 }
             }
@@ -1173,13 +1171,13 @@ public sealed class GpuControlService : IDisposable
                 try { File.Delete(restoredBackupPath); }
                 catch (Exception ex)
                 {
-                    RaiseLog(GpuLogLevel.Warning, "[GPU] No se pudo eliminar el respaldo restaurado: " + ex.Message);
+                    RaiseLog(GpuLogLevel.Warning, L.Tr("[GPU] No se pudo eliminar el respaldo restaurado: {0}", ex.Message));
                 }
             }
 
             var message = $"{fanResult.Message} {clockResult?.Message}".Trim();
             SetStatus(message);
-            RaiseLog(fullyRestored ? GpuLogLevel.Info : GpuLogLevel.Warning, "[GPU] Restauración: " + message);
+            RaiseLog(fullyRestored ? GpuLogLevel.Info : GpuLogLevel.Warning, L.Tr("[GPU] Restauración: {0}", message));
             return fullyRestored ? GpuControlResult.Ok(message) : GpuControlResult.Fail(message);
         }
         finally { Exit(); }
@@ -1190,7 +1188,7 @@ public sealed class GpuControlService : IDisposable
     {
         var getStatus = NvApi.GetPstates20(_gpu, out var info);
         if (getStatus != NvApi.Ok)
-            return GpuControlResult.Fail($"No se pudieron leer los Pstates20 ({NvApi.StatusText(getStatus)}).");
+            return GpuControlResult.Fail(L.Tr("No se pudieron leer los Pstates20 ({0}).", NvApi.StatusText(getStatus)));
 
         var coreOriginal = backup.OriginalDeltas.TryGetValue("C:0:0", out var c) ? c : 0;
         var memoryOriginal = backup.OriginalDeltas.TryGetValue("C:0:1", out var m) ? m : 0;
@@ -1212,7 +1210,7 @@ public sealed class GpuControlService : IDisposable
         var setStatus = WriteClockOffsets(coreOriginal, memoryOriginal);
         var verified = setStatus == NvApi.Ok && VerifyClockOffsets(coreOriginal, memoryOriginal);
         if (!verified)
-            return GpuControlResult.Fail($"No se pudieron restaurar los relojes ({NvApi.StatusText(setStatus)}).");
+            return GpuControlResult.Fail(L.Tr("No se pudieron restaurar los relojes ({0}).", NvApi.StatusText(setStatus)));
 
         if (backup.VoltageRailMask != 0)
         {
@@ -1223,13 +1221,13 @@ public sealed class GpuControlService : IDisposable
                 || Math.Abs(readbackUv - backup.VoltageRailOffsetUv) > VoltageToleranceUv)
             {
                 var detail = voltageStatus == NvApi.Ok
-                    ? $"lectura {readbackUv} µV, esperado {backup.VoltageRailOffsetUv} µV"
+                    ? L.Tr("lectura {0} µV, esperado {1} µV", readbackUv, backup.VoltageRailOffsetUv)
                     : NvApi.StatusText(voltageStatus);
-                return GpuControlResult.Fail($"No se pudo restaurar el voltaje ({detail}).");
+                return GpuControlResult.Fail(L.Tr("No se pudo restaurar el voltaje ({0}).", detail));
             }
         }
 
-        return GpuControlResult.Ok("Relojes y voltaje restaurados al estado guardado.");
+        return GpuControlResult.Ok(L.Tr("Relojes y voltaje restaurados al estado guardado."));
     }
 
     public void Dispose()
@@ -1241,7 +1239,7 @@ public sealed class GpuControlService : IDisposable
             {
                 var result = SetFanAuto();
                 RaiseLog(result.Success ? GpuLogLevel.Info : GpuLogLevel.Warning,
-                    "[GPU] Cierre de la aplicación: " + result.Message);
+                    L.Tr("[GPU] Cierre de la aplicación: {0}", result.Message));
             }
         }
         catch { }
@@ -1390,14 +1388,14 @@ public sealed class GpuControlService : IDisposable
                 }
                 catch (Exception ex)
                 {
-                    RaiseLog(GpuLogLevel.Warning, "[GPU] No se pudo retirar el respaldo heredado: " + ex.Message);
+                    RaiseLog(GpuLogLevel.Warning, L.Tr("[GPU] No se pudo retirar el respaldo heredado: {0}", ex.Message));
                 }
             }
             return true;
         }
         catch (Exception ex)
         {
-            RaiseLog(GpuLogLevel.Warning, "[GPU] No se pudo guardar la copia de seguridad: " + ex.Message);
+            RaiseLog(GpuLogLevel.Warning, L.Tr("[GPU] No se pudo guardar la copia de seguridad: {0}", ex.Message));
             return false;
         }
     }

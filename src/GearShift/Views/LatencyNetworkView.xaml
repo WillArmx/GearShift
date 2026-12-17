@@ -10,11 +10,11 @@
 
         <Border Grid.Row="0" Style="{StaticResource SubTabStrip}">
             <StackPanel Orientation="Horizontal">
-                <RadioButton x:Name="TabDpc" Content="Monitor DPC / ISR" IsChecked="True"
+                <RadioButton x:Name="TabDpc" Content="{DynamicResource Str_LatencyNetwork_012}" IsChecked="True"
                              Style="{StaticResource SubTabRadio}" Checked="SubTab_Changed"/>
-                <RadioButton x:Name="TabIrq" Content="Interrupt Affinity y MSI-X"
+                <RadioButton x:Name="TabIrq" Content="{DynamicResource Str_LatencyNetwork_013}"
                              Style="{StaticResource SubTabRadio}" Checked="SubTab_Changed"/>
-                <RadioButton x:Name="TabRss" Content="Red y Colas RSS"
+                <RadioButton x:Name="TabRss" Content="{DynamicResource Str_LatencyNetwork_014}"
                              Style="{StaticResource SubTabRadio}" Checked="SubTab_Changed"/>
             </StackPanel>
         </Border>
@@ -28,13 +28,13 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel>
-                        <TextBlock Text="LATENCIA DEL SISTEMA (DPC / ISR)" Style="{StaticResource MetricLabel}"/>
+                        <TextBlock Text="{DynamicResource Str_LatencyNetwork_001}" Style="{StaticResource MetricLabel}"/>
                         <TextBlock Text="{Binding DpcSummaryText}" FontFamily="{StaticResource DataFont}" FontSize="14" FontWeight="SemiBold" Margin="0,6,0,0"/>
                         <TextBlock Text="{Binding CurrentDpc.TopDriverHint}" Style="{StaticResource MutedText}" FontSize="12" Margin="0,4,0,0"/>
-                        <TextBlock Text="Mide el tiempo que los controladores retienen el procesador. Valores bajos evitan micro-tirones en audio, ratón y juegos."
+                        <TextBlock Text="{DynamicResource Str_LatencyNetwork_002}"
                                    Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,3,0,0" TextWrapping="Wrap"/>
                     </StackPanel>
-                    <Button Grid.Column="1" Content="Muestrear ahora" Click="SampleDpc_Click" Style="{StaticResource ToolbarButton}" VerticalAlignment="Center"/>
+                    <Button Grid.Column="1" Content="{DynamicResource Str_LatencyNetwork_015}" Click="SampleDpc_Click" Style="{StaticResource ToolbarButton}" VerticalAlignment="Center"/>
                 </Grid>
             </Border>
 
@@ -45,12 +45,12 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel>
-                        <TextBlock Text="PRECISIÓN DEL TEMPORIZADOR DE WINDOWS" Style="{StaticResource MetricLabel}"/>
+                        <TextBlock Text="{DynamicResource Str_LatencyNetwork_003}" Style="{StaticResource MetricLabel}"/>
                         <TextBlock Text="{Binding TimerMeasureSummary}" FontSize="13" Margin="0,6,0,0" TextWrapping="Wrap"/>
-                        <TextBlock Text="Comprueba la resolución actual del reloj del sistema y el tiempo real de respuesta al despertar."
+                        <TextBlock Text="{DynamicResource Str_LatencyNetwork_004}"
                                    Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
                     </StackPanel>
-                    <Button Grid.Column="1" Content="Medir precisión" Click="MeasureTimer_Click" Style="{StaticResource PrimaryButton}" VerticalAlignment="Center" Margin="14,0,0,0"/>
+                    <Button Grid.Column="1" Content="{DynamicResource Str_LatencyNetwork_016}" Click="MeasureTimer_Click" Style="{StaticResource PrimaryButton}" VerticalAlignment="Center" Margin="14,0,0,0"/>
                 </Grid>
             </Border>
         </StackPanel>
@@ -69,12 +69,12 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <TextBlock Text="Aísla GPU, USB xHCI (ratón/teclado) y Red en núcleos separados para evitar competencia de interrupciones. Requiere reiniciar."
+                    <TextBlock Text="{DynamicResource Str_LatencyNetwork_005}"
                                Style="{StaticResource MutedText}" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap"/>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
-                        <Button Content="Optimizar GPU / USB / Red" Click="AutoOptimizeIrq_Click" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"/>
-                        <Button Content="Restaurar todos" Click="RestoreAllIrq_Click" Style="{StaticResource ToolbarButton}" Margin="0,0,8,0"/>
-                        <Button Content="Reescanear PCIe" Click="RefreshIrq_Click" Style="{StaticResource ToolbarButton}"/>
+                        <Button Content="{DynamicResource Str_LatencyNetwork_017}" Click="AutoOptimizeIrq_Click" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"/>
+                        <Button Content="{DynamicResource Str_LatencyNetwork_018}" Click="RestoreAllIrq_Click" Style="{StaticResource ToolbarButton}" Margin="0,0,8,0"/>
+                        <Button Content="{DynamicResource Str_LatencyNetwork_019}" Click="RefreshIrq_Click" Style="{StaticResource ToolbarButton}"/>
                     </StackPanel>
                 </Grid>
             </Border>
@@ -92,7 +92,7 @@
                                         <ColumnDefinition Width="150"/>
                                     </Grid.ColumnDefinitions>
                                     <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding Category}" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource AccentTextBrush}"/>
+                                        <TextBlock Text="{Binding CategoryText}" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource AccentTextBrush}"/>
                                         <TextBlock Text="{Binding RiskLabel}" Style="{StaticResource MutedText}" FontSize="10.5"/>
                                     </StackPanel>
                                     <TextBlock Grid.Column="1" Text="{Binding FriendlyName}" FontSize="12.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="8,0"/>
@@ -103,7 +103,7 @@
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
-                <TextBlock Text="No se han listado dispositivos todavía. Pulsa «Reescanear PCIe» para detectarlos."
+                <TextBlock Text="{DynamicResource Str_LatencyNetwork_006}"
                            HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="13">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
@@ -120,11 +120,11 @@
 
             <Border Grid.Row="2" Style="{StaticResource Card}" Padding="14,10" Margin="0,10,0,0">
                 <WrapPanel VerticalAlignment="Center">
-                    <CheckBox x:Name="IrqMsiCheck" Content="Activar MSI/MSI-X" IsChecked="True" VerticalAlignment="Center" Margin="0,0,16,0"/>
-                    <TextBlock Text="Núcleo lógico dedicado (0..N):" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <CheckBox x:Name="IrqMsiCheck" Content="{DynamicResource Str_LatencyNetwork_020}" IsChecked="True" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                    <TextBlock Text="{DynamicResource Str_LatencyNetwork_007}" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                     <TextBox x:Name="IrqCoreBox" Text="2" Width="56" Style="{StaticResource CompactNumberBox}" Margin="0,0,12,0"/>
-                    <Button Content="Aplicar al dispositivo seleccionado" Click="ApplyIrq_Click" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"/>
-                    <Button Content="Restaurar a automático" Click="ResetIrq_Click" Style="{StaticResource ToolbarButton}"/>
+                    <Button Content="{DynamicResource Str_LatencyNetwork_021}" Click="ApplyIrq_Click" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"/>
+                    <Button Content="{DynamicResource Str_LatencyNetwork_022}" Click="ResetIrq_Click" Style="{StaticResource ToolbarButton}"/>
                 </WrapPanel>
             </Border>
         </Grid>
@@ -142,9 +142,9 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <TextBlock Text="Alinea las colas Receive Side Scaling (RSS) de tu adaptador de red con núcleos dedicados para reducir latencia de paquetes."
+                    <TextBlock Text="{DynamicResource Str_LatencyNetwork_008}"
                                Style="{StaticResource MutedText}" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <Button Grid.Column="1" Content="Alinear RSS óptimo" Click="AutoAlignRss_Click" Style="{StaticResource PrimaryButton}" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                    <Button Grid.Column="1" Content="{DynamicResource Str_LatencyNetwork_023}" Click="AutoAlignRss_Click" Style="{StaticResource PrimaryButton}" Margin="12,0,0,0" VerticalAlignment="Center"/>
                 </Grid>
             </Border>
             <Grid Grid.Row="1">
@@ -167,7 +167,7 @@
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
-                <TextBlock Text="No se detectaron adaptadores compatibles con RSS o aún no se han escaneado."
+                <TextBlock Text="{DynamicResource Str_LatencyNetwork_009}"
                            HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="13">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
@@ -183,12 +183,12 @@
             </Grid>
             <Border Grid.Row="2" Style="{StaticResource Card}" Padding="14,10" Margin="0,10,0,0">
                 <WrapPanel VerticalAlignment="Center">
-                    <TextBlock Text="Núcleo base:" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <TextBlock Text="{DynamicResource Str_LatencyNetwork_010}" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                     <TextBox x:Name="RssBaseCoreBox" Text="4" Width="56" Style="{StaticResource CompactNumberBox}" Margin="0,0,14,0"/>
-                    <TextBlock Text="Colas RSS:" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <TextBlock Text="{DynamicResource Str_LatencyNetwork_011}" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                     <TextBox x:Name="RssQueuesBox" Text="2" Width="56" Style="{StaticResource CompactNumberBox}" Margin="0,0,14,0"/>
-                    <Button Content="Alinear RSS del adaptador" Click="AlignRss_Click" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"/>
-                    <Button Content="Restaurar RSS previo" Click="ResetRss_Click" Style="{StaticResource ToolbarButton}"/>
+                    <Button Content="{DynamicResource Str_LatencyNetwork_024}" Click="AlignRss_Click" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"/>
+                    <Button Content="{DynamicResource Str_LatencyNetwork_025}" Click="ResetRss_Click" Style="{StaticResource ToolbarButton}"/>
                 </WrapPanel>
             </Border>
         </Grid>

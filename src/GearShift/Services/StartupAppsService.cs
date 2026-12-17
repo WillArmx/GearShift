@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -7,6 +7,7 @@ using System.Security;
 using System.Text.Json;
 using Microsoft.Win32;
 using GearShift.Models;
+using L = GearShift.Services.LocalizationService;
 
 namespace GearShift.Services;
 
@@ -154,12 +155,7 @@ public sealed class StartupAppsService
             Command = command,
             Source = location.Source,
             IsRunning = memory > 0,
-            MemoryMb = memory,
-            ImpactText = memory <= 0
-                ? "Sin datos"
-                : memory >= 250 ? $"Alto · {memory:N0} MB"
-                : memory >= 80 ? $"Medio · {memory:N0} MB"
-                : $"Bajo · {memory:N0} MB"
+            MemoryMb = memory
         };
         app.IsEnabled = enabled;
         return app;
@@ -233,17 +229,17 @@ public sealed class StartupAppsService
     public (bool Ok, string Message) SetEnabled(StartupApp app, bool enabled)
     {
         if (!_entries.TryGetValue(app.Id, out var entry))
-            return (false, "No se encontró esa entrada. Pulsa Actualizar y vuelve a intentarlo.");
+            return (false, L.Tr("No se encontró esa entrada. Pulsa Actualizar y vuelve a intentarlo."));
 
         try
         {
             using var baseKey = RegistryKey.OpenBaseKey(entry.Location.Hive, RegistryHelper.GetView(entry.Location.View));
             using var approved = baseKey.CreateSubKey(entry.Location.ApprovedKey, true);
-            if (approved is null) return (false, "No se pudo abrir el estado de inicio de Windows.");
+            if (approved is null) return (false, L.Tr("No se pudo abrir el estado de inicio de Windows."));
 
             var original = approved.GetValue(entry.ValueName) as byte[];
             if (!SaveOriginalState(app.Id, original))
-                return (false, "No se pudo guardar el estado original; no se cambió nada.");
+                return (false, L.Tr("No se pudo guardar el estado original; no se cambió nada."));
 
             var data = original is { Length: >= 12 } ? (byte[])original.Clone() : new byte[12];
             data[0] = (byte)(enabled ? 2 : 3);
@@ -252,20 +248,20 @@ public sealed class StartupAppsService
             HasBackupState = true;
 
             return (true, enabled
-                ? "Se volverá a abrir al iniciar sesión."
-                : "Desactivado. El cambio se aplica al próximo inicio de sesión.");
+                ? L.Tr("Se volverá a abrir al iniciar sesión.")
+                : L.Tr("Desactivado. El cambio se aplica al próximo inicio de sesión."));
         }
         catch (UnauthorizedAccessException)
         {
-            return (false, "Se necesitan permisos de administrador para esta entrada.");
+            return (false, L.Tr("Se necesitan permisos de administrador para esta entrada."));
         }
         catch (SecurityException)
         {
-            return (false, "Se necesitan permisos de administrador para esta entrada.");
+            return (false, L.Tr("Se necesitan permisos de administrador para esta entrada."));
         }
         catch (Exception ex)
         {
-            return (false, "No se pudo cambiar el estado: " + ex.Message);
+            return (false, L.Tr("No se pudo cambiar el estado: {0}", ex.Message));
         }
     }
 
@@ -276,12 +272,12 @@ public sealed class StartupAppsService
         try
         {
             if (!File.Exists(StatePath))
-                return (false, 0, "No hay cambios de inicio que restaurar.");
+                return (false, 0, L.Tr("No hay cambios de inicio que restaurar."));
             state = JsonSerializer.Deserialize<StateFile>(File.ReadAllText(StatePath)) ?? new StateFile();
         }
         catch (Exception ex)
         {
-            return (false, 0, "No se pudo leer el estado guardado: " + ex.Message);
+            return (false, 0, L.Tr("No se pudo leer el estado guardado: {0}", ex.Message));
         }
 
         var restored = 0;
@@ -312,8 +308,8 @@ public sealed class StartupAppsService
         }
 
         var message = failed == 0
-            ? $"Se restauraron {restored} entradas de inicio."
-            : $"Se restauraron {restored} entradas; {failed} no se pudieron restablecer.";
+            ? L.Tr("Se restauraron {0} entradas de inicio.", restored)
+            : L.Tr("Se restauraron {0} entradas; {1} no se pudieron restablecer.", restored, failed);
         return (failed == 0, restored, message);
     }
 

@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using L = GearShift.Services.LocalizationService;
 
 namespace GearShift.Services;
 
@@ -31,7 +32,12 @@ public sealed class RevLimiterService : IDisposable
         get { lock (_sync) return _throttled.Count; }
     }
 
-    public string LastActionSummary { get; private set; } = "RevLimiter en espera.";
+    private string _lastActionSummary = "RevLimiter en espera.";
+    private string? _lastContainedProcess;
+    private double _lastContainedCpu;
+    public string LastActionSummary => _lastContainedProcess is not null
+        ? LocalizationService.Tr("RevLimiter contuvo a {0} ({1:F0}% CPU).", _lastContainedProcess, _lastContainedCpu)
+        : LocalizationService.Tr(_lastActionSummary);
 
     public void Tick(bool enabled, int foregroundPid = 0, IReadOnlySet<int>? protectedPids = null,
         IReadOnlySet<string>? customGameExecutables = null)
@@ -40,7 +46,7 @@ public sealed class RevLimiterService : IDisposable
         if (!enabled)
         {
             RestoreAll();
-            LastActionSummary = "RevLimiter desactivado.";
+            _lastActionSummary = "RevLimiter desactivado.";
             return;
         }
 
@@ -98,7 +104,9 @@ public sealed class RevLimiterService : IDisposable
                                 {
                                     proc.PriorityClass = ProcessPriorityClass.BelowNormal;
                                     _throttled[pid] = (proc.StartTime.ToUniversalTime(), current);
-                                    LastActionSummary = $"RevLimiter contuvo a {proc.ProcessName} ({cpuPct:F0}% CPU).";
+                                    _lastActionSummary = "RevLimiter en espera.";
+                                    _lastContainedProcess = proc.ProcessName;
+                                    _lastContainedCpu = cpuPct;
                                     EngineLog.Write(LastActionSummary);
                                 }
                             }

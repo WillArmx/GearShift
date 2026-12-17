@@ -1,8 +1,10 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Text;
 using GearShift.Models;
+
+using L = GearShift.Services.LocalizationService;
 
 namespace GearShift.Services;
 
@@ -55,7 +57,7 @@ internal static class NvApi
         get { EnsureLoaded(); return _library != IntPtr.Zero; }
     }
 
-    public static string LoadError => _loadError;
+    public static string LoadError => L.Tr(_loadError);
 
     /// <summary>
     /// Resuelve de una vez todos los punteros que se usarán. Evita que la primera llamada a
@@ -99,14 +101,14 @@ internal static class NvApi
             var libraryName = IntPtr.Size == 8 ? "nvapi64.dll" : "nvapi.dll";
             if (!NativeLibrary.TryLoad(libraryName, out _library))
             {
-                _loadError = $"No se encontró {libraryName}.";
+                _loadError = L.Tr("No se encontró {0}.", libraryName);
                 return;
             }
 
             var queryPointer = NativeLibrary.GetExport(_library, "nvapi_QueryInterface");
             if (queryPointer == IntPtr.Zero)
             {
-                _loadError = "nvapi_QueryInterface no está disponible.";
+                _loadError = L.Tr("nvapi_QueryInterface no está disponible.");
                 return;
             }
 
@@ -599,7 +601,7 @@ internal static class NvApi
         return fn is null ? NotSupported : fn(gpu, ref control);
     }
 
-    public static string StatusText(int status) => status switch
+    public static string StatusText(int status) => L.Tr(status switch
     {
         Ok => "correcto",
         -1 => "error genérico",
@@ -624,8 +626,8 @@ internal static class NvApi
         -104 => "función no soportada por esta GPU/controlador",
         -108 => "dispositivo ocupado",
         -137 => "se requieren privilegios de administrador",
-        _ => $"código {status}"
-    };
+        _ => L.Tr("código {0}", status)
+    });
 
     // =====================================================================
     // Delegados (cdecl, igual que la ABI de NVAPI)

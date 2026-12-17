@@ -1,9 +1,10 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
 using GearShift.Models;
+using L = GearShift.Services.LocalizationService;
 
 namespace GearShift.Services;
 
@@ -15,9 +16,10 @@ public sealed record BottleneckSnapshot(
     double DpcsPerSec,
     long StandbyMb,
     long FreeMb,
-    string BottleneckVerdict)
+    string BottleneckSource)
 {
-    public string GpuLoadText => GpuPercent.HasValue ? $"{GpuPercent.Value:0.0}%" : "N/D";
+    public string BottleneckVerdict => LocalizationService.Tr(BottleneckSource);
+    public string GpuLoadText => GpuPercent.HasValue ? $"{GpuPercent.Value:0.0}%" : LocalizationService.Tr("N/D");
 }
 
 public sealed record BenchmarkSession(
@@ -34,13 +36,37 @@ public sealed record BenchmarkSession(
     double TimerWakeP99Ms,
     double TimerWakeMaxMs);
 
-public sealed record AutopilotReport(
-    int Score,
-    ProfileKind RecommendedKind,
-    string RecommendedProfileName,
-    string RecommendedReason,
-    string HardwareSummary,
-    List<string> Findings);
+public sealed class AutopilotReport
+{
+    public int Score { get; }
+    public ProfileKind RecommendedKind { get; }
+    public string RecommendedProfileName { get; }
+    private readonly string _recommendedReasonSource;
+    private readonly string _hardwareSummarySource;
+    private readonly List<(string Template, object?[] Args)> _findingSources;
+
+    public AutopilotReport(
+        int score,
+        ProfileKind recommendedKind,
+        string recommendedProfileName,
+        string recommendedReason,
+        string hardwareSummary,
+        List<(string Template, object?[] Args)> findings)
+    {
+        Score = score;
+        RecommendedKind = recommendedKind;
+        RecommendedProfileName = recommendedProfileName;
+        _recommendedReasonSource = recommendedReason;
+        _hardwareSummarySource = hardwareSummary;
+        _findingSources = findings;
+    }
+
+    public string RecommendedReason => LocalizationService.Tr(_recommendedReasonSource);
+    public string HardwareSummary => _hardwareSummarySource;
+    public IReadOnlyList<string> Findings => _findingSources
+        .Select(f => LocalizationService.Tr(f.Template, f.Args))
+        .ToList();
+}
 
 // Diagnóstico Autopilot, telemetría real (CPU, GPU cuando NVAPI está disponible, DPC/ISR y RAM)
 // y Benchmark A/B basado únicamente en métricas medibles sin estimaciones sintéticas de FPS.
@@ -124,35 +150,35 @@ public static class TelemetryAndBenchmarkService
         bool isLaptop,
         int appliedTweaksCount)
     {
-        var findings = new List<string>();
+        var findings = new List<(string Template, object?[] Args)>();
         var score = 55;
 
-        findings.Add($"CPU: {sys.Cpu} ({topo.SummaryText})");
+        findings.Add(("CPU: {0} ({1})", new object?[] { sys.Cpu, topo.SummaryText }));
         if (topo.IsHybrid || topo.IsDualCcd)
-            findings.Add("Topología asimétrica detectada: conviene fijar juegos a P-Cores o CCD0 (3D V-Cache).");
+            findings.Add(("Topología asimétrica detectada: conviene fijar juegos a P-Cores o CCD0 (3D V-Cache).", Array.Empty<object?>()));
 
         if (memList.Supported && memList.StandbyMb > 2048)
-            findings.Add($"Standby List alta ({memList.StandbyMb:N0} MB): revisa el Vigilante Standby si notas tirones por falta de RAM libre.");
+            findings.Add(("Standby List alta ({0:N0} MB): revisa el Vigilante Standby si notas tirones por falta de RAM libre.", new object?[] { memList.StandbyMb }));
         else
             score += 10;
 
         if (dpc.DpcTimePercent + dpc.InterruptTimePercent <= 2.0)
         {
             score += 15;
-            findings.Add($"Latencia DPC/ISR saludable ({dpc.DpcTimePercent:F2}% / {dpc.InterruptTimePercent:F2}%).");
+            findings.Add(("Latencia DPC/ISR saludable ({0:F2}% / {1:F2}%).", new object?[] { dpc.DpcTimePercent, dpc.InterruptTimePercent }));
         }
         else
         {
-            findings.Add($"Latencia DPC/ISR algo alta ({dpc.DpcTimePercent:F2}%): revisa drivers o Interrupt Affinity.");
+            findings.Add(("Latencia DPC/ISR algo alta ({0:F2}%): revisa drivers o Interrupt Affinity.", new object?[] { dpc.DpcTimePercent }));
         }
 
         if (appliedTweaksCount >= 6) score += 15;
-        else findings.Add($"Solo {appliedTweaksCount} ajustes de sistema aplicados; hay margen de mejora.");
+        else findings.Add(("Solo {0} ajustes de sistema aplicados; hay margen de mejora.", new object?[] { appliedTweaksCount }));
 
         var gameFolders = DefenderAndStorageService.DetectGameFolders();
         var unexcluded = gameFolders.Count(f => !f.IsExcludedInDefender);
         if (unexcluded > 0)
-            findings.Add($"{unexcluded} carpeta(s) de juegos sin exclusión en Defender.");
+            findings.Add(("{0} carpeta(s) de juegos sin exclusión en Defender.", new object?[] { unexcluded }));
         else if (gameFolders.Count > 0)
             score += 5;
 
@@ -177,7 +203,7 @@ public static class TelemetryAndBenchmarkService
     {
         var payload = new
         {
-            GearShiftVersion = "2.1.0",
+            GearShiftVersion = "2.2.0",
             ExportedAt = DateTime.Now,
             settings.TurboEnabled,
             settings.RevLimiterEnabled,

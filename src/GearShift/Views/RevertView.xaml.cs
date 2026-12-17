@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using GearShift.Models;
 using GearShift.ViewModels;
+using L = GearShift.Services.LocalizationService;
 
 namespace GearShift.Views;
 
@@ -57,8 +58,8 @@ public partial class RevertView : UserControl, IPageActions
         }
 
         var answer = ThemedMessageBox.Show(
-            $"Se restaurará la configuración anterior de {count} cambios seleccionados. ¿Deseas continuar?",
-            "Confirmar reversión",
+            L.Tr("Se restaurará la configuración anterior de {0} cambios seleccionados. ¿Deseas continuar?", count),
+            L.Tr("Confirmar reversión"),
             MessageBoxButton.YesNo,
             MessageBoxImage.Question);
 

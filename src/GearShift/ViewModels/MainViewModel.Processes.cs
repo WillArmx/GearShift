@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -14,6 +14,7 @@ using System.Windows.Media;
 using GearShift.Models;
 using GearShift.Services;
 using GearShift.Tweaks;
+using L = GearShift.Services.LocalizationService;
 using ThemeMode = GearShift.Services.ThemeMode;
 
 namespace GearShift.ViewModels;
@@ -26,15 +27,22 @@ public sealed partial class MainViewModel
         set
         {
             _selectedProcess = value;
-            _selectedProcessDetails = value is null
-                ? "Selecciona un proceso para ver su ruta y detalles."
-                : _processService.GetProcessDetails(value.Id);
+            RefreshSelectedProcessDetails();
             OnPropertyChanged();
-            OnPropertyChanged(nameof(SelectedProcessDetails));
+            OnPropertyChanged(nameof(SelectedProcessName));
             NotifyRuleState();
         }
     }
-    public string SelectedProcessDetails => _selectedProcessDetails;
+    public string SelectedProcessDetails => L.Tr(_selectedProcessDetails);
+    public string SelectedProcessName => SelectedProcess?.Name ?? L.Tr("Selecciona un proceso");
+
+    private void RefreshSelectedProcessDetails()
+    {
+        _selectedProcessDetails = SelectedProcess is null
+            ? "Selecciona un proceso para ver su ruta y detalles."
+            : _processService.GetProcessDetails(SelectedProcess.Id);
+        OnPropertyChanged(nameof(SelectedProcessDetails));
+    }
     public string SelectedPriority
     {
         get => _selectedPriority;
@@ -68,7 +76,7 @@ public sealed partial class MainViewModel
             OnPropertyChanged(nameof(ProcessCountText));
         }
     }
-    public string ProcessCountText => $"{Processes.Count(MatchesProcess)} de {Processes.Count}";
+    public string ProcessCountText => L.Tr("{0} de {1}", Processes.Count(MatchesProcess), Processes.Count);
 
 
     private bool MatchesProcess(ProcessRow row)
@@ -99,7 +107,7 @@ public sealed partial class MainViewModel
         }
         catch (Exception ex)
         {
-            AppendLog("[PROCESOS] No se pudo actualizar la lista: " + ex.Message, LogLevel.Warning);
+            AppendLog(L.Tr("[PROCESOS] No se pudo actualizar la lista: {0}", ex.Message), LogLevel.Warning);
         }
         finally
         {
@@ -184,7 +192,8 @@ public sealed partial class MainViewModel
     {
         if (SelectedProcess is null) { StatusText = "Selecciona un proceso."; return; }
         var ok = _processService.SetPriority(SelectedProcess.Id, SelectedPriority);
-        AppendLog($"[PRIORIDAD] {SelectedProcess.Name} ({SelectedProcess.Id}) -> {SelectedPriority}: {(ok ? "OK" : "ERROR")}",
+        AppendLog(L.Tr("[PRIORIDAD] {0} ({1}) -> {2}: {3}", SelectedProcess.Name, SelectedProcess.Id,
+                L.PriorityLabel(SelectedPriority), ok ? "OK" : "ERROR"),
             ok ? LogLevel.Success : LogLevel.Error);
         StatusText = ok ? "Prioridad aplicada." : "No se pudo cambiar la prioridad.";
         RefreshProcesses();
@@ -197,7 +206,8 @@ public sealed partial class MainViewModel
         foreach (var core in Cores.Where(c => c.IsSelected)) mask |= 1L << core.Index;
         if (mask == 0) { StatusText = "Selecciona al menos un núcleo."; return; }
         var ok = _processService.SetAffinity(SelectedProcess.Id, mask);
-        AppendLog($"[AFINIDAD] {SelectedProcess.Name} ({SelectedProcess.Id}) -> 0x{mask:X}: {(ok ? "OK" : "ERROR")}",
+        AppendLog(L.Tr("[AFINIDAD] {0} ({1}) -> 0x{2:X}: {3}", SelectedProcess.Name, SelectedProcess.Id, mask,
+                ok ? "OK" : "ERROR"),
             ok ? LogLevel.Success : LogLevel.Error);
         StatusText = ok ? "Afinidad aplicada." : "No se pudo cambiar la afinidad.";
         RefreshProcesses();
@@ -207,7 +217,7 @@ public sealed partial class MainViewModel
     {
         if (SelectedProcess is null) { StatusText = "Selecciona un proceso."; return; }
         var ok = _processService.KillProcess(SelectedProcess.Id);
-        AppendLog($"[FINALIZAR] {SelectedProcess.Name} ({SelectedProcess.Id}): {(ok ? "OK" : "ERROR")}",
+        AppendLog(L.Tr("[FINALIZAR] {0} ({1}): {2}", SelectedProcess.Name, SelectedProcess.Id, ok ? "OK" : "ERROR"),
             ok ? LogLevel.Success : LogLevel.Error);
         StatusText = ok ? "Proceso finalizado." : "No se pudo finalizar el proceso.";
         RefreshProcesses();
@@ -217,7 +227,7 @@ public sealed partial class MainViewModel
     {
         if (SelectedProcess is null) { StatusText = "Selecciona un proceso."; return; }
         var ok = _processService.SuspendProcess(SelectedProcess.Id);
-        AppendLog($"[SUSPENDER] {SelectedProcess.Name} ({SelectedProcess.Id}): {(ok ? "OK" : "ERROR")}",
+        AppendLog(L.Tr("[SUSPENDER] {0} ({1}): {2}", SelectedProcess.Name, SelectedProcess.Id, ok ? "OK" : "ERROR"),
             ok ? LogLevel.Success : LogLevel.Error);
         StatusText = ok ? "Proceso suspendido." : "No se puede suspender este proceso (protegido o del sistema).";
         RefreshProcesses();
@@ -227,7 +237,7 @@ public sealed partial class MainViewModel
     {
         if (SelectedProcess is null) { StatusText = "Selecciona un proceso."; return; }
         var ok = _processService.ResumeProcess(SelectedProcess.Id);
-        AppendLog($"[REANUDAR] {SelectedProcess.Name} ({SelectedProcess.Id}): {(ok ? "OK" : "ERROR")}",
+        AppendLog(L.Tr("[REANUDAR] {0} ({1}): {2}", SelectedProcess.Name, SelectedProcess.Id, ok ? "OK" : "ERROR"),
             ok ? LogLevel.Success : LogLevel.Error);
         StatusText = ok ? "Proceso reanudado." : "No se puede reanudar este proceso.";
         RefreshProcesses();
@@ -239,8 +249,8 @@ public sealed partial class MainViewModel
         var name = SelectedProcess.Name;
         var id = SelectedProcess.Id;
         var ok = _processService.TrimWorkingSet(id);
-        AppendLog($"[RAM PROCESO] {name} ({id}): {(ok ? "OK" : "ERROR")}", ok ? LogLevel.Success : LogLevel.Error);
-        StatusText = ok ? $"Working set de {name} vaciado." : "No se pudo vaciar el working set del proceso.";
+        AppendLog(L.Tr("[RAM PROCESO] {0} ({1}): {2}", name, id, ok ? "OK" : "ERROR"), ok ? LogLevel.Success : LogLevel.Error);
+        StatusText = ok ? L.Tr("Working set de {0} vaciado.", name) : "No se pudo vaciar el working set del proceso.";
         RefreshProcesses();
         RefreshMemory();
     }
@@ -262,8 +272,8 @@ public sealed partial class MainViewModel
         && ProcessRules.Any(r => string.Equals(r.ProcessName, process.Name, StringComparison.OrdinalIgnoreCase));
 
     public string SaveRuleButtonText => SelectedProcessHasRule
-        ? "Actualizar la regla de este proceso"
-        : "Guardar regla para este proceso";
+        ? L.Tr("Actualizar la regla de este proceso")
+        : L.Tr("Guardar regla para este proceso");
 
     /// <summary>El botón solo se activa si la regla cambiaría algo y el proceso lo admite.</summary>
     public bool CanSaveProcessRule => SelectedProcess is { IsSystem: false }
@@ -276,18 +286,18 @@ public sealed partial class MainViewModel
         {
             if (SelectedProcess is null) return "";
             if (SelectedProcess.IsSystem)
-                return "Los procesos del sistema y los críticos no admiten reglas.";
+                return L.Tr("Los procesos del sistema y los críticos no admiten reglas.");
             if (Cores.Count == 0) return "";
             if (!RuleChangesSomething())
-                return "Esta regla no cambiaría nada: elige otra prioridad o marca menos núcleos.";
+                return L.Tr("Esta regla no cambiaría nada: elige otra prioridad o marca menos núcleos.");
             var selectedCores = Cores.Count(c => c.IsSelected);
             var coresText = selectedCores == 0 || selectedCores == Cores.Count
-                ? "todos los núcleos"
-                : selectedCores == 1 ? "1 núcleo" : selectedCores + " núcleos";
+                ? L.Tr("todos los núcleos")
+                : selectedCores == 1 ? L.Tr("1 núcleo") : L.Tr("{0} núcleos", selectedCores);
             var priorityText = string.IsNullOrWhiteSpace(SelectedPriority)
-                ? "prioridad sin cambiar"
-                : "prioridad " + SelectedPriority;
-            return $"Se guardará: {priorityText} · {coresText}.";
+                ? L.Tr("prioridad sin cambiar")
+                : L.Tr("prioridad {0}", L.PriorityLabel(SelectedPriority));
+            return L.Tr("Se guardará: {0} · {1}.", priorityText, coresText);
         }
     }
 
@@ -328,7 +338,7 @@ public sealed partial class MainViewModel
         if (process.IsSystem)
         {
             StatusText = "No se pueden crear reglas para procesos del sistema o críticos.";
-            AppendLog("[REGLAS] " + StatusText, LogLevel.Warning);
+            AppendLog(L.Tr("[REGLAS] {0}", StatusText), LogLevel.Warning);
             return;
         }
 
@@ -347,7 +357,7 @@ public sealed partial class MainViewModel
         if (samePriority && sameMask)
         {
             StatusText = "Elige otra prioridad o marca menos núcleos: esta regla no cambiaría nada.";
-            AppendLog("[REGLAS] " + StatusText, LogLevel.Warning);
+            AppendLog(L.Tr("[REGLAS] {0}", StatusText), LogLevel.Warning);
             return;
         }
 
@@ -358,10 +368,12 @@ public sealed partial class MainViewModel
         PersistProcessRules();
 
         var ok = _processRules.ApplyTo(process.Id, rule, _processService);
-        AppendLog($"[REGLAS] {rule.ProcessName}: {rule.DetailText}{(ok ? "" : " (no se pudo aplicar ahora)")}",
+        AppendLog(ok
+                ? L.Tr("[REGLAS] {0}: {1}", rule.ProcessName, rule.DetailText)
+                : L.Tr("[REGLAS] {0}: {1} (no se pudo aplicar ahora)", rule.ProcessName, rule.DetailText),
             ok ? LogLevel.Success : LogLevel.Warning);
         StatusText = ok
-            ? $"Regla guardada: se aplicará cada vez que {rule.ProcessName} se abra."
+            ? L.Tr("Regla guardada: se aplicará cada vez que {0} se abra.", rule.ProcessName)
             : "Regla guardada, pero no se pudo aplicar a este proceso ahora.";
         RefreshProcesses();
     }
@@ -370,9 +382,9 @@ public sealed partial class MainViewModel
     {
         if (!ProcessRules.Remove(rule)) return;
         PersistProcessRules();
-        AppendLog($"[REGLAS] {rule.ProcessName}: regla eliminada. "
-            + "Los procesos ya abiertos conservan la prioridad que recibieron.", LogLevel.Info);
-        StatusText = $"Regla de {rule.ProcessName} eliminada.";
+        AppendLog(L.Tr("[REGLAS] {0}: regla eliminada. Los procesos ya abiertos conservan la prioridad que recibieron.",
+            rule.ProcessName), LogLevel.Info);
+        StatusText = L.Tr("Regla de {0} eliminada.", rule.ProcessName);
     }
 
     private void PersistProcessRules()
