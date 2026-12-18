@@ -163,10 +163,14 @@ try
     Assert(ProcessProtection.IsProtectedFromThrottling("audiodg"), "audiodg nunca se baja de prioridad");
     Assert(ProcessProtection.IsProtectedFromManagement("dwm"), "dwm no se puede suspender/finalizar");
     Assert(ProcessProtection.CanTrimProcess(100, "notepad", new HashSet<int>()), "un proceso normal sigue siendo recortable");
-    Assert(new ProcessProtectionSnapshot(new HashSet<int>(), true, false).SkipWorkingSetTrim,
-        "un juego abierto impide recortar working sets");
-    Assert(new ProcessProtectionSnapshot(new HashSet<int>(), false, true).SkipWorkingSetTrim,
-        "una detección fallida impide recortar working sets");
+    var gameProtection = new ProcessProtectionSnapshot(new HashSet<int>(), true, false);
+    Assert(!gameProtection.SkipWorkingSetTrim,
+        "un juego abierto permite recortar solo procesos secundarios no protegidos");
+    Assert(gameProtection.SkipStandbyPurge,
+        "un juego abierto impide purgar Standby para evitar tirones");
+    var failedProtection = new ProcessProtectionSnapshot(new HashSet<int>(), false, true);
+    Assert(failedProtection.SkipWorkingSetTrim && failedProtection.SkipStandbyPurge,
+        "una detección fallida impide recortar working sets y purgar Standby");
     Assert(ProcessProtection.IsGameProcess("cs2", @"C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive\game\bin\win64\cs2.exe"), "Juego Steam detectado");
     Assert(!ProcessProtection.IsGameProcess("steamwebhelper", @"C:\Program Files (x86)\Steam\steamwebhelper.exe"), "Launcher excluido de juegos");
 
@@ -220,6 +224,8 @@ try
     RunHardeningStressTests(tempDir, sysInfo);
 
     TestVisualEffectsMask();
+
+    TestGpuVfGridAndVoltageLimit();
 
     Console.WriteLine($"OK_PHASE3: CPU={topo.SummaryText} | SysTimer={sysRes.CurrentMs:F2} ms ({sysRes.MinMs:F2}-{sysRes.MaxMs:F2}) | StandbyAvg={avgMemMs:F2} ms | DpcAvg={avgDpcMs:F2} ms | RevLimiterAvg={avgPbMs:F2} ms | SleepWakeAvg={timer.AverageWakeMs:F2} ms");
     return 0;
@@ -341,7 +347,8 @@ static void TestVisualEffectsMask()
 static void TestMemoryCleanerSkipsWhileGameIsRunning(string tempDir)
 {
     // Un ejecutable en una carpeta "\games\" se detecta como juego por la misma regla que
-    // usa la app. Con él abierto, la limpieza no debe recortar ningún working set.
+    // usa la app. Con él abierto se protege el juego y no se purga Standby (solo se
+    // recortan procesos secundarios ocultos).
     var games = Path.Combine(tempDir, "games");
     Directory.CreateDirectory(games);
     var fakeGame = Path.Combine(games, "GearShiftFakeGame.exe");
@@ -360,13 +367,55 @@ static void TestMemoryCleanerSkipsWhileGameIsRunning(string tempDir)
         System.Threading.Thread.Sleep(350);
         var result = new MemoryService().Clean();
         Assert(result.gameDetected, "Juego simulado detectado por la ruta");
-        Assert(result.trimmedProcesses == 0, "No se recorta ningún working set con un juego abierto");
         Assert(!result.standbyPurged, "No se purga Standby con un juego abierto");
+        Assert(result.protectedProcesses >= 1, "El juego detectado queda protegido del recorte");
     }
     finally
     {
         try { if (!process.HasExited) process.Kill(true); } catch { }
     }
+}
+
+static void TestGpuVfGridAndVoltageLimit()
+{
+    var curve = new List<GpuVfPoint>();
+    var index = 0;
+    for (int v = 450, f = 800; v <= 1250; v += 25, f += 30, index++)
+        curve.Add(new GpuVfPoint(index, v, f));
+
+    var grid = GpuVfCurveMath.CreateGridPoints(curve);
+    Assert(grid.Count >= 2 && grid.First().VoltageMv == 450 && grid.Last().VoltageMv == 1250,
+        "Rejilla V/F cubre de 450 mV al voltaje máximo real");
+    Assert(grid.All(p => (p.VoltageMv - 450) % 25 == 0), "Rejilla V/F con paso fijo de 25 mV");
+    Assert(grid.All(p => p.FrequencyMhz == p.BaseFrequencyMhz), "Rejilla sin editar conserva la curva base");
+
+    var edited = grid
+        .Select(p => new GpuVfControlPoint(p.VoltageMv,
+            p.VoltageMv == 900 ? p.FrequencyMhz + 150 : p.FrequencyMhz, p.BaseFrequencyMhz))
+        .ToList();
+    var noLimit = GpuVfCurveMath.BuildTargets(curve, edited, 0, 0);
+    var targets = GpuVfCurveMath.BuildTargets(curve, edited, 0, 900);
+    var indexAt900 = curve.First(p => p.VoltageMv == 900).Index;
+    var cap = targets[indexAt900];
+    Assert(cap == noLimit[indexAt900], "El límite conserva la frecuencia alcanzada en el voltaje límite y aplana los superiores");
+    Assert(targets.Where(kv => kv.Key >= indexAt900).All(kv => kv.Value == cap),
+        "El límite de voltaje aplana todos los puntos desde 900 mV");
+    var lowerAltered = curve
+        .Where(p => p.VoltageMv < 900)
+        .Any(p => targets[p.Index] != noLimit[p.Index]);
+    Assert(!lowerAltered, "El límite de voltaje no altera los puntos inferiores");
+
+    var oldSaved = new List<GpuVfControlPoint>
+    {
+        new(450, 800, 800),
+        new(700, 800 + 5 * 30 + 150, 800 + 5 * 30),
+        new(1000, 800 + 10 * 30 + 150, 800 + 10 * 30),
+        new(1250, 800 + 15 * 30 + 150, 800 + 15 * 30)
+    };
+    var migrated = GpuVfCurveMath.ApplySavedShape(oldSaved, curve);
+    var at900 = migrated.First(p => p.VoltageMv == 900);
+    Assert(migrated.Count > 8 && Math.Abs(at900.FrequencyMhz - (at900.BaseFrequencyMhz + 150)) <= 15,
+        "Curvas antiguas se migran a la rejilla conservando su forma");
 }
 
 static void RunHardeningStressTests(string tempDir, SystemInfoService sysInfo)
@@ -407,7 +456,7 @@ static void RunHardeningStressTests(string tempDir, SystemInfoService sysInfo)
     File.WriteAllText(ramPath, "{\"RamMaxUsedPercent\":50,\"RamIntervalSeconds\":30}");
     var sRam = new SettingsService(ramPath);
     Assert(sRam.Current.RamMaxUsedPercent == 70, "RamMaxUsedPercent mínimo seguro (70)");
-    Assert(sRam.Current.RamIntervalSeconds == 120, "RamIntervalSeconds mínimo seguro (120)");
+    Assert(sRam.Current.RamIntervalSeconds == 60, "RamIntervalSeconds mínimo seguro (60)");
     var tasks = Enumerable.Range(0, 8).Select(i => Task.Run(() =>
     {
         for (var j = 0; j < 15; j++)

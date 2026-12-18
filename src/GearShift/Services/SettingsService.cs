@@ -405,7 +405,7 @@ public sealed class SettingsService
 
         // Por debajo del 70 % no hay presión real. Limpiar cada poco solo genera tirones.
         settings.RamMaxUsedPercent = Math.Clamp(settings.RamMaxUsedPercent, 70, 99);
-        settings.RamIntervalSeconds = Math.Clamp(settings.RamIntervalSeconds, 120, 86400);
+        settings.RamIntervalSeconds = Math.Clamp(settings.RamIntervalSeconds, 60, 86400);
         settings.StandbyPollSeconds = Math.Clamp(settings.StandbyPollSeconds, 2, 60);
         settings.StandbyThresholdMb = Math.Clamp(settings.StandbyThresholdMb, 256, 32768);
         settings.FreeRamThresholdMb = Math.Clamp(settings.FreeRamThresholdMb, 512, 32768);
@@ -429,6 +429,10 @@ public sealed class SettingsService
         settings.GpuVfControlPoints = GpuVfCurveMath.Normalize(settings.GpuVfControlPoints);
         settings.GpuVfPointCount = Math.Clamp(settings.GpuVfPointCount, 2, GpuVfCurveMath.MaxControlPoints);
         settings.GpuVfFrequencyOffsetMhz = Math.Clamp(settings.GpuVfFrequencyOffsetMhz, -300, 300);
+        settings.GpuVfMaxVoltageMv = settings.GpuVfMaxVoltageMv <= 0
+            ? 0
+            : Math.Clamp(settings.GpuVfMaxVoltageMv,
+                GpuVfCurveMath.AbsoluteMinVoltageMv, GpuVfCurveMath.AbsoluteMaxVoltageMv);
         settings.GpuVfTargets ??= new Dictionary<int, int>();
         foreach (var key in settings.GpuVfTargets.Keys.ToArray())
         {

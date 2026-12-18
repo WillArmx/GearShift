@@ -19,9 +19,13 @@ public static class GpuVfCurveMath
     public const int AbsoluteMaxVoltageMv = 2000;
     public const int AbsoluteMinFrequencyMhz = 100;
     public const int AbsoluteMaxFrequencyMhz = 6000;
-    public const int MaxControlPoints = 8;
+    public const int MaxControlPoints = 64;
     public const int DefaultControlPointCount = 4;
     public const int MinimumVoltageGapMv = 1;
+    /// <summary>Primer voltaje editable de la rejilla fija (estilo Afterburner).</summary>
+    public const int GridStartVoltageMv = 450;
+    /// <summary>Separación fija entre puntos de control de la curva V/F.</summary>
+    public const int GridStepMv = 25;
 
     // Curva de referencia de fábrica usada únicamente cuando NVAPI aún no ha entregado
     // una tabla real. En cuanto la GPU responde se usa su curva detectada.
@@ -147,6 +151,107 @@ public static class GpuVfCurveMath
     }
 
     /// <summary>
+    /// Crea los puntos de control sobre una rejilla fija de 25 mV (desde 450 mV por defecto)
+    /// usando el voltaje real más cercano de la GPU para cada marca. Así el usuario tiene
+    /// un punto intuitivo cada 25 mV, como en MSI Afterburner, sin perder resolución real.
+    /// </summary>
+    public static List<GpuVfControlPoint> CreateGridPoints(
+        IEnumerable<GpuVfPoint>? curve,
+        int startVoltageMv = GridStartVoltageMv,
+        int stepMv = GridStepMv)
+    {
+        var step = Math.Max(10, stepMv);
+        var start = Math.Max(AbsoluteMinVoltageMv, startVoltageMv);
+        var supported = SupportedCurvePoints(curve);
+        if (supported.Count < 2)
+        {
+            var factory = FactoryCurve
+                .Where(p => p.VoltageMv >= start && (p.VoltageMv - start) % step == 0)
+                .Select(p => new GpuVfControlPoint(p.VoltageMv, p.FrequencyMhz, p.FrequencyMhz))
+                .ToList();
+            return factory.Count >= 2 ? factory : CreateDefaultPoints(curve, DefaultControlPointCount);
+        }
+
+        var voltages = supported.Select(p => p.VoltageMv).Distinct().OrderBy(v => v).ToList();
+        var minVoltage = voltages[0];
+        var maxVoltage = voltages[^1];
+        var gridStart = Math.Max(start, CeilToStep(minVoltage, step));
+        if (gridStart > maxVoltage) gridStart = maxVoltage;
+
+        var selected = new List<int>();
+        var used = new HashSet<int>();
+        for (var target = gridStart; target <= maxVoltage; target += step)
+        {
+            var nearest = FindNearestUnusedVoltage(voltages, target, used);
+            if (nearest is null) break;
+            used.Add(nearest.Value);
+            selected.Add(nearest.Value);
+        }
+
+        if (!used.Contains(maxVoltage) && selected.Count < MaxControlPoints)
+        {
+            // Se conserva el extremo superior real para que la curva cubra toda la GPU.
+            used.Add(maxVoltage);
+            selected.Add(maxVoltage);
+        }
+
+        var points = selected
+            .Distinct()
+            .OrderBy(v => v)
+            .Select(voltage =>
+            {
+                var supportedPoint = supported.First(p => p.VoltageMv == voltage);
+                return new GpuVfControlPoint(voltage, supportedPoint.BaseFrequencyMhz, supportedPoint.BaseFrequencyMhz);
+            })
+            .ToList();
+
+        if (points.Count <= MaxControlPoints) return points;
+        return points
+            .SelectUniformly(MaxControlPoints)
+            .Select(p => new GpuVfControlPoint(p.VoltageMv, p.FrequencyMhz, p.FrequencyMhz))
+            .ToList();
+    }
+
+    /// <summary>
+    /// Lleva una curva guardada (por ejemplo de la versión anterior de 4–8 puntos) a la
+    /// rejilla fija de 25 mV conservando la forma editada: cada nuevo punto interpola el
+    /// desplazamiento respecto a la curva de fábrica.
+    /// </summary>
+    public static List<GpuVfControlPoint> ApplySavedShape(
+        IEnumerable<GpuVfControlPoint>? savedPoints,
+        IEnumerable<GpuVfPoint>? curve,
+        int startVoltageMv = GridStartVoltageMv,
+        int stepMv = GridStepMv)
+    {
+        var grid = CreateGridPoints(curve, startVoltageMv, stepMv);
+        var baseCurve = ValidCurve(curve);
+        var saved = Sanitize(savedPoints ?? Array.Empty<GpuVfControlPoint>());
+        if (baseCurve.Count < 2 || saved.Count < 2 || grid.Count < 2) return grid;
+
+        var controls = saved
+            .Select(p =>
+            {
+                var baseFrequency = p.BaseFrequencyMhz > 0
+                    ? p.BaseFrequencyMhz
+                    : FrequencyAtGpuCurve(baseCurve, p.VoltageMv);
+                return (p.VoltageMv, p.FrequencyMhz, baseFrequency);
+            })
+            .OrderBy(p => p.VoltageMv)
+            .ToList();
+        var (minFrequency, maxFrequency) = GetFrequencyLimits(baseCurve);
+        var step = GetFrequencyStepMhz(baseCurve);
+
+        foreach (var point in grid)
+        {
+            var delta = InterpolateControlDelta(controls, point.VoltageMv);
+            var target = point.BaseFrequencyMhz + delta;
+            target = SnapDeltaToStep(target, point.BaseFrequencyMhz, step);
+            point.FrequencyMhz = Math.Clamp(target, minFrequency, maxFrequency);
+        }
+        return grid;
+    }
+
+    /// <summary>
     /// Construye las frecuencias objetivo para cada escalón real de la GPU. Se conservan
     /// los valores base entre controles y se interpola únicamente su diferencia, por lo que
     /// una curva sin editar reproduce exactamente la curva detectada por NVAPI.
@@ -155,6 +260,18 @@ public static class GpuVfCurveMath
         IEnumerable<GpuVfPoint> curve,
         IReadOnlyList<GpuVfControlPoint> controlPoints,
         int frequencyOffsetMhz)
+        => BuildTargets(curve, controlPoints, frequencyOffsetMhz, 0);
+
+    /// <summary>
+    /// Construye los objetivos con un límite de voltaje opcional. Si <paramref name="maxVoltageMv"/>
+    /// es mayor que cero, todos los escalones a partir de ese voltaje se aplanan a la
+    /// frecuencia alcanzada en el límite: la GPU deja de pedir más voltaje (undervolt).
+    /// </summary>
+    public static Dictionary<int, int> BuildTargets(
+        IEnumerable<GpuVfPoint> curve,
+        IReadOnlyList<GpuVfControlPoint> controlPoints,
+        int frequencyOffsetMhz,
+        int maxVoltageMv)
     {
         var targets = new Dictionary<int, int>();
         var baseCurve = ValidCurve(curve);
@@ -186,10 +303,30 @@ public static class GpuVfCurveMath
             targets[point.Index] = Math.Clamp(target, minFrequency, maxFrequency);
         }
 
+        var orderedCurve = baseCurve.OrderBy(p => p.VoltageMv).ToList();
+
+        // Límite de voltaje: por encima del límite la curva se aplana a la frecuencia del
+        // límite. El controlador no sube más de voltaje porque no hay ganancia de frecuencia.
+        if (maxVoltageMv > 0 && orderedCurve.Count > 0)
+        {
+            var limitCurve = orderedCurve
+                .Select(p => (p.VoltageMv, Frequency: targets.TryGetValue(p.Index, out var t) ? t : p.BaseFrequencyMhz))
+                .ToList();
+            // La frecuencia límite ya viene de objetivos cuantizados respecto a su curva base;
+            // no debe cuantizarse en absoluto o dejaría de coincidir con el punto del límite.
+            var capTarget = InterpolateVoltageCurve(limitCurve, maxVoltageMv);
+            capTarget = Math.Clamp(capTarget, minFrequency, maxFrequency);
+            foreach (var point in orderedCurve)
+            {
+                if (point.VoltageMv >= maxVoltageMv)
+                    targets[point.Index] = capTarget;
+            }
+        }
+
         // El controlador mantiene la curva monótona: ningún escalón puede quedar por debajo
         // del anterior. Se corrige aquí para que lo que se muestra sea lo que se aplica.
         var previous = int.MinValue;
-        foreach (var point in baseCurve.OrderBy(p => p.VoltageMv))
+        foreach (var point in orderedCurve)
         {
             var target = Math.Max(targets[point.Index], previous);
             targets[point.Index] = target;
@@ -206,8 +343,9 @@ public static class GpuVfCurveMath
         IEnumerable<GpuVfPoint> curve,
         IReadOnlyList<GpuVfControlPoint> controlPoints,
         int frequencyOffsetMhz,
-        bool manualEdited)
-        => BuildTargets(curve, controlPoints, frequencyOffsetMhz);
+        bool manualEdited,
+        int maxVoltageMv = 0)
+        => BuildTargets(curve, controlPoints, frequencyOffsetMhz, maxVoltageMv);
 
     /// <summary>
     /// Crea puntos de control automáticos sobre voltajes reales. Las posiciones se eligen
@@ -219,6 +357,8 @@ public static class GpuVfCurveMath
         int pointCount = DefaultControlPointCount)
     {
         var count = Math.Clamp(pointCount, 2, MaxControlPoints);
+        if (pointCount > DefaultControlPointCount)
+            return CreateGridPoints(curve).Take(MaxControlPoints).ToList();
         var supported = SupportedCurvePoints(curve).ToList();
 
         if (supported.Count < 2)

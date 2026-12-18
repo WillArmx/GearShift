@@ -18,8 +18,8 @@ namespace GearShift.Views;
 
 public partial class GpuView : UserControl, IPageActions
 {
-    private const int MaxVfPoints = 8;
-    private const int VfFrequencyStepMhz = 50;
+    private const int MaxVfPoints = 64;
+    private const int VfFrequencyStepMhz = 15;
 
     private readonly Dictionary<int, GpuVfPoint> _vfBase = new();
     private readonly Dictionary<int, int> _vfApplied = new();
@@ -31,6 +31,7 @@ public partial class GpuView : UserControl, IPageActions
     private bool _manualVfOverride;
     private bool _syncingGraph;
     private bool _syncingVfPoint;
+    private bool _syncingVfLimit;
     private bool _hooksAttached;
     private bool _vmHooked;
     private string _vfReadFailure = "";
@@ -132,6 +133,13 @@ public partial class GpuView : UserControl, IPageActions
         else if (e.PropertyName == nameof(MainViewModel.GpuVfFrequencyOffsetMhz))
         {
             ConfigureVfGraphBounds();
+            RedrawVfGraph();
+            UpdateVfStatusText();
+        }
+        else if (e.PropertyName == nameof(MainViewModel.GpuVfMaxVoltageMv))
+        {
+            UpdateVfLimitState();
+            UpdateVfMaxVoltageSelector();
             RedrawVfGraph();
             UpdateVfStatusText();
         }
@@ -332,6 +340,11 @@ public partial class GpuView : UserControl, IPageActions
             VfGraph.SetBackground(null);
             VfGraph.IsEditable = editable;
             VfGraph.IsAutomatic = !editable;
+            if (!editable)
+            {
+                VfGraph.MarkerX = double.NaN;
+                VfGraph.MarkerLabel = null;
+            }
             ConfigureVfGraphBounds();
 
             if (editable)
@@ -346,6 +359,8 @@ public partial class GpuView : UserControl, IPageActions
 
                 EnsureControlPoints();
                 HookVfPointNotifications();
+                UpdateVfMaxVoltageSelector();
+                UpdateVfLimitState();
                 RedrawVfGraph();
                 VfPointEditor.ItemsSource = _vfControlPoints;
             }
@@ -377,34 +392,34 @@ public partial class GpuView : UserControl, IPageActions
         _manualVfOverride = Vm.Settings.GpuVfManualEdited;
         _vfControlPoints.Clear();
 
-        var saved = Vm.Settings.GpuVfControlPoints;
-        var shouldPersist = true;
-        if (saved.Count >= 2 && Vm.GpuVfPoints.Count >= 2)
-        {
-            // Migra las curvas antiguas: el voltaje se fija al escalón real más cercano
-            // y se conserva la frecuencia que el usuario había configurado.
-            var aligned = GpuVfCurveMath.AlignControlPoints(saved, Vm.GpuVfPoints, MaxVfPoints);
-            foreach (var point in aligned) _vfControlPoints.Add(point);
-            shouldPersist = !VfPointsEquivalent(saved, aligned);
-        }
-        else if (Vm.GpuVfPoints.Count >= 2)
-        {
-            var count = Math.Clamp(Vm.Settings.GpuVfPointCount, 2, MaxVfPoints);
-            foreach (var point in GpuVfCurveMath.CreateDefaultPoints(Vm.GpuVfPoints, count))
-                _vfControlPoints.Add(point);
-        }
-
-        if (_vfControlPoints.Count >= 2)
-        {
-            if (shouldPersist) Vm.SetGpuVfControlPoints(_vfControlPoints);
-            Vm.SetGpuVfPointCount(_vfControlPoints.Count);
-        }
-        else
+        if (Vm.GpuVfPoints.Count < 2)
         {
             // Sin datos reales: empieza vacío hasta que el usuario active Manual y cargue la curva.
             Vm.SetGpuVfControlPoints(new List<GpuVfControlPoint>());
+            return;
         }
-        UpdateVfPointCountSelector();
+
+        var saved = Vm.Settings.GpuVfControlPoints;
+        // Rejilla fija cada 25 mV desde 450 mV. Si hay una curva guardada (incluidas las
+        // antiguas de 4–8 puntos), se conserva su forma interpolando los desplazamientos.
+        var points = saved.Count >= 2
+            ? GpuVfCurveMath.ApplySavedShape(saved, Vm.GpuVfPoints,
+                GpuVfCurveMath.GridStartVoltageMv, GpuVfCurveMath.GridStepMv)
+            : GpuVfCurveMath.CreateGridPoints(Vm.GpuVfPoints,
+                GpuVfCurveMath.GridStartVoltageMv, GpuVfCurveMath.GridStepMv);
+        foreach (var point in points) _vfControlPoints.Add(point);
+
+        if (_vfControlPoints.Count >= 2)
+        {
+            if (!VfPointsEquivalent(saved, _vfControlPoints))
+                Vm.SetGpuVfControlPoints(_vfControlPoints);
+            if (Vm.Settings.GpuVfPointCount != _vfControlPoints.Count)
+                Vm.SetGpuVfPointCount(_vfControlPoints.Count);
+        }
+        else
+        {
+            Vm.SetGpuVfControlPoints(new List<GpuVfControlPoint>());
+        }
     }
 
     private static bool VfPointsEquivalent(
@@ -462,11 +477,14 @@ public partial class GpuView : UserControl, IPageActions
     {
         if (Vm is null || Vm.GpuVfEnabled != true || _vfControlPoints.Count == 0) return;
         var offset = Vm.GpuVfFrequencyOffsetMhz;
+        var limit = Vm.GpuVfMaxVoltageMv;
         var (minFrequency, maxFrequency) = GpuVfCurveMath.GetFrequencyLimits(_vfBase.Values);
         var points = _vfControlPoints.Select((p, i) => new CurveGraph.GraphPoint(
             p.VoltageMv,
             Math.Clamp(p.FrequencyMhz + offset, minFrequency, maxFrequency),
             i)).ToList();
+        VfGraph.MarkerX = limit > 0 ? limit : double.NaN;
+        VfGraph.MarkerLabel = limit > 0 ? $"{limit} mV" : null;
         // La vista previa se fija antes: SetPoints vuelve a dibujar la gráfica.
         VfGraph.SetPreviewCurve(BuildVfPreviewCurve(minFrequency, maxFrequency));
         VfGraph.SetPoints(points);
@@ -482,7 +500,7 @@ public partial class GpuView : UserControl, IPageActions
         if (Vm is null || _vfBase.Count == 0) return preview;
 
         var targets = GpuVfCurveMath.BuildTargets(
-            _vfBase.Values, _vfControlPoints, Vm.GpuVfFrequencyOffsetMhz);
+            _vfBase.Values, _vfControlPoints, Vm.GpuVfFrequencyOffsetMhz, Vm.GpuVfMaxVoltageMv);
         foreach (var point in _vfBase.Values
             .Where(p => p.VoltageMv > 0 && p.BaseFrequencyMhz > 0)
             .OrderBy(p => p.VoltageMv))
@@ -503,7 +521,8 @@ public partial class GpuView : UserControl, IPageActions
         return GpuVfCurveMath.BuildTargets(
             _vfBase.Values,
             _vfControlPoints,
-            Vm.GpuVfFrequencyOffsetMhz);
+            Vm.GpuVfFrequencyOffsetMhz,
+            Vm.GpuVfMaxVoltageMv);
     }
 
     private void VfGraph_PointsChanged(object? sender, EventArgs e)
@@ -547,22 +566,11 @@ public partial class GpuView : UserControl, IPageActions
         if (index >= 0) VfGraph.SelectPointByTag(index);
     }
 
-    private void VfPointCount_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (_syncingGraph || Vm is null || !Vm.GpuVfEnabled || Vm.GpuVfPoints.Count < 2) return;
-        if (sender is not ComboBox combo || combo.SelectedItem is not ComboBoxItem item) return;
-        if (!int.TryParse(item.Tag?.ToString(), out var count)) return;
-
-        var points = GpuVfCurveMath.ResampleControlPoints(_vfControlPoints, Vm.GpuVfPoints, count);
-        Vm.SetGpuVfPointCount(count);
-        ReplaceVfControlPoints(points, markManual: _manualVfOverride);
-    }
-
     private void ResetVfPoints_Click(object sender, RoutedEventArgs e)
     {
         if (Vm is null || Vm.GpuVfPoints.Count < 2) return;
-        var count = Math.Clamp(Vm.Settings.GpuVfPointCount, 2, MaxVfPoints);
-        var points = GpuVfCurveMath.CreateDefaultPoints(Vm.GpuVfPoints, count);
+        var points = GpuVfCurveMath.CreateGridPoints(Vm.GpuVfPoints,
+            GpuVfCurveMath.GridStartVoltageMv, GpuVfCurveMath.GridStepMv);
         ReplaceVfControlPoints(points, markManual: false);
     }
 
@@ -581,7 +589,8 @@ public partial class GpuView : UserControl, IPageActions
             Vm.SetGpuVfControlPoints(_vfControlPoints);
             HookVfPointNotifications();
             VfPointEditor.ItemsSource = _vfControlPoints;
-            UpdateVfPointCountSelector();
+            UpdateVfMaxVoltageSelector();
+            UpdateVfLimitState();
             RedrawVfGraph();
             UpdateControlStates();
             UpdateVfStatusText();
@@ -589,13 +598,79 @@ public partial class GpuView : UserControl, IPageActions
         finally { _syncingVfPoint = false; }
     }
 
-    private void UpdateVfPointCountSelector()
+    /// <summary>Rellena la lista de límite de voltaje con los voltajes reales de la rejilla.</summary>
+    private void UpdateVfMaxVoltageSelector()
     {
-        if (VfPointCountCombo is null) return;
-        var count = _vfControlPoints.Count >= 2
-            ? _vfControlPoints.Count
-            : Math.Clamp(Vm?.Settings.GpuVfPointCount ?? 4, 2, MaxVfPoints);
-        VfPointCountCombo.SelectedIndex = count - 2;
+        if (VfMaxVoltageCombo is null || Vm is null) return;
+        var limit = Vm.GpuVfMaxVoltageMv;
+        _syncingVfLimit = true;
+        try
+        {
+            VfMaxVoltageCombo.Items.Clear();
+            var voltages = _vfControlPoints.Select(p => p.VoltageMv).Distinct().OrderBy(v => v).ToList();
+            foreach (var voltage in voltages)
+                VfMaxVoltageCombo.Items.Add(new ComboBoxItem { Content = $"{voltage} mV", Tag = voltage });
+
+            if (limit > 0 && voltages.Count > 0)
+            {
+                var nearest = voltages.OrderBy(v => Math.Abs(v - limit)).First();
+                foreach (ComboBoxItem item in VfMaxVoltageCombo.Items)
+                {
+                    if (item.Tag is int value && value == nearest)
+                    {
+                        VfMaxVoltageCombo.SelectedItem = item;
+                        break;
+                    }
+                }
+            }
+            else
+            {
+                VfMaxVoltageCombo.SelectedItem = null;
+            }
+            if (VfMaxVoltageToggle is not null) VfMaxVoltageToggle.IsChecked = limit > 0;
+        }
+        finally { _syncingVfLimit = false; }
+    }
+
+    private void UpdateVfLimitState()
+    {
+        if (Vm is null) return;
+        var limit = Vm.GpuVfMaxVoltageMv;
+        foreach (var point in _vfControlPoints)
+            point.IsAboveLimit = limit > 0 && point.VoltageMv > limit;
+        if (VfMaxVoltageHint is not null)
+            VfMaxVoltageHint.Text = limit > 0
+                ? L.Tr("Límite activo: {0} mV. Los puntos superiores se aplanan a esa frecuencia (undervolt).", limit)
+                : L.Tr("Sin límite: la curva usa todos los voltajes de la GPU.");
+        if (VfMaxVoltageCombo is not null) VfMaxVoltageCombo.IsEnabled = Vm.GpuVfEnabled && !Vm.IsBusy;
+    }
+
+    private void VfMaxVoltageToggle_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_syncingVfLimit || Vm is null || !Vm.GpuVfEnabled) return;
+        if (VfMaxVoltageToggle.IsChecked == true)
+        {
+            var voltages = _vfControlPoints.Select(p => p.VoltageMv).Distinct().OrderBy(v => v).ToList();
+            if (voltages.Count == 0) return;
+            var preferred = Vm.GpuVfMaxVoltageMv > 0 ? Vm.GpuVfMaxVoltageMv : 900;
+            var nearest = voltages.OrderBy(v => Math.Abs(v - preferred)).First();
+            Vm.GpuVfMaxVoltageMv = nearest;
+        }
+        else
+        {
+            Vm.GpuVfMaxVoltageMv = 0;
+        }
+    }
+
+    private void VfMaxVoltageCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_syncingVfLimit || Vm is null || !Vm.GpuVfEnabled) return;
+        if (VfMaxVoltageCombo.SelectedItem is not ComboBoxItem { Tag: int voltage }) return;
+        if (Vm.GpuVfMaxVoltageMv == voltage && VfMaxVoltageToggle.IsChecked == true) return;
+        _syncingVfLimit = true;
+        try { VfMaxVoltageToggle.IsChecked = true; }
+        finally { _syncingVfLimit = false; }
+        Vm.GpuVfMaxVoltageMv = voltage;
     }
 
     /// <summary>Paso de frecuencias admitido por el controlador para esta GPU.</summary>
@@ -645,7 +720,8 @@ public partial class GpuView : UserControl, IPageActions
         var busy = Vm?.IsBusy == true;
 
         VfReloadButton.IsEnabled = editable && !busy;
-        VfPointCountCombo.IsEnabled = editable && !busy;
+        VfMaxVoltageToggle.IsEnabled = editable && !busy;
+        VfMaxVoltageCombo.IsEnabled = editable && !busy;
         VfAutoPointsButton.IsEnabled = editable && !busy;
         VfFrequencySlider.IsEnabled = editable && !busy;
         VfFrequencyBox.IsEnabled = editable && !busy;
@@ -685,11 +761,12 @@ public partial class GpuView : UserControl, IPageActions
         var targets = BuildVfTargets();
         var pending = targets.Count(t =>
             !_vfApplied.TryGetValue(t.Key, out var applied) || Math.Abs(t.Value - applied) >= 1);
-        Vm.GpuVfStatusText = pending > 0
+        var limitPrefix = Vm.GpuVfMaxVoltageMv > 0 ? L.Tr("Límite {0} mV · ", Vm.GpuVfMaxVoltageMv) : "";
+        Vm.GpuVfStatusText = limitPrefix + (pending > 0
             ? L.Tr("{0} cambio(s) pendientes · pulsa «Aplicar curva V/F».", pending)
             : Vm.Settings.GpuVfApplied
                 ? L.Tr("Curva V/F aplicada y verificada.")
-                : L.Tr("Curva lista · pulsa «Aplicar curva V/F» para guardarla.");
+                : L.Tr("Curva lista · pulsa «Aplicar curva V/F» para guardarla."));
     }
 
     /// <summary>Aplica y guarda únicamente la curva V/F.</summary>

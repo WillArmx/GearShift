@@ -26,7 +26,7 @@
     <sys:String x:Key="Str_Page_Latency_Title">Latencia y Red</sys:String>
     <sys:String x:Key="Str_Page_Latency_Desc">Monitor DPC/ISR, Interrupt Affinity (MSI-X) y colas RSS.</sys:String>
     <sys:String x:Key="Str_Page_Memory_Title">Memoria y Disco</sys:String>
-    <sys:String x:Key="Str_Page_Memory_Desc">RAM, vigilante Standby, limpieza y DirectStorage.</sys:String>
+    <sys:String x:Key="Str_Page_Memory_Desc">RAM, limpieza automática y DirectStorage.</sys:String>
     <sys:String x:Key="Str_Page_Gpu_Title">GPU NVIDIA</sys:String>
     <sys:String x:Key="Str_Page_Gpu_Desc">Telemetría NVAPI, curvas V/F y NvAPI_DRS.</sys:String>
     <sys:String x:Key="Str_Page_Settings_Title">Ajustes</sys:String>
@@ -260,10 +260,10 @@
     <sys:String x:Key="Str_Gpu_029">Aplicar ventilador</sys:String>
     <sys:String x:Key="Str_Gpu_030">Control automático del ventilador (gestionado por el controlador/firmware).</sys:String>
     <sys:String x:Key="Str_Gpu_031">Curva tensión / frecuencia</sys:String>
-    <sys:String x:Key="Str_Gpu_032">Voltajes reales de la GPU · 2–8 puntos · ajuste vertical</sys:String>
+    <sys:String x:Key="Str_Gpu_032">Voltajes reales de la GPU · un punto cada 25 mV desde 450 mV</sys:String>
     <sys:String x:Key="Str_Gpu_033">CURVA V/F</sys:String>
     <sys:String x:Key="Str_Gpu_034">Referencia NVAPI</sys:String>
-    <sys:String x:Key="Str_Gpu_035">Arrastra verticalmente o usa los botones ±50 MHz. El voltaje de cada punto es fijo.</sys:String>
+    <sys:String x:Key="Str_Gpu_035">Arrastra verticalmente o usa ±15 MHz. El voltaje de cada punto es fijo; el límite de voltaje aplana la curva para undervolt.</sys:String>
     <sys:String x:Key="Str_Gpu_036">Puntos de control</sys:String>
     <sys:String x:Key="Str_Gpu_037">Puntos</sys:String>
     <sys:String x:Key="Str_Gpu_038">mV</sys:String>
@@ -331,8 +331,8 @@
     <sys:String x:Key="Str_Gpu_100">Voltaje real detectado en la GPU</sys:String>
     <sys:String x:Key="Str_Gpu_101">Frecuencia objetivo del punto</sys:String>
     <sys:String x:Key="Str_Gpu_102">Diferencia respecto a la curva de fábrica</sys:String>
-    <sys:String x:Key="Str_Gpu_103">Reducir 50 MHz</sys:String>
-    <sys:String x:Key="Str_Gpu_104">Aumentar 50 MHz</sys:String>
+    <sys:String x:Key="Str_Gpu_103">Reducir frecuencia</sys:String>
+    <sys:String x:Key="Str_Gpu_104">Aumentar frecuencia</sys:String>
     <sys:String x:Key="Str_Gpu_105">Guarda y aplica únicamente la curva V/F</sys:String>
     <sys:String x:Key="Str_Gpu_106">Restaura solo la curva V/F; no modifica ventilador ni relojes</sys:String>
     <sys:String x:Key="Str_Gpu_107">Lee de nuevo la curva V/F real de la GPU</sys:String>
@@ -349,8 +349,8 @@
     <sys:String x:Key="Str_Gpu_118">Ventilador del punto en porcentaje</sys:String>
     <sys:String x:Key="Str_Gpu_119">Eliminar punto de ventilador</sys:String>
     <sys:String x:Key="Str_Gpu_120">Modo de la curva V/F</sys:String>
-    <sys:String x:Key="Str_Gpu_121">Reducir 50 megahercios</sys:String>
-    <sys:String x:Key="Str_Gpu_122">Aumentar 50 megahercios</sys:String>
+    <sys:String x:Key="Str_Gpu_121">Reducir frecuencia</sys:String>
+    <sys:String x:Key="Str_Gpu_122">Aumentar frecuencia</sys:String>
     <sys:String x:Key="Str_Gpu_123">Desplazamiento global de la curva V/F</sys:String>
     <sys:String x:Key="Str_Gpu_124">Desplazamiento global de frecuencia</sys:String>
     <sys:String x:Key="Str_Gpu_125">Cargar curva V/F desde la GPU</sys:String>
@@ -360,6 +360,10 @@
     <sys:String x:Key="Str_Gpu_129">Deslizador de voltaje global</sys:String>
     <sys:String x:Key="Str_Gpu_130">Desplazamiento global de memoria</sys:String>
     <sys:String x:Key="Str_Gpu_131">Deslizador de memoria global</sys:String>
+    <sys:String x:Key="Str_Gpu_132">Limitar voltaje máximo</sys:String>
+    <sys:String x:Key="Str_Gpu_133">Aplana la curva a partir del voltaje elegido. La GPU no pedirá más voltaje: úsalo para undervolt o para controlar temperaturas.</sys:String>
+    <sys:String x:Key="Str_Gpu_134">Voltaje máximo permitido. Los puntos por encima se atenúan y se aplanan al aplicar.</sys:String>
+    <sys:String x:Key="Str_Gpu_139">Límite de voltaje máximo</sys:String>
 
     <!-- HomeView.xaml -->
     <sys:String x:Key="Str_Home_001">PANEL GENERAL</sys:String>
@@ -521,7 +525,7 @@
     <sys:String x:Key="Str_Ram_004">Historial de uso</sys:String>
     <sys:String x:Key="Str_Ram_005">Últimas lecturas · actualización automática</sys:String>
     <sys:String x:Key="Str_Ram_006">Resultado de la última limpieza</sys:String>
-    <sys:String x:Key="Str_Ram_007">La limpieza completa protege los juegos detectados y sus procesos descendientes, nunca toca la ventana en uso ni procesos del shell/audio, y solo vacía apps de 64 MB o más sin ventana visible. Con un juego abierto o si falla la detección se omite por completo para evitar tirones; sin juego también purga la lista Standby para liberar la mayor cantidad de RAM posible.</sys:String>
+    <sys:String x:Key="Str_Ram_007">La limpieza completa protege los juegos detectados y sus procesos descendientes, nunca toca la ventana en uso ni procesos del shell/audio, y solo vacía apps de 64 MB o más sin ventana visible. Con un juego abierto recorta solo procesos secundarios ocultos (nunca el juego) y conserva la lista Standby para evitar tirones; si falla la detección se omite por completo. Sin juego también purga Standby para liberar la máxima RAM posible.</sys:String>
     <sys:String x:Key="Str_Ram_008">Procesos que más RAM usan</sys:String>
     <sys:String x:Key="Str_Ram_009">Top 5 · cada 15 s</sys:String>
     <sys:String x:Key="Str_Ram_010">Optimización automática de memoria</sys:String>
@@ -529,10 +533,10 @@
     <sys:String x:Key="Str_Ram_012">Memoria disponible mínima (MB)</sys:String>
     <sys:String x:Key="Str_Ram_013">Memoria en uso máxima (%)</sys:String>
     <sys:String x:Key="Str_Ram_014">Intervalo mínimo (segundos)</sys:String>
-    <sys:String x:Key="Str_Ram_015">Solo actúa cuando la memoria disponible baja del mínimo o el uso supera el porcentaje indicado, con un intervalo mínimo de 120 s. Durante un juego o si falla la detección de procesos no toca nada.</sys:String>
+    <sys:String x:Key="Str_Ram_015">Solo actúa cuando la memoria disponible baja del mínimo o el uso supera el porcentaje indicado, con la CPU por debajo del 85 % y un intervalo mínimo de 60 s (1 minuto). Con un juego abierto protege el juego y sus procesos, recorta solo procesos ocultos y no purga Standby; si falla la detección no toca nada.</sys:String>
     <sys:String x:Key="Str_Ram_016">Cómo libera memoria</sys:String>
-    <sys:String x:Key="Str_Ram_017">Espera a que la CPU baje del 82 %, recorta los working sets de procesos secundarios ocultos y después purga la lista Standby. Todo se hace en una sola pasada y se omite con juegos abiertos.</sys:String>
-    <sys:String x:Key="Str_Ram_018">La protección de juegos cubre el juego y sus procesos hijos; nunca se toca la ventana activa, el shell, el audio ni los controladores. El botón manual de Standby sigue disponible abajo.</sys:String>
+    <sys:String x:Key="Str_Ram_017">Espera a que la CPU baje del 85 %, recorta los working sets de procesos secundarios ocultos y, si no hay juego abierto, purga la lista Standby. Con un juego abierto mantiene el juego protegido y conserva Standby para no provocar tirones.</sys:String>
+    <sys:String x:Key="Str_Ram_018">La protección de juegos cubre el juego y sus procesos hijos; nunca se toca la ventana activa, el shell, el audio ni los controladores. La purga manual de Standby se omite mientras haya un juego abierto.</sys:String>
     <sys:String x:Key="Str_Ram_019">Limpiar memoria ahora</sys:String>
     <sys:String x:Key="Str_Ram_020">Activar optimización automática de memoria</sys:String>
     <sys:String x:Key="Str_Ram_021">Guardar configuración</sys:String>
@@ -564,7 +568,7 @@
 
     <!-- SettingsView.xaml -->
     <sys:String x:Key="Str_Settings_001">Tipografía Inter · SIL Open Font License.</sys:String>
-    <sys:String x:Key="Str_Settings_002">Sigue activo al cerrar esta ventana; usa Detener motor para finalizarlo. Revisa RAM y limpieza cada 5 s y las curvas de GPU cada 3 s, recarga la configuración guardada y espera a que la CPU baje del 82% antes de limpiar RAM. Si la personalización de GPU está activada, al iniciar Windows reaplica los relojes, el voltaje y la curva V/F confirmados, y mantiene la curva del ventilador. El Modo Turbo detecta el juego en ejecución y ajusta su prioridad; los cambios se restauran al desactivarlo o al detener el motor.</sys:String>
+    <sys:String x:Key="Str_Settings_002">Sigue activo al cerrar esta ventana; usa Detener motor para finalizarlo. Revisa RAM y limpieza cada 5 s y las curvas de GPU cada 3 s, recarga la configuración guardada y espera a que la CPU baje del 85% antes de limpiar RAM. Si la personalización de GPU está activada, al iniciar Windows reaplica los relojes, el voltaje y la curva V/F confirmados, y mantiene la curva del ventilador. El Modo Turbo detecta el juego en ejecución y ajusta su prioridad; los cambios se restauran al desactivarlo o al detener el motor.</sys:String>
     <sys:String x:Key="Str_Settings_003">Preferencias y Perfiles JSON</sys:String>
     <sys:String x:Key="Str_Settings_004">Registro de Sesión</sys:String>
     <sys:String x:Key="Str_Settings_005">Exportar perfil JSON</sys:String>

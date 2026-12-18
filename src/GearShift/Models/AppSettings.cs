@@ -25,7 +25,7 @@ public sealed class AppSettings
     public bool RamAutoEnabled { get; set; }
     public int RamMinAvailableMb { get; set; } = 1024;
     public int RamMaxUsedPercent { get; set; } = 85;
-    public int RamIntervalSeconds { get; set; } = 120;
+    public int RamIntervalSeconds { get; set; } = 60;
 
     // Campos heredados del antiguo vigilante Standby independiente. Se conservan solo para
     // migrar configuraciones anteriores; el motor usa la optimización unificada.
@@ -114,6 +114,13 @@ public sealed class AppSettings
 
     /// <summary>Número de puntos de control distribuidos uniformemente sobre los voltajes reales.</summary>
     public int GpuVfPointCount { get; set; } = 4;
+
+    /// <summary>
+    /// Límite opcional de voltaje (mV). Cero significa sin límite. Con un valor positivo,
+    /// todos los puntos de la curva por encima se aplanan a la frecuencia del límite para
+    /// que la GPU no pida más voltaje (base del undervolt).
+    /// </summary>
+    public int GpuVfMaxVoltageMv { get; set; }
 
     /// <summary>Desplazamiento global de frecuencia que se suma a todos los puntos V/F.</summary>
     public int GpuVfFrequencyOffsetMhz { get; set; }

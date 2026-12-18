@@ -516,7 +516,7 @@
                                                      XMin="400" XMax="1300" YMin="400" YMax="3000"
                                                      XStep="100" YStep="200"
                                                      XTitle="mV" YTitle="MHz"
-                                                     LockX="True" AllowAddRemove="False" MaxPoints="8"
+                                                     LockX="True" AllowAddRemove="False" MaxPoints="64"
                                                      ShowArea="True" ExtendEndsToEdges="True"/>
                                 <TextBlock Text="{DynamicResource Str_Gpu_035}"
                                            Style="{StaticResource MutedText}" FontSize="11.5"
@@ -540,25 +540,24 @@
                                                     Padding="10,5" ToolTip="{DynamicResource Str_Gpu_098}"/>
                                         </Grid>
 
-                                        <Grid Margin="0,9,0,7">
+                                        <Grid Margin="0,10,0,4">
                                             <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto"/>
                                                 <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Text="{DynamicResource Str_Gpu_037}" Style="{StaticResource MetricLabel}" VerticalAlignment="Center"/>
-                                            <ComboBox x:Name="VfPointCountCombo" Grid.Column="1" Width="92"
-                                                      HorizontalAlignment="Left" Margin="10,0,0,0"
-                                                      SelectionChanged="VfPointCount_SelectionChanged"
-                                                      ToolTip="{DynamicResource Str_Gpu_099}">
-                                                <ComboBoxItem Content="2" Tag="2"/>
-                                                <ComboBoxItem Content="3" Tag="3"/>
-                                                <ComboBoxItem Content="4" Tag="4"/>
-                                                <ComboBoxItem Content="5" Tag="5"/>
-                                                <ComboBoxItem Content="6" Tag="6"/>
-                                                <ComboBoxItem Content="7" Tag="7"/>
-                                                <ComboBoxItem Content="8" Tag="8"/>
-                                            </ComboBox>
+                                            <CheckBox x:Name="VfMaxVoltageToggle" Content="{DynamicResource Str_Gpu_132}"
+                                                      FontSize="12.5" VerticalAlignment="Center"
+                                                      Checked="VfMaxVoltageToggle_Changed"
+                                                      Unchecked="VfMaxVoltageToggle_Changed"
+                                                      ToolTip="{DynamicResource Str_Gpu_133}"
+                                                      AutomationProperties.Name="{DynamicResource Str_Gpu_132}"/>
+                                            <ComboBox x:Name="VfMaxVoltageCombo" Grid.Column="1" Width="98" Margin="8,0,0,0"
+                                                      SelectionChanged="VfMaxVoltageCombo_SelectionChanged"
+                                                      ToolTip="{DynamicResource Str_Gpu_134}"
+                                                      AutomationProperties.Name="{DynamicResource Str_Gpu_139}"/>
                                         </Grid>
+                                        <TextBlock x:Name="VfMaxVoltageHint" Style="{StaticResource MutedText}"
+                                                   FontSize="11.5" TextWrapping="Wrap" Margin="0,0,0,7"/>
 
                                         <Border Style="{StaticResource GpuTableHeader}" Margin="0,0,0,2">
                                             <Grid>
@@ -572,12 +571,12 @@
                                                 <TextBlock Text="{DynamicResource Str_Gpu_038}" Style="{StaticResource GpuTableHeaderCell}"/>
                                                 <TextBlock Grid.Column="1" Text="{DynamicResource Str_Gpu_039}" Style="{StaticResource GpuTableHeaderCell}"/>
                                                 <TextBlock Grid.Column="2" Text="Δ" Style="{StaticResource GpuTableHeaderCell}"/>
-                                                <TextBlock Grid.Column="3" Text="−50" Style="{StaticResource GpuTableHeaderCell}" FontSize="10.5"/>
-                                                <TextBlock Grid.Column="4" Text="+50" Style="{StaticResource GpuTableHeaderCell}" FontSize="10.5"/>
+                                                <TextBlock Grid.Column="3" Text="−" Style="{StaticResource GpuTableHeaderCell}" FontSize="11"/>
+                                                <TextBlock Grid.Column="4" Text="+" Style="{StaticResource GpuTableHeaderCell}" FontSize="11"/>
                                             </Grid>
                                         </Border>
 
-                                        <ScrollViewer MaxHeight="226" VerticalScrollBarVisibility="Auto"
+                                        <ScrollViewer MaxHeight="292" VerticalScrollBarVisibility="Auto"
                                                       HorizontalScrollBarVisibility="Disabled">
                                             <ItemsControl x:Name="VfPointEditor" Margin="0,3,0,0">
                                                 <ItemsControl.ItemsPanel>
@@ -585,7 +584,16 @@
                                                 </ItemsControl.ItemsPanel>
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate>
-                                                        <Border Style="{StaticResource GpuTableRow}">
+                                                        <Border>
+                                                            <Border.Style>
+                                                                <Style TargetType="Border" BasedOn="{StaticResource GpuTableRow}">
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsAboveLimit}" Value="True">
+                                                                            <Setter Property="Opacity" Value="0.42"/>
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Border.Style>
                                                             <Grid>
                                                                 <Grid.ColumnDefinitions>
                                                                     <ColumnDefinition Width="66"/>

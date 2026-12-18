@@ -104,6 +104,12 @@ public sealed partial class CurveGraph : UserControl
     /// <summary>Formatea el valor del eje Y en las guías del punto seleccionado.</summary>
     public Func<double, string>? YAxisFormatter { get; set; }
 
+    /// <summary>Línea vertical opcional (por ejemplo, el límite de voltaje máximo).</summary>
+    public double MarkerX { get; set; } = double.NaN;
+
+    /// <summary>Etiqueta opcional de la línea vertical.</summary>
+    public string? MarkerLabel { get; set; }
+
     /// <summary>Se dispara después de cada arrastre, adición o borrado.</summary>
     public event EventHandler? PointsChanged;
 
@@ -220,6 +226,7 @@ public sealed partial class CurveGraph : UserControl
         _areaShape = null;
 
         DrawGrid();
+        DrawMarker();
         if (ShowArea && _points.Count > 1) DrawArea();
         if (_background.Count > 1) DrawPolyline(_background, "CurveBaseBrush", 1.5, true);
         if (_points.Count == 0) return;
@@ -279,6 +286,35 @@ public sealed partial class CurveGraph : UserControl
         var maxTicks = Math.Max(1, Math.Floor(available / minSpacing));
         while (span / step > maxTicks && step < span) step *= 2;
         return step;
+    }
+
+    private void DrawMarker()
+    {
+        if (double.IsNaN(MarkerX) || MarkerX <= XMin || MarkerX >= XMax) return;
+        var sx = ToScreenX(MarkerX);
+        var line = new Line
+        {
+            X1 = sx,
+            Y1 = TopPad,
+            X2 = sx,
+            Y2 = TopPad + PlotHeight,
+            StrokeThickness = 1.6,
+            StrokeDashArray = new DoubleCollection(new[] { 4.0, 3.0 }),
+            IsHitTestVisible = false
+        };
+        line.SetResourceReference(Shape.StrokeProperty, "AccentBrush");
+        Surface.Children.Add(line);
+        if (string.IsNullOrWhiteSpace(MarkerLabel)) return;
+
+        var text = CreateGuideText();
+        text.Text = MarkerLabel;
+        text.FontSize = 11;
+        var badge = CreateGuideBadge(text);
+        badge.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        var width = Math.Max(40, badge.DesiredSize.Width);
+        Canvas.SetLeft(badge, Math.Clamp(sx - width / 2, LeftPad, Math.Max(LeftPad, LeftPad + PlotWidth - width)));
+        Canvas.SetTop(badge, TopPad + 4);
+        Surface.Children.Add(badge);
     }
 
     private void DrawArea()

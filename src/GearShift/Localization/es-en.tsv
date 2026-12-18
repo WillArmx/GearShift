@@ -1550,3 +1550,20 @@ Optimización de memoria en espera.	Memory optimization idle.
 Optimización de memoria activa en el motor.	Memory optimization active in the engine.
 Optimización de memoria: {0} MB liberados ({1}; {2} procesos ajustados).	Memory optimization: {0} MB freed ({1}; {2} processes adjusted).
 Optimización de memoria omitida ({0}).	Memory optimization skipped ({0}).
+Juego protegido · {0} MB liberados ({1} procesos ajustados; {2}).	Game protected · {0} MB freed ({1} processes adjusted; {2}).
+Optimización de memoria omitida (no se pudo verificar la protección).	Memory optimization skipped (could not verify protection).
+{0} MB liberados · {1} procesos ajustados · juego protegido · {2}.	{0} MB freed · {1} processes adjusted · game protected · {2}.
+[RAM] {0} MB recuperados; {1} procesos secundarios ajustados; juego protegido. {2}.	[RAM] {0} MB recovered; {1} background processes adjusted; game protected. {2}.
+Memoria optimizada con el juego protegido: {0} MB liberados.	Memory optimized with the game protected: {0} MB freed.
+Memoria liberada: {0} MB. {1}.	Memory freed: {0} MB. {1}.
+Límite activo: {0} mV. Los puntos superiores se aplanan a esa frecuencia (undervolt).	Active limit: {0} mV. Points above are flattened to that frequency (undervolt).
+Sin límite: la curva usa todos los voltajes de la GPU.	No limit: the curve uses all GPU voltages.
+Límite {0} mV · 	Limit {0} mV · 
+No se encontró el servicio NDU en este equipo.	The NDU service was not found on this PC.
+No se pudo guardar el respaldo de NDU.	Could not back up NDU.
+No se pudo deshabilitar NDU. Se recuperó la configuración anterior: {0}	Could not disable NDU. The previous configuration was restored: {0}
+No se pudo deshabilitar NDU ni restaurar el estado anterior: {0}	Could not disable NDU or restore the previous state: {0}
+NDU deshabilitado y detenido.	NDU disabled and stopped.
+No se encontró un respaldo válido de NDU.	No valid NDU backup was found.
+NDU restaurado.	NDU restored.
+Se restauró el registro de NDU; reinicia para completar la restauración: {0}	NDU registry restored; restart to complete restoration: {0}

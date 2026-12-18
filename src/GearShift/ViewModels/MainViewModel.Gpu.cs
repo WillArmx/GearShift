@@ -28,6 +28,7 @@ public sealed partial class MainViewModel
     private int _gpuMemoryOffsetMhz;
     private int _gpuVoltageOffsetMv;
     private int _gpuVfFrequencyOffsetMhz;
+    private int _gpuVfMaxVoltageMv;
     private bool _gpuFanCurveEnabled;
     private bool _gpuFanMinimumFloor = true;
     private bool _gpuVfEnabled;
@@ -277,6 +278,28 @@ public sealed partial class MainViewModel
         }
     }
 
+    /// <summary>
+    /// Límite de voltaje máximo de la curva V/F. Cero significa sin límite. Con un valor
+    /// positivo, todos los puntos a partir de ese voltaje se aplanan en la curva aplicada
+    /// para que la GPU no pida más voltaje (base del undervolt).
+    /// </summary>
+    public int GpuVfMaxVoltageMv
+    {
+        get => _gpuVfMaxVoltageMv;
+        set
+        {
+            var normalized = value <= 0
+                ? 0
+                : (int)Math.Round(Math.Clamp(value, 300, 1500) / 25.0) * 25;
+            if (_gpuVfMaxVoltageMv == normalized) return;
+            _gpuVfMaxVoltageMv = normalized;
+            Settings.GpuVfMaxVoltageMv = normalized;
+            InvalidateGpuVfApplied();
+            _settingsService.ScheduleSave();
+            OnPropertyChanged();
+        }
+    }
+
     /// <summary>Desplazamiento global de frecuencia de la curva V/F, anulado al editar la gráfica a mano.</summary>
     public int GpuVfFrequencyOffsetMhz
     {
@@ -310,7 +333,7 @@ public sealed partial class MainViewModel
         if (Settings.GpuVfDeltas.Count > 0) Settings.GpuVfDeltas = new Dictionary<int, int>();
     }
 
-    /// <summary>Guarda los puntos visibles de la curva V/F (máximo ocho).</summary>
+    /// <summary>Guarda los puntos visibles de la curva V/F (rejilla de 25 mV).</summary>
     public void SetGpuVfControlPoints(IReadOnlyList<GpuVfControlPoint> points)
     {
         Settings.GpuVfControlPoints = GpuVfCurveMath.Normalize(points);
@@ -1261,6 +1284,7 @@ public sealed partial class MainViewModel
             Settings.GpuVfTargets = new Dictionary<int, int>();
             Settings.GpuVfDeltas = new Dictionary<int, int>();
             Settings.GpuVfManualEdited = false;
+            GpuVfMaxVoltageMv = 0;
             GpuVfFrequencyOffsetMhz = 0;
             _settingsService.ScheduleSave();
             OnPropertyChanged(nameof(GpuVfEnabled));
@@ -1403,10 +1427,13 @@ public sealed partial class MainViewModel
             Settings.GpuVfDeltas = new Dictionary<int, int>();
             Settings.GpuVfControlPoints = new List<GpuVfControlPoint>();
             Settings.GpuVfFrequencyOffsetMhz = 0;
+            Settings.GpuVfMaxVoltageMv = 0;
             Settings.GpuVfManualEdited = false;
             ClearGpuAppliedState();
             _gpuVfFrequencyOffsetMhz = 0;
+            _gpuVfMaxVoltageMv = 0;
             OnPropertyChanged(nameof(GpuVfFrequencyOffsetMhz));
+            OnPropertyChanged(nameof(GpuVfMaxVoltageMv));
             GpuVfPoints.Clear();
             _settingsService.ScheduleSave();
             OnPropertyChanged(nameof(GpuFanCurveEnabled));

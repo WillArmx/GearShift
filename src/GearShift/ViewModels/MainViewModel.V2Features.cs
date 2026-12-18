@@ -303,22 +303,22 @@ public sealed partial class MainViewModel
                     {
                         var updated = StandbyListService.GetMemoryListSnapshot();
                         var snapshot = _memoryService.GetStatus();
-                        if (result.GameDetected || result.DetectionFailed)
+                        if (result.DetectionFailed)
                         {
-                            var reason = result.DetectionFailed
-                                ? L.Tr("no se pudo verificar la protección")
-                                : L.Tr("hay un juego abierto");
                             RunOnUI(() =>
                             {
                                 StandbySnapshot = updated;
-                                StandbyActionText = L.Tr("Optimización de memoria omitida ({0}).", reason);
+                                StandbyActionText = L.Tr("Optimización de memoria omitida (no se pudo verificar la protección).");
                             });
                         }
                         else
                         {
                             var standbyText = result.StandbyPurged ? L.Tr("Standby purgada") : L.Tr("Standby conservada");
-                            var msg = L.Tr("Optimización de memoria: {0} MB liberados ({1}; {2} procesos ajustados).",
-                                result.RecoveredMb, standbyText, result.TrimmedProcesses);
+                            var msg = result.GameDetected
+                                ? L.Tr("Juego protegido · {0} MB liberados ({1} procesos ajustados; {2}).",
+                                    result.RecoveredMb, result.TrimmedProcesses, standbyText)
+                                : L.Tr("Optimización de memoria: {0} MB liberados ({1}; {2} procesos ajustados).",
+                                    result.RecoveredMb, standbyText, result.TrimmedProcesses);
                             RunOnUI(() =>
                             {
                                 ApplyMemoryStatus(snapshot);

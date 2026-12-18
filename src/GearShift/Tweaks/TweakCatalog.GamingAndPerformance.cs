@@ -61,7 +61,7 @@ public static partial class TweakCatalog
         Description = "Quita solo lo que no se nota: desplazamiento suave de listas, animación interna de controles, animaciones de la barra de tareas y guardado de miniaturas. Mantiene sombras, menús y tooltips animados, contenido al arrastrar, selección translúcida y suavizado de fuentes.",
         Category = TweakCategory.Rendimiento,
         Risk = RiskLevel.Seguro,
-        Recommended = false,
+        Recommended = true,
         RequiredRestoreEntries = VisualEffectsService.BackedUpValueCount,
         Notes = "Equivale a Opciones de rendimiento > Efectos visuales > Personalizar. No toca Peek, las miniaturas ni la animación de minimizar. Comprobable en SystemPropertiesPerformance.exe.",
         Apply = ctx =>
@@ -126,7 +126,7 @@ public static partial class TweakCatalog
         Description = "Activa el modelo de presentación flip para juegos DirectX 10/11 en ventana o ventana sin bordes, lo que reduce latencia y habilita VRR/Auto HDR en pantallas compatibles.",
         Category = TweakCategory.Gaming,
         Risk = RiskLevel.Seguro,
-        Recommended = false,
+        Recommended = true,
         Target = WindowsTarget.Windows11Only,
         MinBuild = 22000,
         Notes = "Requiere reiniciar el juego. Auto HDR fuerza esta opción. Algunos juegos antiguos pueden comportarse peor; revierte el ajuste en ese caso.",
@@ -596,6 +596,60 @@ public static partial class TweakCatalog
             return val is not null && Convert.ToInt32(val) == 4;
         }
     };
+
+    private static Tweak NduOffTweak()
+    {
+        const string id = "gaming.disable_ndu";
+        const string serviceName = "ndu";
+        return new Tweak
+        {
+            Id = id,
+            Name = "Desactivar servicio NDU (medición de uso de datos de red)",
+            Description = "Detiene y deshabilita el controlador de medición de uso de datos de red (NDU) de Windows para reducir consumo de CPU y RAM en segundo plano. No afecta a la conexión a Internet; las estadísticas de datos por aplicación pueden dejar de actualizarse.",
+            Category = TweakCategory.Gaming,
+            Risk = RiskLevel.Moderado,
+            Recommended = false,
+            Reversible = true,
+            Notes = "Respalda el tipo de inicio original del servicio. Al revertir se restaura y se vuelve a iniciar si corresponde. Queda fuera de los perfiles de un clic.",
+            Apply = ctx =>
+            {
+                var subKey = ServiceRegistryRoot + serviceName;
+                if (!RegistryHelper.KeyExists(RegistryHive.LocalMachine, "64", subKey))
+                    return new(false, "No se encontró el servicio NDU en este equipo.");
+                if (!ctx.Backup.BackupRegistryValue(id, RegistryHive.LocalMachine, "64", subKey, "Start"))
+                    return new(false, "No se pudo guardar el respaldo de NDU.");
+                var configured = ShellRunner.PowerShell(BuildServicesApplyScript(new[] { (serviceName, 4) }), 60000);
+                if (!configured.ok)
+                {
+                    var restored = ctx.Backup.RestoreRegistryForTweak(id);
+                    return new(false, restored
+                        ? L.Tr("No se pudo deshabilitar NDU. Se recuperó la configuración anterior: {0}", configured.msg)
+                        : L.Tr("No se pudo deshabilitar NDU ni restaurar el estado anterior: {0}", configured.msg));
+                }
+                return new(true, "NDU deshabilitado y detenido.");
+            },
+            Revert = ctx =>
+            {
+                var restored = ctx.Backup.RestoreRegistryForTweak(id);
+                if (!restored) return new(false, "No se encontró un respaldo válido de NDU.");
+                var synchronized = ShellRunner.PowerShell(BuildServicesSyncScript(new[] { serviceName }), 60000);
+                return new(true, synchronized.ok
+                    ? "NDU restaurado."
+                    : L.Tr("Se restauró el registro de NDU; reinicia para completar la restauración: {0}", synchronized.msg));
+            },
+            Detect = _ =>
+            {
+                var subKey = ServiceRegistryRoot + serviceName;
+                if (!RegistryHelper.KeyExists(RegistryHive.LocalMachine, "64", subKey)) return null;
+                if (!RegistryHelper.TryGetValue(RegistryHive.LocalMachine, "64", subKey, "Start", out var value))
+                    return null;
+                if (value is null || Convert.ToInt32(value) != 4) return false;
+                var status = ShellRunner.PowerShell(BuildServicesStatusScript(new[] { serviceName }));
+                if (!status.ok || string.IsNullOrWhiteSpace(status.stdout)) return null;
+                return bool.TryParse(status.stdout.Trim(), out var stopped) ? stopped : null;
+            }
+        };
+    }
 
     private static Tweak NvidiaTelemetryTweak() => new()
     {

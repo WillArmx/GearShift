@@ -15,8 +15,9 @@ public sealed record MemoryAutoCleanupResult(
 
 /// <summary>
 /// Automatización única de memoria: agrupa el recorte de working sets y la purga de la
-/// lista Standby en una sola pasada. Solo actúa cuando hay presión real de memoria, la CPU
-/// está tranquila y no hay un juego abierto ni falla la detección de procesos.
+/// lista Standby en una sola pasada. Solo actúa cuando hay presión real de memoria y la CPU
+/// está por debajo del 85 %. Con un juego abierto protege el juego y sus hijos, recorta
+/// solo procesos ocultos y omite la purga de Standby para no provocar tirones.
 /// </summary>
 public sealed class MemoryAutoOptimizer
 {
@@ -37,7 +38,7 @@ public sealed class MemoryAutoOptimizer
         IReadOnlySet<string>? customGameExecutables)
     {
         if (!settings.RamAutoEnabled) return null;
-        var interval = TimeSpan.FromSeconds(Math.Max(120, settings.RamIntervalSeconds));
+        var interval = TimeSpan.FromSeconds(Math.Max(60, settings.RamIntervalSeconds));
         if (nowUtc - _lastAttemptUtc < interval) return null;
 
         var status = _memory.GetStatus();
@@ -47,8 +48,8 @@ public sealed class MemoryAutoOptimizer
         var highUsage = status.UsedPercent >= Math.Clamp(settings.RamMaxUsedPercent, 70, 99);
         if (!lowAvailable && !highUsage) return null;
 
-        // Si la CPU está ocupada, se pospone sin consumir el intervalo completo.
-        if (cpuLoad is not < 82) return null;
+        // Si la CPU está ocupada (85 % o más), se pospone sin consumir el intervalo.
+        if (cpuLoad is not < 85) return null;
 
         _lastAttemptUtc = nowUtc;
         var result = _memory.Clean(purgeStandby: true, customGameExecutables: customGameExecutables);

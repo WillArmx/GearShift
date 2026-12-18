@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using System.Text.Json.Serialization;
 
 namespace GearShift.Models;
 
@@ -87,14 +88,23 @@ public sealed class GpuVfPoint : INotifyPropertyChanged
 }
 
 /// <summary>
-/// Punto de control editable de la curva V/F. La GPU tiene muchos escalones, pero la interfaz
-/// expone solo estos puntos (4 por defecto, máximo 8); el resto se interpola en línea recta.
+/// Punto de control editable de la curva V/F. La interfaz expone una rejilla fija cada
+/// 25 mV desde 450 mV (máximo 64 puntos); el resto de escalones se interpola.
 /// </summary>
 public sealed class GpuVfControlPoint : INotifyPropertyChanged
 {
     private int _voltageMv;
     private int _frequencyMhz;
     private int _baseFrequencyMhz;
+    private bool _isAboveLimit;
+
+    /// <summary>El punto queda por encima del límite de voltaje y se aplana al aplicar.</summary>
+    [JsonIgnore]
+    public bool IsAboveLimit
+    {
+        get => _isAboveLimit;
+        set { if (_isAboveLimit == value) return; _isAboveLimit = value; OnPropertyChanged(); }
+    }
 
     /// <summary>Voltaje real del controlador al que está asociado este punto.</summary>
     public int VoltageMv

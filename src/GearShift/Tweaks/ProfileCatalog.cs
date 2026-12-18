@@ -75,6 +75,8 @@ public static class ProfileCatalog
         "perf.search_indexing_pause",
         "gaming.gpu_msi_mode",
         "perf.hibernation_off",
+        // NDU afecta a las estadísticas de uso de datos: se deja como ajuste manual.
+        "gaming.disable_ndu",
         // Agrupar svchost reduce el aislamiento entre servicios y no aporta FPS medibles:
         // queda como ajuste manual, fuera de los perfiles de un clic.
         "perf.svchost_split_threshold"

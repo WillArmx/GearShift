@@ -12,11 +12,16 @@ public sealed record ProcessProtectionSnapshot(
     bool DetectionFailed)
 {
     /// <summary>
-    /// Con un juego abierto (o si falla la detección) no se recorta nada. Recargar páginas
-    /// cuesta más que los pocos MB que se ganan.
+    /// Con un juego abierto sí se recortan los procesos secundarios ocultos: el juego y
+    /// todos sus descendientes quedan protegidos. Solo se omite todo si la detección falla,
+    /// porque entonces no se puede garantizar qué proceso pertenece al juego.
     /// </summary>
-    public bool SkipWorkingSetTrim => GameDetected || DetectionFailed;
+    public bool SkipWorkingSetTrim => DetectionFailed;
 
+    /// <summary>
+    /// Con un juego abierto no se purga la lista Standby: son páginas de caché útiles y
+    /// vaciarlas obliga a leer de disco, lo que provoca tirones durante la partida.
+    /// </summary>
     public bool SkipStandbyPurge => GameDetected || DetectionFailed;
 }
 

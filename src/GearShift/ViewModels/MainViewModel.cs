@@ -221,7 +221,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
     public MainViewModel()
     {
         var version = Assembly.GetEntryAssembly()?.GetName().Version;
-        AppVersion = version is null ? "2.2.0" : $"{version.Major}.{version.Minor}.{version.Build}";
+        AppVersion = version is null ? "2.3.0" : $"{version.Major}.{version.Minor}.{version.Build}";
         VersionLine = $"v{AppVersion}  ·  Windows 10 / 11";
 
         LocalizationService.Apply(Settings.Language);
@@ -317,6 +317,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
         _gpuMemoryOffsetMhz = Settings.GpuMemoryOffsetMhz;
         _gpuVoltageOffsetMv = Settings.GpuVoltageOffsetMv;
         _gpuVfFrequencyOffsetMhz = Settings.GpuVfFrequencyOffsetMhz;
+        _gpuVfMaxVoltageMv = Settings.GpuVfMaxVoltageMv;
         foreach (var point in Settings.GpuFanPoints)
             GpuFanPoints.Add(new GpuFanPoint(point.TemperatureC, point.FanPercent));
         foreach (var rule in Settings.ProcessRules) ProcessRules.Add(rule);

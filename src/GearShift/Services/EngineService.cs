@@ -208,7 +208,9 @@ public sealed class EngineService : IDisposable
 
     /// <summary>
     /// Optimización automática de memoria: recorta working sets y purga Standby en una sola
-    /// pasada cuando hay presión, CPU baja y no hay juegos. Sustituye a las dos automatizaciones anteriores.
+    /// pasada cuando hay presión y la CPU está por debajo del 85 %. Con un juego abierto
+    /// protege el juego y sus hijos, recorta solo procesos secundarios ocultos y conserva
+    /// Standby. Sustituye a las dos automatizaciones anteriores.
     /// </summary>
     private void RunMemoryOptimization(AppSettings settings, double? cpuLoad)
     {
@@ -230,21 +232,23 @@ public sealed class EngineService : IDisposable
             var result = _memoryOptimizer.TryRun(settings, DateTime.UtcNow, cpuLoad, customGames);
             if (result is null) return;
 
-            if (result.GameDetected || result.DetectionFailed)
+            if (result.DetectionFailed)
             {
-                var reason = result.DetectionFailed ? L.Tr("no se pudo verificar la protección") : L.Tr("hay un juego abierto");
-                EngineLog.Write(result.DetectionFailed
-                    ? "[RAM] Optimización automática omitida: no se pudo verificar la protección de procesos."
-                    : "[RAM] Optimización automática omitida: hay un juego en ejecución.");
+                EngineLog.Write("[RAM] Optimización automática omitida: no se pudo verificar la protección de procesos.");
                 PublishStatus(StandbyListService.StatusPath,
-                    L.Tr("Optimización de memoria omitida ({0}).", reason), ref _lastMemoryStatus);
+                    L.Tr("Optimización de memoria omitida (no se pudo verificar la protección)."), ref _lastMemoryStatus);
                 return;
             }
 
             var standbyText = result.StandbyPurged ? L.Tr("Standby purgada") : L.Tr("Standby conservada");
-            var msg = L.Tr("Optimización de memoria: {0} MB liberados ({1}; {2} procesos ajustados).",
-                result.RecoveredMb, standbyText, result.TrimmedProcesses);
-            EngineLog.Write($"[RAM] Optimización automática: {result.TrimmedProcesses} procesos ajustados, {result.RecoveredMb} MB recuperados ({standbyText}).");
+            var msg = result.GameDetected
+                ? L.Tr("Juego protegido · {0} MB liberados ({1} procesos ajustados; {2}).",
+                    result.RecoveredMb, result.TrimmedProcesses, standbyText)
+                : L.Tr("Optimización de memoria: {0} MB liberados ({1}; {2} procesos ajustados).",
+                    result.RecoveredMb, standbyText, result.TrimmedProcesses);
+            EngineLog.Write(result.GameDetected
+                ? $"[RAM] Optimización automática con juego protegido: {result.TrimmedProcesses} procesos secundarios ajustados, {result.RecoveredMb} MB recuperados ({standbyText})."
+                : $"[RAM] Optimización automática: {result.TrimmedProcesses} procesos ajustados, {result.RecoveredMb} MB recuperados ({standbyText}).");
             PublishStatus(StandbyListService.StatusPath, msg, ref _lastMemoryStatus);
         }
         catch (Exception ex)
@@ -485,7 +489,7 @@ public sealed class EngineService : IDisposable
                 current,
                 settings.GpuVfControlPoints,
                 settings.GpuVfFrequencyOffsetMhz,
-                settings.GpuVfManualEdited);
+                settings.GpuVfMaxVoltageMv);
             if (targets.Count > 0) curve = _gpu.SetVfCurveTargets(targets);
         }
 

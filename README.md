@@ -1,4 +1,4 @@
-﻿# GearShift 2.2.0
+﻿# GearShift 2.3.0
 
 Optimizador para Windows 11, con soporte básico de Windows 10. Está hecho en WPF y .NET 11. Reúne ajustes reversibles, limpieza, liberación de RAM, control de procesos y arranque, y afinado de GPU NVIDIA sin instalar runtimes aparte.
 
@@ -11,8 +11,8 @@ Optimizador para Windows 11, con soporte básico de Windows 10. Está hecho en W
 
 - **Ajustes y perfiles**: rendimiento, red, sistema y debloat. Cada cambio guarda el estado anterior cuando se puede revertir, y los perfiles marcan el riesgo. Incluye un ajuste de velocidad de descarga que revisa la ventana TCP, los búferes de red y la reserva QoS.
 - **Turbo y reglas**: sube al juego que está en marcha (CPU, hilo principal, E/S y sin EcoQoS). Las reglas de prioridad y afinidad se aplican por programa.
-- **GPU NVIDIA**: telemetría, curvas de ventilador y curva V/F leída de la tarjeta con NVAPI. Comprueba lo que escribe y bloquea el ventilador manual en portátiles por seguridad. La curva del ventilador usa histéresis para no ir dando saltos. En Ajustes puedes decidir si el motor reaplica la personalización de GPU al arrancar.
-- **Limpieza y RAM**: una única optimización automática combina el recorte de working sets y la purga de la lista Standby cuando hay presión de memoria y la CPU está baja. Con un juego abierto se omite por completo para evitar tirones, y nunca toca el compositor, el audio, el shell ni la ventana activa; también quedan disponibles la limpieza manual y la purga de Standby.
+- **GPU NVIDIA**: telemetría, curvas de ventilador y curva V/F leída de la tarjeta con NVAPI. La curva V/F usa puntos fijos cada 25 mV desde 450 mV y un límite de voltaje máximo que aplana la curva para undervolt y control térmico. Comprueba lo que escribe y bloquea el ventilador manual en portátiles por seguridad. La curva del ventilador usa histéresis para no ir dando saltos. En Ajustes puedes decidir si el motor reaplica la personalización de GPU al arrancar.
+- **Limpieza y RAM**: una única optimización automática combina el recorte de working sets y la purga de la lista Standby cuando hay presión de memoria, la CPU está por debajo del 85 % y ha pasado al menos 1 minuto. Con un juego abierto protege el juego y sus procesos hijos, recorta solo procesos secundarios ocultos y conserva Standby para evitar tirones; nunca toca el compositor, el audio, el shell ni la ventana activa. También quedan disponibles la limpieza manual y la purga de Standby.
 - **Reposo**: el motor no carga NVAPI si no hay curvas activas, reutiliza la detección de procesos y solo mira telemetría en las páginas que la enseñan.
 
 ## Idioma

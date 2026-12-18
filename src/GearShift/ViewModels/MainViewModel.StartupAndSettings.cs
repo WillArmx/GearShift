@@ -203,10 +203,10 @@ public sealed partial class MainViewModel
     }
     public int RamIntervalSeconds
     {
-        get => Math.Max(120, Settings.RamIntervalSeconds);
+        get => Math.Max(60, Settings.RamIntervalSeconds);
         set
         {
-            Settings.RamIntervalSeconds = Math.Clamp(value, 120, 86400);
+            Settings.RamIntervalSeconds = Math.Clamp(value, 60, 86400);
             _settingsService.ScheduleSave();
             OnPropertyChanged();
         }

@@ -176,26 +176,30 @@ public sealed partial class MainViewModel
             UpdateMemoryHistory();
             if (!result.gameDetected) await RefreshTopMemoryAsync();
 
-            var protection = result.detectionFailed
-                ? L.Tr("detección incompleta; limpieza omitida por seguridad")
-                : result.gameDetected
-                    ? L.Tr("juego detectado; limpieza omitida para no provocar tirones")
-                    : L.Tr("sin juegos detectados; procesos no protegidos ajustados");
             var standby = result.standbyPurged ? L.Tr("Standby purgada") : L.Tr("Standby conservada");
-            RamCleanResultText = result.detectionFailed
-                ? "Limpieza omitida: no se pudo verificar la protección de procesos."
-                : result.gameDetected
-                    ? "Limpieza omitida: hay un juego abierto. Se reanudará cuando termine."
-                    : L.Tr("{0} MB liberados · {1} procesos ajustados · {2} protegidos · {3}.",
-                        result.recoveredMb, result.trimmedProcesses, result.protectedProcesses, standby);
-            AppendLog(L.Tr("[RAM] {0} MB recuperados; {1} procesos ajustados; {2} protegidos. {3}. {4}.",
-                    result.recoveredMb, result.trimmedProcesses, result.protectedProcesses, protection, standby),
-                result.detectionFailed ? LogLevel.Warning : result.gameDetected ? LogLevel.Info : LogLevel.Success);
-            StatusText = result.detectionFailed
-                ? "Limpieza omitida: no se pudo validar la protección de procesos."
-                : result.gameDetected
-                    ? "Limpieza omitida: hay un juego abierto."
-                    : L.Tr("Memoria liberada: {0} MB. {1}. {2}.", result.recoveredMb, protection, standby);
+            if (result.detectionFailed)
+            {
+                RamCleanResultText = "Limpieza omitida: no se pudo verificar la protección de procesos.";
+                AppendLog(L.Tr("[RAM] Limpieza omitida: no se pudo verificar la protección de procesos."), LogLevel.Warning);
+                StatusText = "Limpieza omitida: no se pudo validar la protección de procesos.";
+                return;
+            }
+
+            if (result.gameDetected)
+            {
+                RamCleanResultText = L.Tr("{0} MB liberados · {1} procesos ajustados · juego protegido · {2}.",
+                    result.recoveredMb, result.trimmedProcesses, standby);
+                AppendLog(L.Tr("[RAM] {0} MB recuperados; {1} procesos secundarios ajustados; juego protegido. {2}.",
+                        result.recoveredMb, result.trimmedProcesses, standby), LogLevel.Success);
+                StatusText = L.Tr("Memoria optimizada con el juego protegido: {0} MB liberados.", result.recoveredMb);
+                return;
+            }
+
+            RamCleanResultText = L.Tr("{0} MB liberados · {1} procesos ajustados · {2} protegidos · {3}.",
+                result.recoveredMb, result.trimmedProcesses, result.protectedProcesses, standby);
+            AppendLog(L.Tr("[RAM] {0} MB recuperados; {1} procesos ajustados; {2} protegidos. {3}.",
+                    result.recoveredMb, result.trimmedProcesses, result.protectedProcesses, standby), LogLevel.Success);
+            StatusText = L.Tr("Memoria liberada: {0} MB. {1}.", result.recoveredMb, standby);
         }
         catch (Exception ex)
         {
