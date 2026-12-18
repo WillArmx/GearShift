@@ -610,7 +610,7 @@
                                                                          Text="{Binding FrequencyMhz, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
                                                                          PreviewTextInput="NumericOnly_PreviewTextInput"
                                                                          ToolTip="{DynamicResource Str_Gpu_101}"/>
-                                                                <TextBlock Grid.Column="2" Text="{Binding FrequencyDeltaMhz, StringFormat={}{0:+0;-0;0}}"
+                                                                <TextBlock Grid.Column="2" Text="{Binding EffectiveDeltaMhz, StringFormat={}{0:+0;-0;0}}"
                                                                            Style="{StaticResource MutedText}" FontSize="11.5"
                                                                            HorizontalAlignment="Center" VerticalAlignment="Center"
                                                                            ToolTip="{DynamicResource Str_Gpu_102}"/>

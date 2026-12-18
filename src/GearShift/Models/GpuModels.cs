@@ -142,10 +142,16 @@ public sealed class GpuVfControlPoint : INotifyPropertyChanged
         }
     }
 
-    /// <summary>Cambio del punto respecto a la curva de fábrica.</summary>
+    /// <summary>Cambio del punto respecto a la curva de fábrica (solo edición local).</summary>
     public int FrequencyDeltaMhz => _baseFrequencyMhz > 0
         ? _frequencyMhz - _baseFrequencyMhz
         : 0;
+
+    /// <summary>Desplazamiento global de frecuencia V/F (slider) que se suma a todos los puntos.</summary>
+    public int GlobalFrequencyOffset { get; set; }
+
+    /// <summary>Delta efectivo visible en la tabla: edición local + desplazamiento global.</summary>
+    public int EffectiveDeltaMhz => FrequencyDeltaMhz + GlobalFrequencyOffset;
 
     public GpuVfControlPoint() { }
 
