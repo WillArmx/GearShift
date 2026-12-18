@@ -486,13 +486,13 @@
     <sys:String x:Key="Str_MainWindow_021">Administrador</sys:String>
 
     <!-- MemoryCleanerView.xaml -->
-    <sys:String x:Key="Str_MemoryCleaner_001">Vigilante de memoria en espera (Standby)</sys:String>
-    <sys:String x:Key="Str_MemoryCleaner_002">Libera memoria en caché cuando la RAM libre baja, sin tocar tus juegos ni apps abiertas. Se ejecuta en segundo plano con el motor activo.</sys:String>
+    <sys:String x:Key="Str_MemoryCleaner_001">Estado de la caché Standby</sys:String>
+    <sys:String x:Key="Str_MemoryCleaner_002">Puedes vaciar la lista Standby manualmente. La optimización automática de memoria ya incluye esta purga junto con la limpieza de RAM.</sys:String>
     <sys:String x:Key="Str_MemoryCleaner_003">Standby ≥ (MB):</sys:String>
     <sys:String x:Key="Str_MemoryCleaner_004">RAM libre ≤ (MB):</sys:String>
     <sys:String x:Key="Str_MemoryCleaner_005">Intervalo (s):</sys:String>
     <sys:String x:Key="Str_MemoryCleaner_006">Estado de almacenamiento y DirectStorage</sys:String>
-    <sys:String x:Key="Str_MemoryCleaner_007">RAM y vigilante Standby</sys:String>
+    <sys:String x:Key="Str_MemoryCleaner_007">RAM y Standby</sys:String>
     <sys:String x:Key="Str_MemoryCleaner_008">Limpiador y DirectStorage</sys:String>
     <sys:String x:Key="Str_MemoryCleaner_009">Activar vigilancia automática</sys:String>
     <sys:String x:Key="Str_MemoryCleaner_010">Purgar Standby ahora</sys:String>
@@ -521,20 +521,20 @@
     <sys:String x:Key="Str_Ram_004">Historial de uso</sys:String>
     <sys:String x:Key="Str_Ram_005">Últimas lecturas · actualización automática</sys:String>
     <sys:String x:Key="Str_Ram_006">Resultado de la última limpieza</sys:String>
-    <sys:String x:Key="Str_Ram_007">La limpieza completa protege los juegos detectados y sus procesos descendientes, nunca toca la ventana en uso ni procesos del shell/audio, y solo vacía apps de 128 MB o más sin ventana visible. Con un juego abierto se omite por completo para evitar tirones; sin juego también purga Standby, pero deja intacta la caché de archivos del sistema.</sys:String>
+    <sys:String x:Key="Str_Ram_007">La limpieza completa protege los juegos detectados y sus procesos descendientes, nunca toca la ventana en uso ni procesos del shell/audio, y solo vacía apps de 64 MB o más sin ventana visible. Con un juego abierto o si falla la detección se omite por completo para evitar tirones; sin juego también purga la lista Standby para liberar la mayor cantidad de RAM posible.</sys:String>
     <sys:String x:Key="Str_Ram_008">Procesos que más RAM usan</sys:String>
     <sys:String x:Key="Str_Ram_009">Top 5 · cada 15 s</sys:String>
-    <sys:String x:Key="Str_Ram_010">Limpieza automática</sys:String>
-    <sys:String x:Key="Str_Ram_011">La ejecuta el motor independiente, incluso con esta ventana cerrada.</sys:String>
+    <sys:String x:Key="Str_Ram_010">Optimización automática de memoria</sys:String>
+    <sys:String x:Key="Str_Ram_011">Una sola tarea combina la limpieza de RAM y la purga de Standby; la ejecuta el motor incluso con esta ventana cerrada.</sys:String>
     <sys:String x:Key="Str_Ram_012">Memoria disponible mínima (MB)</sys:String>
     <sys:String x:Key="Str_Ram_013">Memoria en uso máxima (%)</sys:String>
     <sys:String x:Key="Str_Ram_014">Intervalo mínimo (segundos)</sys:String>
-    <sys:String x:Key="Str_Ram_015">Para evitar tirones, la limpieza automática no actúa con más de 4 GB libres ni por debajo del 70 % de uso; el intervalo mínimo es de 120 s y durante un juego se omite.</sys:String>
-    <sys:String x:Key="Str_Ram_016">Cómo se comporta</sys:String>
-    <sys:String x:Key="Str_Ram_017">La limpieza automática espera a que la CPU total baje del 82% y solo actúa si se supera el umbral de uso o baja la memoria disponible mínima.</sys:String>
-    <sys:String x:Key="Str_Ram_018">La purga de Standby del vigilante (parte inferior) es una alternativa conservadora: libera memoria en caché sin vaciar las apps abiertas y se omite si hay un juego en ejecución.</sys:String>
+    <sys:String x:Key="Str_Ram_015">Solo actúa cuando la memoria disponible baja del mínimo o el uso supera el porcentaje indicado, con un intervalo mínimo de 120 s. Durante un juego o si falla la detección de procesos no toca nada.</sys:String>
+    <sys:String x:Key="Str_Ram_016">Cómo libera memoria</sys:String>
+    <sys:String x:Key="Str_Ram_017">Espera a que la CPU baje del 82 %, recorta los working sets de procesos secundarios ocultos y después purga la lista Standby. Todo se hace en una sola pasada y se omite con juegos abiertos.</sys:String>
+    <sys:String x:Key="Str_Ram_018">La protección de juegos cubre el juego y sus procesos hijos; nunca se toca la ventana activa, el shell, el audio ni los controladores. El botón manual de Standby sigue disponible abajo.</sys:String>
     <sys:String x:Key="Str_Ram_019">Limpiar memoria ahora</sys:String>
-    <sys:String x:Key="Str_Ram_020">Activar limpieza automática</sys:String>
+    <sys:String x:Key="Str_Ram_020">Activar optimización automática de memoria</sys:String>
     <sys:String x:Key="Str_Ram_021">Guardar configuración</sys:String>
 
     <!-- RevertView.xaml -->

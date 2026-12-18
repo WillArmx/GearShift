@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -397,6 +397,12 @@ public sealed class SettingsService
             profile.MemoryOffsetMhz = Math.Clamp(profile.MemoryOffsetMhz, -1000, 1500);
             profile.VoltageOffsetMv = Math.Clamp(profile.VoltageOffsetMv, -200, 100);
         }
+        // El antiguo vigilante Standby independiente ahora forma parte de la optimización
+        // automática de memoria. Si estaba activo, se conserva la intención del usuario.
+        if (settings.StandbyWatcherEnabled)
+            settings.RamAutoEnabled = true;
+        settings.StandbyWatcherEnabled = false;
+
         // Por debajo del 70 % no hay presión real. Limpiar cada poco solo genera tirones.
         settings.RamMaxUsedPercent = Math.Clamp(settings.RamMaxUsedPercent, 70, 99);
         settings.RamIntervalSeconds = Math.Clamp(settings.RamIntervalSeconds, 120, 86400);

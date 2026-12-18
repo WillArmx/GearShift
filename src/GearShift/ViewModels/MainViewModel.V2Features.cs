@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
@@ -21,8 +21,8 @@ public sealed partial class MainViewModel
     private int _v2TickRunning;
     private int _latencyRefreshRunning;
     private int _defenderRefreshRunning;
-    private DateTime _lastStandbyPurgeUtc = DateTime.MinValue;
-    private DateTime _lastStandbyCheckUtc = DateTime.MinValue;
+    private MemoryAutoOptimizer? _memoryAutoOptimizer;
+    private MemoryAutoOptimizer MemoryOptimizer => _memoryAutoOptimizer ??= new MemoryAutoOptimizer(_memoryService);
 
     private CpuTopologyInfo? _cpuTopology;
     public CpuTopologyInfo CpuTopology => _cpuTopology ??= CpuTopologyService.Detect();
@@ -46,7 +46,7 @@ public sealed partial class MainViewModel
             StandbySnapshot.StandbyMb, StandbySnapshot.ModifiedMb, StandbySnapshot.FreeMb)
         : L.Tr("Standby List no disponible (requiere administrador).");
 
-    private string _standbyActionText = "Vigilante Standby en espera.";
+    private string _standbyActionText = "Optimización de memoria en espera.";
     public string StandbyActionText
     {
         get => L.Tr(_standbyActionText);
@@ -202,51 +202,12 @@ public sealed partial class MainViewModel
         }
     }
 
-    public bool StandbyWatcherEnabled
-    {
-        get => Settings.StandbyWatcherEnabled;
-        set
-        {
-            Settings.StandbyWatcherEnabled = value;
-            if (EngineRunning)
-                StandbyActionText = value
-                    ? "Vigilante Standby activo en el motor en segundo plano."
-                    : "Vigilante Standby en espera.";
-            OnPropertyChanged();
-            SaveSettings(silent: true);
-            SyncResidentServicesLoop();
-        }
-    }
-
-    public int StandbyPollSeconds
-    {
-        get => Settings.StandbyPollSeconds;
-        set
-        {
-            Settings.StandbyPollSeconds = Math.Clamp(value, 2, 60);
-            OnPropertyChanged();
-            SaveSettings(silent: true);
-            RestartResidentServicesLoopIfActive();
-        }
-    }
-
-    public int StandbyThresholdMb
-    {
-        get => Settings.StandbyThresholdMb;
-        set { Settings.StandbyThresholdMb = Math.Clamp(value, 256, 32768); OnPropertyChanged(); SaveSettings(silent: true); }
-    }
-
-    public int FreeRamThresholdMb
-    {
-        get => Settings.FreeRamThresholdMb;
-        set { Settings.FreeRamThresholdMb = Math.Clamp(value, 512, 32768); OnPropertyChanged(); SaveSettings(silent: true); }
-    }
-
-    // Si el motor independiente está activo, él ejecuta RevLimiter y StandbyWatcher para
-    // mantenerlos activos con la UI cerrada; el bucle local solo actúa si el motor está detenido.
+    // Si el motor independiente está activo, él ejecuta RevLimiter y la optimización de
+    // memoria para mantenerlos activos con la UI cerrada; el bucle local solo actúa si el
+    // motor está detenido.
     public void SyncResidentServicesLoop()
     {
-        var shouldRunInUi = !EngineRunning && (Settings.RevLimiterEnabled || Settings.StandbyWatcherEnabled);
+        var shouldRunInUi = !EngineRunning && (Settings.RevLimiterEnabled || Settings.RamAutoEnabled);
         lock (_residentLock)
         {
             if (!shouldRunInUi)
@@ -333,42 +294,39 @@ public sealed partial class MainViewModel
             {
                 if (token.IsCancellationRequested) break;
 
-                if (Settings.StandbyWatcherEnabled
-                    && (DateTime.UtcNow - _lastStandbyCheckUtc).TotalSeconds >= Math.Clamp(Settings.StandbyPollSeconds, 2, 60))
+                if (Settings.RamAutoEnabled)
                 {
-                    _lastStandbyCheckUtc = DateTime.UtcNow;
-                    var memList = StandbyListService.GetMemoryListSnapshot();
-                    var cooldownSec = Math.Max(60, Settings.StandbyPollSeconds * 6);
-                    if (memList.Supported
-                        && memList.StandbyMb >= Settings.StandbyThresholdMb
-                        && memList.FreeMb <= Settings.FreeRamThresholdMb
-                        && (DateTime.UtcNow - _lastStandbyPurgeUtc).TotalSeconds >= cooldownSec)
+                    var customGames = CustomGameSet();
+                    var cpu = _processService.SampleSystemCpuUsage();
+                    var result = MemoryOptimizer.TryRun(Settings, DateTime.UtcNow, cpu, customGames);
+                    if (result is not null)
                     {
-                        // La purga pasa por MemoryService: respeta la protección de juegos y
-                        // no toca working sets ni la caché de archivos. Nunca se usa la purga en bruto.
-                        var purge = _memoryService.PurgeStandby(CustomGameSet());
-                        if (purge.standbyPurged)
+                        var updated = StandbyListService.GetMemoryListSnapshot();
+                        var snapshot = _memoryService.GetStatus();
+                        if (result.GameDetected || result.DetectionFailed)
                         {
-                            _lastStandbyPurgeUtc = DateTime.UtcNow;
-                            var updated = StandbyListService.GetMemoryListSnapshot();
-                            var msg = L.Tr("Vigilante Standby liberó {0:N0} MB ({1:HH:mm:ss}).", purge.recoveredMb, DateTime.Now);
+                            var reason = result.DetectionFailed
+                                ? L.Tr("no se pudo verificar la protección")
+                                : L.Tr("hay un juego abierto");
                             RunOnUI(() =>
                             {
                                 StandbySnapshot = updated;
-                                StandbyActionText = msg;
+                                StandbyActionText = L.Tr("Optimización de memoria omitida ({0}).", reason);
                             });
-                        }
-                        else if (purge.gameDetected || purge.detectionFailed)
-                        {
-                            // Se aplica el mismo enfriamiento que a una purga real para no
-                            // repetir la detección de procesos en cada tic.
-                            _lastStandbyPurgeUtc = DateTime.UtcNow;
-                            var reason = purge.gameDetected ? L.Tr("hay un juego abierto") : L.Tr("no se pudo verificar la protección");
-                            RunOnUI(() => StandbyActionText = L.Tr("Vigilante Standby: purga omitida ({0}).", reason));
                         }
                         else
                         {
-                            RunOnUI(() => StandbyActionText = "No se pudo purgar Standby. Ejecuta GearShift como administrador.");
+                            var standbyText = result.StandbyPurged ? L.Tr("Standby purgada") : L.Tr("Standby conservada");
+                            var msg = L.Tr("Optimización de memoria: {0} MB liberados ({1}; {2} procesos ajustados).",
+                                result.RecoveredMb, standbyText, result.TrimmedProcesses);
+                            RunOnUI(() =>
+                            {
+                                ApplyMemoryStatus(snapshot);
+                                StandbySnapshot = updated;
+                                UpdateMemoryHistory();
+                                RamCleanResultText = msg;
+                                StandbyActionText = msg;
+                            });
                         }
                     }
                 }

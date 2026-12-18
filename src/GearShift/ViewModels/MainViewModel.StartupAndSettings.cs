@@ -170,7 +170,16 @@ public sealed partial class MainViewModel
     public bool RamAutoEnabled
     {
         get => Settings.RamAutoEnabled;
-        set { Settings.RamAutoEnabled = value; _settingsService.ScheduleSave(); OnPropertyChanged(); }
+        set
+        {
+            if (Settings.RamAutoEnabled == value) return;
+            Settings.RamAutoEnabled = value;
+            MemoryOptimizer.ResetCooldown();
+            StandbyActionText = value ? "Optimización de memoria activa en el motor." : "Optimización de memoria en espera.";
+            _settingsService.ScheduleSave();
+            OnPropertyChanged();
+            SyncResidentServicesLoop();
+        }
     }
     public int RamMinAvailableMb
     {
@@ -552,6 +561,11 @@ public sealed partial class MainViewModel
         var running = _engineLauncher.IsRunning;
         if (EngineRunning == running) return;
         EngineRunning = running;
+        if (!running)
+        {
+            StandbyActionText = "Optimización de memoria en espera.";
+            MemoryOptimizer.ResetCooldown();
+        }
         AppendLog(running ? "Motor detectado en segundo plano." : "Motor ya no está activo.");
     }
 

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
@@ -65,10 +65,10 @@ public sealed class MemoryService
     [DllImport("user32.dll")]
     private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
 
-    // Solo se vacían procesos que ocupen una cantidad apreciable de memoria. Vaciar el
-    // working set de todos los procesos provoca recargas de página y tirones en el juego o
-    // en la app que el usuario está usando; por debajo de este umbral no compensa.
-    private const long TrimMinimumWorkingSetMb = 128;
+    // Solo se vacían procesos ocultos que ocupen una cantidad apreciable de memoria.
+    // Vaciar el working set de todos los procesos provoca recargas de página y tirones en
+    // el juego o en la app que el usuario está usando; por debajo de este umbral no compensa.
+    private const long TrimMinimumWorkingSetMb = 64;
 
     private const int SystemMemoryListInformation = 0x50;
     private const int MemoryPurgeStandbyList = 4;

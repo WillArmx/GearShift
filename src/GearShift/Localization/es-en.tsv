@@ -1546,3 +1546,7 @@ No se pudo restaurar la ventana TCP de {0}: {1}	Could not restore the TCP window
 No se pudo restaurar toda la configuración de velocidad de descarga. El respaldo se conserva: {0}	Could not restore all download speed settings. The backup is kept: {0}
 Configuración de velocidad de descarga restaurada.	Download speed settings restored.
 No se pudo restaurar el búfer {0} en {1}: {2}	Could not restore buffer {0} on {1}: {2}
+Optimización de memoria en espera.	Memory optimization idle.
+Optimización de memoria activa en el motor.	Memory optimization active in the engine.
+Optimización de memoria: {0} MB liberados ({1}; {2} procesos ajustados).	Memory optimization: {0} MB freed ({1}; {2} processes adjusted).
+Optimización de memoria omitida ({0}).	Memory optimization skipped ({0}).

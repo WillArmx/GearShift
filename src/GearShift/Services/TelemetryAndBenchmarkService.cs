@@ -207,9 +207,10 @@ public static class TelemetryAndBenchmarkService
             ExportedAt = DateTime.Now,
             settings.TurboEnabled,
             settings.RevLimiterEnabled,
-            settings.StandbyWatcherEnabled,
-            settings.StandbyThresholdMb,
-            settings.FreeRamThresholdMb,
+            settings.RamAutoEnabled,
+            settings.RamMinAvailableMb,
+            settings.RamMaxUsedPercent,
+            settings.RamIntervalSeconds,
             settings.Win32PriorityPreset,
             settings.ProcessRules,
             AppliedTweaks = appliedTweakIds.ToList()

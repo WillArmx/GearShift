@@ -486,13 +486,13 @@
     <sys:String x:Key="Str_MainWindow_021">Administrator</sys:String>
 
     <!-- MemoryCleanerView.xaml -->
-    <sys:String x:Key="Str_MemoryCleaner_001">Standby memory watcher</sys:String>
-    <sys:String x:Key="Str_MemoryCleaner_002">Frees cached memory when free RAM gets low, without touching your games or open apps. Runs in the background while the engine is active.</sys:String>
+    <sys:String x:Key="Str_MemoryCleaner_001">Standby cache status</sys:String>
+    <sys:String x:Key="Str_MemoryCleaner_002">You can flush the Standby list manually. Automatic memory optimization already includes this purge together with RAM cleanup.</sys:String>
     <sys:String x:Key="Str_MemoryCleaner_003">Standby ≥ (MB):</sys:String>
     <sys:String x:Key="Str_MemoryCleaner_004">Free RAM ≤ (MB):</sys:String>
     <sys:String x:Key="Str_MemoryCleaner_005">Interval (s):</sys:String>
     <sys:String x:Key="Str_MemoryCleaner_006">Storage status and DirectStorage</sys:String>
-    <sys:String x:Key="Str_MemoryCleaner_007">RAM &amp; Standby watcher</sys:String>
+    <sys:String x:Key="Str_MemoryCleaner_007">RAM &amp; Standby</sys:String>
     <sys:String x:Key="Str_MemoryCleaner_008">Cleaner &amp; DirectStorage</sys:String>
     <sys:String x:Key="Str_MemoryCleaner_009">Enable automatic watching</sys:String>
     <sys:String x:Key="Str_MemoryCleaner_010">Purge Standby now</sys:String>
@@ -521,20 +521,20 @@
     <sys:String x:Key="Str_Ram_004">Usage history</sys:String>
     <sys:String x:Key="Str_Ram_005">Recent readings · automatic refresh</sys:String>
     <sys:String x:Key="Str_Ram_006">Last cleanup result</sys:String>
-    <sys:String x:Key="Str_Ram_007">Full cleanup protects detected games and their child processes, never touches the active window or shell/audio processes, and only trims apps of 128 MB or more with no visible window. With a game open it is skipped entirely to avoid stutter; without a game it also purges Standby but leaves the system file cache intact.</sys:String>
+    <sys:String x:Key="Str_Ram_007">Full cleanup protects detected games and their child processes, never touches the active window or shell/audio processes, and only trims apps of 64 MB or more with no visible window. With a game open or if detection fails it is skipped entirely to avoid stutter; without a game it also purges the Standby list to free as much RAM as possible.</sys:String>
     <sys:String x:Key="Str_Ram_008">Top RAM-using processes</sys:String>
     <sys:String x:Key="Str_Ram_009">Top 5 · every 15 s</sys:String>
-    <sys:String x:Key="Str_Ram_010">Automatic cleanup</sys:String>
-    <sys:String x:Key="Str_Ram_011">Run by the standalone engine, even when this window is closed.</sys:String>
+    <sys:String x:Key="Str_Ram_010">Automatic memory optimization</sys:String>
+    <sys:String x:Key="Str_Ram_011">A single task combines RAM cleanup and Standby purging; the engine runs it even when this window is closed.</sys:String>
     <sys:String x:Key="Str_Ram_012">Minimum available memory (MB)</sys:String>
     <sys:String x:Key="Str_Ram_013">Maximum memory in use (%)</sys:String>
     <sys:String x:Key="Str_Ram_014">Minimum interval (seconds)</sys:String>
-    <sys:String x:Key="Str_Ram_015">To avoid stutter, automatic cleanup does not run with more than 4 GB free or below 70 % usage; the minimum interval is 120 s and it is skipped during a game.</sys:String>
-    <sys:String x:Key="Str_Ram_016">How it behaves</sys:String>
-    <sys:String x:Key="Str_Ram_017">Automatic cleanup waits for total CPU to drop below 82% and only runs if the usage threshold is exceeded or available memory falls below the minimum.</sys:String>
-    <sys:String x:Key="Str_Ram_018">The watcher's Standby purge (below) is a conservative alternative: it frees cached memory without trimming open apps and is skipped while a game is running.</sys:String>
+    <sys:String x:Key="Str_Ram_015">Only runs when available memory drops below the minimum or usage exceeds the percentage, with a minimum interval of 120 s. During a game or if process detection fails it does not touch anything.</sys:String>
+    <sys:String x:Key="Str_Ram_016">How it frees memory</sys:String>
+    <sys:String x:Key="Str_Ram_017">Waits for total CPU to drop below 82%, trims background hidden process working sets, and then purges the Standby list. Everything runs in one pass and is skipped while a game is open.</sys:String>
+    <sys:String x:Key="Str_Ram_018">Game protection covers the game and its child processes; it never touches the active window, shell, audio, or drivers. The manual Standby button is still available below.</sys:String>
     <sys:String x:Key="Str_Ram_019">Clean memory now</sys:String>
-    <sys:String x:Key="Str_Ram_020">Enable automatic cleanup</sys:String>
+    <sys:String x:Key="Str_Ram_020">Enable automatic memory optimization</sys:String>
     <sys:String x:Key="Str_Ram_021">Save settings</sys:String>
 
     <!-- RevertView.xaml -->

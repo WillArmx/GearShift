@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -172,27 +172,26 @@ try
 
     // 8. Valores seguros por defecto en AppSettings
     var defaults = new AppSettings();
-    Assert(!defaults.RevLimiterEnabled && !defaults.StandbyWatcherEnabled, "Módulos experimentales desactivados por defecto");
+    Assert(!defaults.RevLimiterEnabled && !defaults.RamAutoEnabled && !defaults.StandbyWatcherEnabled,
+        "Módulos experimentales desactivados por defecto");
 
     // 9. Prueba de ciclo prolongado de servicios en segundo plano (SyncResidentServicesLoop)
     var vm = new GearShift.ViewModels.MainViewModel();
     try
     {
         var savedPb = vm.RevLimiterEnabled;
-        var savedSb = vm.StandbyWatcherEnabled;
-        var savedPoll = vm.StandbyPollSeconds;
+        var savedAuto = vm.RamAutoEnabled;
 
-        vm.StandbyPollSeconds = 2;
         vm.RevLimiterEnabled = true;
-        vm.StandbyWatcherEnabled = true;
+        vm.RamAutoEnabled = true;
         System.Threading.Thread.Sleep(4500); // > 2 ciclos de PeriodicTimer
 
         for (var k = 0; k < 5; k++)
         {
             vm.RevLimiterEnabled = false;
-            vm.StandbyWatcherEnabled = false;
+            vm.RamAutoEnabled = false;
             vm.RevLimiterEnabled = true;
-            vm.StandbyWatcherEnabled = true;
+            vm.RamAutoEnabled = true;
         }
         System.Threading.Thread.Sleep(2200);
         vm.StopResidentServicesLoop();
@@ -209,8 +208,7 @@ try
         }
 
         vm.RevLimiterEnabled = savedPb;
-        vm.StandbyWatcherEnabled = savedSb;
-        vm.StandbyPollSeconds = savedPoll;
+        vm.RamAutoEnabled = savedAuto;
     }
     finally
     {
@@ -360,9 +358,10 @@ static void TestMemoryCleanerSkipsWhileGameIsRunning(string tempDir)
     try
     {
         System.Threading.Thread.Sleep(350);
-        var result = new MemoryService().Clean(purgeStandby: false);
+        var result = new MemoryService().Clean();
         Assert(result.gameDetected, "Juego simulado detectado por la ruta");
         Assert(result.trimmedProcesses == 0, "No se recorta ningún working set con un juego abierto");
+        Assert(!result.standbyPurged, "No se purga Standby con un juego abierto");
     }
     finally
     {
@@ -390,6 +389,13 @@ static void RunHardeningStressTests(string tempDir, SystemInfoService sysInfo)
     Assert(sBak.Current.StandbyPollSeconds == 60, "Clamping StandbyPollSeconds <= 60");
     Assert(sBak.Current.StandbyThresholdMb == 256, "Clamping StandbyThresholdMb >= 256");
     Assert(sBak.Current.FreeRamThresholdMb == 512, "Clamping FreeRamThresholdMb >= 512");
+
+    // El antiguo vigilante Standby se migra a la optimización única de memoria.
+    var watchedPath = Path.Combine(settingsDir, "standby-migration.json");
+    File.WriteAllText(watchedPath, "{\"StandbyWatcherEnabled\":true}");
+    var sWatched = new SettingsService(watchedPath);
+    Assert(sWatched.Current.RamAutoEnabled && !sWatched.Current.StandbyWatcherEnabled,
+        "Migración StandbyWatcherEnabled -> RamAutoEnabled unificado");
 
     // B. Concurrencia sobre SettingsService (Save + Reload + UpdateLastCleanUtc en paralelo)
     var concurrentPath = Path.Combine(settingsDir, "concurrent.json");

@@ -20,11 +20,15 @@ public sealed class AppSettings
     // cambia nada de los procesos del sistema.
     public List<ProcessRule> ProcessRules { get; set; } = new();
 
-    // Limpieza de RAM y vigilante Standby
+    // Optimización automática de memoria: una sola tarea combina la limpieza de RAM y la
+    // purga de la lista Standby.
     public bool RamAutoEnabled { get; set; }
     public int RamMinAvailableMb { get; set; } = 1024;
     public int RamMaxUsedPercent { get; set; } = 85;
-    public int RamIntervalSeconds { get; set; } = 300;
+    public int RamIntervalSeconds { get; set; } = 120;
+
+    // Campos heredados del antiguo vigilante Standby independiente. Se conservan solo para
+    // migrar configuraciones anteriores; el motor usa la optimización unificada.
     public bool StandbyWatcherEnabled { get; set; }
     public int StandbyThresholdMb { get; set; } = 1024;
     public int FreeRamThresholdMb { get; set; } = 4096;

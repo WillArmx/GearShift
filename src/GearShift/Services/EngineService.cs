@@ -14,6 +14,7 @@ public sealed class EngineService : IDisposable
     private readonly MemoryService _memory;
     private readonly CleanerService _cleaner;
     private readonly ProcessManagerService _processes;
+    private readonly MemoryAutoOptimizer _memoryOptimizer;
 
     // El motor es el único responsable de mantener las curvas cuando la interfaz está cerrada.
     // La UI puede escribir una vez al pulsar «Aplicar», pero la evaluación periódica vive aquí.
@@ -33,8 +34,6 @@ public sealed class EngineService : IDisposable
     private Timer? _residentTimer;
     private DateTime _lastRam = DateTime.UtcNow;
     private DateTime _lastClean = DateTime.UtcNow;
-    private DateTime _lastStandbyCheck = DateTime.MinValue;
-    private DateTime _lastStandbyPurge = DateTime.MinValue;
     private int _ticking;
     private int _gpuTicking;
     private int _residentTicking;
@@ -50,7 +49,7 @@ public sealed class EngineService : IDisposable
     private bool _vfCurveActive;
     private string _lastFanMessage = "";
     private string _lastRevLimiterStatus = "";
-    private string _lastStandbyStatus = "";
+    private string _lastMemoryStatus = "";
 
     public bool IsRunning { get; private set; }
 
@@ -58,6 +57,7 @@ public sealed class EngineService : IDisposable
     {
         _settings = settings;
         _memory = memory;
+        _memoryOptimizer = new MemoryAutoOptimizer(memory);
         _cleaner = cleaner;
         _processes = processes;
         _gpu.Log += (_, message) => EngineLog.Write(message);
@@ -96,7 +96,7 @@ public sealed class EngineService : IDisposable
             // Las curvas de GPU se evalúan cada 3 s, aunque la interfaz esté cerrada.
             // El primer ciclo aplica la configuración guardada.
             _gpuTimer = new Timer(_ => GpuTick(), null, 1000, 3000);
-            // RevLimiter y Vigilante Standby corren en el motor para seguir activos al cerrar la UI.
+            // RevLimiter y la optimización de memoria corren en el motor para seguir activos al cerrar la UI.
             _residentTimer = new Timer(_ => ResidentTick(), null, 2000, 2000);
             IsRunning = true;
             return true;
@@ -137,7 +137,7 @@ public sealed class EngineService : IDisposable
                 ? _processes.SampleSystemCpuUsage()
                 : null;
 
-            RunRamMaintenance(settings, cpuLoad);
+            RunMemoryOptimization(settings, cpuLoad);
             RunCleanerMaintenance(settings, cpuLoad);
         }
         catch { }
@@ -147,12 +147,12 @@ public sealed class EngineService : IDisposable
         }
     }
 
-    /// <summary>Ejecuta un ciclo de RevLimiter y Vigilante Standby bajo demanda (pruebas e integración).</summary>
+    /// <summary>Ejecuta un ciclo de RevLimiter bajo demanda (pruebas e integración).</summary>
     public void RunResidentCycle() => ResidentTick();
 
     /// <summary>
-    /// Ejecuta RevLimiter y Vigilante Standby desde el motor residente para que sigan
-    /// activos cuando la ventana principal se cierra.
+    /// Ejecuta el RevLimiter desde el motor residente para que siga activo cuando la
+    /// ventana principal se cierra. La optimización de memoria se ejecuta en el ciclo principal.
     /// </summary>
     internal void ResidentTick()
     {
@@ -177,63 +177,6 @@ public sealed class EngineService : IDisposable
                 PublishStatus(RevLimiterService.StatusPath, L.Tr("RevLimiter desactivado."), ref _lastRevLimiterStatus);
             }
 
-            if (settings.StandbyWatcherEnabled)
-            {
-                var pollSec = Math.Clamp(settings.StandbyPollSeconds, 2, 60);
-                var now = DateTime.UtcNow;
-                if ((now - _lastStandbyCheck).TotalSeconds >= pollSec)
-                {
-                    _lastStandbyCheck = now;
-                    var memList = StandbyListService.GetMemoryListSnapshot();
-                    var standbyThreshold = Math.Clamp(settings.StandbyThresholdMb, 256, 32768);
-                    var freeThreshold = Math.Clamp(settings.FreeRamThresholdMb, 512, 32768);
-                    var cooldownSec = Math.Max(60, pollSec * 6);
-
-                    if (memList.Supported
-                        && memList.StandbyMb >= standbyThreshold
-                        && memList.FreeMb <= freeThreshold
-                        && (now - _lastStandbyPurge).TotalSeconds >= cooldownSec)
-                    {
-                        // Purga segura: respeta juegos/detección y vacía la lista Standby
-                        // (incluidas las páginas de caché de archivos en espera) sin tocar
-                        // los working sets de las apps. Nunca se usa la purga en bruto.
-                        var purge = _memory.PurgeStandby(settings.CustomTurboExecutables.Count > 0
-                            ? new HashSet<string>(settings.CustomTurboExecutables, StringComparer.OrdinalIgnoreCase)
-                            : null);
-                        if (purge.standbyPurged)
-                        {
-                            _lastStandbyPurge = now;
-                            var msg = L.Tr("Vigilante Standby liberó {0:N0} MB ({1:HH:mm:ss}).", purge.recoveredMb, DateTime.Now);
-                            EngineLog.Write("[STANDBY] " + msg);
-                            PublishStatus(StandbyListService.StatusPath, msg, ref _lastStandbyStatus);
-                        }
-                        else if (purge.gameDetected || purge.detectionFailed)
-                        {
-                            // Mismo enfriamiento que una purga real: evita repetir la detección
-                            // de procesos en cada tic mientras el juego sigue abierto.
-                            _lastStandbyPurge = now;
-                            var reason = purge.gameDetected ? L.Tr("hay un juego abierto") : L.Tr("no se pudo verificar la protección");
-                            var msg = L.Tr("Vigilante Standby: purga omitida ({0}).", reason);
-                            EngineLog.Write("[STANDBY] " + msg);
-                            PublishStatus(StandbyListService.StatusPath, msg, ref _lastStandbyStatus);
-                        }
-                        else
-                        {
-                            PublishStatus(StandbyListService.StatusPath,
-                                L.Tr("No se pudo purgar Standby (requiere permisos de administrador)."),
-                                ref _lastStandbyStatus);
-                        }
-                    }
-                    else if (string.IsNullOrEmpty(_lastStandbyStatus) || _lastStandbyStatus == L.Tr("Vigilante Standby en espera."))
-                    {
-                        PublishStatus(StandbyListService.StatusPath, L.Tr("Vigilante Standby activo en motor."), ref _lastStandbyStatus);
-                    }
-                }
-            }
-            else if (_lastStandbyStatus != L.Tr("Vigilante Standby en espera."))
-            {
-                PublishStatus(StandbyListService.StatusPath, L.Tr("Vigilante Standby en espera."), ref _lastStandbyStatus);
-            }
         }
         catch (Exception ex)
         {
@@ -264,50 +207,49 @@ public sealed class EngineService : IDisposable
     }
 
     /// <summary>
-    /// Limpieza automática de RAM. Espera a que el uso total de CPU baje del 82 %; si la
-    /// carga no se puede medir, la limpieza se aplaza al siguiente ciclo. Solo actúa si la
-    /// memoria disponible baja del umbral o el uso supera el porcentaje configurado.
+    /// Optimización automática de memoria: recorta working sets y purga Standby en una sola
+    /// pasada cuando hay presión, CPU baja y no hay juegos. Sustituye a las dos automatizaciones anteriores.
     /// </summary>
-    private void RunRamMaintenance(AppSettings settings, double? cpuLoad)
+    private void RunMemoryOptimization(AppSettings settings, double? cpuLoad)
     {
-        if (!settings.RamAutoEnabled) return;
+        if (!settings.RamAutoEnabled)
+        {
+            PublishStatus(StandbyListService.StatusPath, L.Tr("Optimización de memoria en espera."), ref _lastMemoryStatus);
+            return;
+        }
 
-        var interval = Math.Max(120, settings.RamIntervalSeconds);
-        if ((DateTime.UtcNow - _lastRam).TotalSeconds < interval) return;
-        if (cpuLoad is not < 82) return;
+        var waiting = L.Tr("Optimización de memoria en espera.");
+        if (string.IsNullOrEmpty(_lastMemoryStatus) || _lastMemoryStatus == waiting)
+            PublishStatus(StandbyListService.StatusPath, L.Tr("Optimización de memoria activa en el motor."), ref _lastMemoryStatus);
 
-        var status = _memory.GetStatus();
-        // Con más de 4 GB libres no hay presión: limpiar solo provoca recargas.
-        if (status.AvailableMb > 4096) return;
-
-        var lowAvailable = status.AvailableMb < Math.Max(512, settings.RamMinAvailableMb);
-        var highUsage = status.UsedPercent >= Math.Clamp(settings.RamMaxUsedPercent, 70, 99);
-        if ((!lowAvailable && !highUsage) || status.UsedPercent < 70) return;
-
-        _lastRam = DateTime.UtcNow;
         try
         {
-            // La limpieza automática no purga Standby ni caché de archivos; solo recorta
-            // working sets grandes y sin ventana.
             var customGames = settings.CustomTurboExecutables.Count > 0
                 ? new HashSet<string>(settings.CustomTurboExecutables, StringComparer.OrdinalIgnoreCase)
                 : null;
-            var (_, recoveredMb, trimmed, protectedCount, gameDetected, _, detectionFailed) =
-                _memory.Clean(purgeStandby: false, customGameExecutables: customGames);
-            if (gameDetected || detectionFailed)
+            var result = _memoryOptimizer.TryRun(settings, DateTime.UtcNow, cpuLoad, customGames);
+            if (result is null) return;
+
+            if (result.GameDetected || result.DetectionFailed)
             {
-                EngineLog.Write(detectionFailed
-                    ? "[RAM] Limpieza automática omitida: no se pudo verificar la protección de procesos."
-                    : "[RAM] Limpieza automática omitida: hay un juego en ejecución.");
+                var reason = result.DetectionFailed ? L.Tr("no se pudo verificar la protección") : L.Tr("hay un juego abierto");
+                EngineLog.Write(result.DetectionFailed
+                    ? "[RAM] Optimización automática omitida: no se pudo verificar la protección de procesos."
+                    : "[RAM] Optimización automática omitida: hay un juego en ejecución.");
+                PublishStatus(StandbyListService.StatusPath,
+                    L.Tr("Optimización de memoria omitida ({0}).", reason), ref _lastMemoryStatus);
                 return;
             }
 
-            EngineLog.Write($"[RAM] Limpieza automática: {trimmed} procesos ajustados, {recoveredMb} MB recuperados"
-                + (protectedCount > 0 ? $", {protectedCount} protegidos por juego" : "") + ".");
+            var standbyText = result.StandbyPurged ? L.Tr("Standby purgada") : L.Tr("Standby conservada");
+            var msg = L.Tr("Optimización de memoria: {0} MB liberados ({1}; {2} procesos ajustados).",
+                result.RecoveredMb, standbyText, result.TrimmedProcesses);
+            EngineLog.Write($"[RAM] Optimización automática: {result.TrimmedProcesses} procesos ajustados, {result.RecoveredMb} MB recuperados ({standbyText}).");
+            PublishStatus(StandbyListService.StatusPath, msg, ref _lastMemoryStatus);
         }
         catch (Exception ex)
         {
-            EngineLog.Write("[RAM] Error en la limpieza automática: " + ex.Message);
+            EngineLog.Write("[RAM] Error en la optimización automática: " + ex.Message);
         }
     }
 
@@ -715,6 +657,7 @@ public sealed class EngineService : IDisposable
 
         try { _revLimiter.Dispose(); } catch { }
         PublishStatus(RevLimiterService.StatusPath, L.Tr("RevLimiter detenido (motor detenido)."), ref _lastRevLimiterStatus);
+        PublishStatus(StandbyListService.StatusPath, L.Tr("Optimización de memoria en espera."), ref _lastMemoryStatus);
         try { _processes.RestoreBoosted(); } catch { }
         // El Turbo devuelve al sistema las prioridades originales del juego.
         try { _turbo.Dispose(); } catch { }
