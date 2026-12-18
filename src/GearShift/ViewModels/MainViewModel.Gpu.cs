@@ -1252,8 +1252,7 @@ public sealed partial class MainViewModel
                 return false;
             }
 
-            _gpuVfEnabled = false;
-            Settings.GpuVfEnabled = false;
+            // Keep V/F enabled (manual mode) but restore factory curve by clearing targets/deltas
             Settings.GpuVfApplied = false;
             Settings.GpuVfTargets = new Dictionary<int, int>();
             Settings.GpuVfDeltas = new Dictionary<int, int>();
@@ -1261,17 +1260,15 @@ public sealed partial class MainViewModel
             GpuVfMaxVoltageMv = 0;
             GpuVfFrequencyOffsetMhz = 0;
             _settingsService.ScheduleSave();
-            OnPropertyChanged(nameof(GpuVfEnabled));
-            OnPropertyChanged(nameof(GpuVfCurveVisible));
 
             var (read, curve) = await WaitWithTimeout(Task.Run(ReadGpuVfCurve), GpuReadTimeoutMs);
             if (read && curve is not null) SetGpuVfCurve(curve);
             else GpuVfCurveUpdated?.Invoke();
 
             GpuResultText = result.Message;
-            GpuVfStatusText = "Curva V/F revertida. El ventilador y los relojes no se han modificado.";
+            GpuVfStatusText = "Curva V/F restaurada a valores de fábrica. Modo manual mantenido.";
             StatusText = GpuResultText;
-            ShowGpuConfirmation("Curva V/F revertida");
+            ShowGpuConfirmation("Curva V/F restaurada a fábrica");
             AppendLog(L.Tr("[GPU] {0}", result.Message), LogLevel.Success);
             await RefreshGpuAsync();
             return true;

@@ -702,4 +702,6 @@
     <sys:String x:Key="Str_Gpu_140">V/F curve &amp; clocks</sys:String>
     <sys:String x:Key="Str_Gpu_141">Voltage/frequency curve with global offset; memory clock is independent. Voltage is controlled by the V/F curve voltage limit for undervolting.</sys:String>
     <sys:String x:Key="Str_Gpu_142">Apply memory</sys:String>
+    <sys:String x:Key="Str_Gpu_143">Restore factory curve</sys:String>
+    <sys:String x:Key="Str_Gpu_144">Restores the V/F curve to factory defaults (voltage/frequency). Manual mode remains enabled.</sys:String>
 </ResourceDictionary>

@@ -153,6 +153,9 @@ public sealed class GpuVfControlPoint : INotifyPropertyChanged
     /// <summary>Delta efectivo visible en la tabla: edición local + desplazamiento global.</summary>
     public int EffectiveDeltaMhz => FrequencyDeltaMhz + GlobalFrequencyOffset;
 
+    /// <summary>Frecuencia efectiva visible en la tabla: frecuencia del punto + desplazamiento global.</summary>
+    public int EffectiveFrequencyMhz => FrequencyMhz + GlobalFrequencyOffset;
+
     public GpuVfControlPoint() { }
 
     public GpuVfControlPoint(int voltageMv, int frequencyMhz, int baseFrequencyMhz = 0)

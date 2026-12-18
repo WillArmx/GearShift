@@ -265,7 +265,7 @@ public partial class GpuView : UserControl, IPageActions
     {
         if (Vm is null) return;
         var points = Vm.GpuFanPoints.ToList();
-        if (points.Count >= 16) return;
+        if (points.Count >= 7) return;
         var last = points.OrderBy(p => p.TemperatureC).LastOrDefault();
         points.Add(new GpuFanPoint(last is null ? 50 : Math.Min(100, last.TemperatureC + 10),
                                    last is null ? 40 : Math.Min(100, last.FanPercent + 10)));
@@ -734,7 +734,6 @@ public partial class GpuView : UserControl, IPageActions
         var gpuAvailable = Vm?.GpuStatus.IsAvailable == true;
         var busy = Vm?.IsBusy == true;
 
-        VfReloadButton.IsEnabled = editable && !busy;
         VfMaxVoltageToggle.IsEnabled = editable && !busy;
         VfMaxVoltageCombo.IsEnabled = editable && !busy;
         VfAutoPointsButton.IsEnabled = editable && !busy;

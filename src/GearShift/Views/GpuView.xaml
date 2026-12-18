@@ -350,7 +350,7 @@
                                 <controls:CurveGraph x:Name="FanGraph" Height="228" Margin="0,3,0,0"
                                                      XMin="30" XMax="100" YMin="0" YMax="100"
                                                      XStep="10" YStep="20" XTitle="°C" YTitle="%"
-                                                     AllowAddRemove="True" MaxPoints="16"
+                                                     AllowAddRemove="True" MaxPoints="7"
                                                      ShowArea="True" ExtendEndsToEdges="True"/>
                                 <TextBlock Text="{DynamicResource Str_Gpu_023}"
                                            Style="{StaticResource MutedText}" FontSize="11.5" HorizontalAlignment="Center" Margin="0,4,0,0"/>
@@ -605,10 +605,9 @@
                                                                 <TextBlock Text="{Binding VoltageMv}" Style="{StaticResource MetricLabel}"
                                                                            HorizontalAlignment="Center" VerticalAlignment="Center"
                                                                            ToolTip="{DynamicResource Str_Gpu_100}"/>
-                                                                <TextBox Grid.Column="1" Style="{StaticResource CompactNumberBox}"
+                                                                <TextBlock Grid.Column="1" Style="{StaticResource MetricLabel}"
                                                                          Width="72" HorizontalAlignment="Center"
-                                                                         Text="{Binding FrequencyMhz, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                                                                         PreviewTextInput="NumericOnly_PreviewTextInput"
+                                                                         Text="{Binding EffectiveFrequencyMhz}"
                                                                          ToolTip="{DynamicResource Str_Gpu_101}"/>
                                                                 <TextBlock Grid.Column="2" Text="{Binding EffectiveDeltaMhz, StringFormat={}{0:+0;-0;0}}"
                                                                            Style="{StaticResource MutedText}" FontSize="11.5"
@@ -667,11 +666,11 @@
                         </Grid>
 
                         <DockPanel Margin="0,8,0,0">
-                            <Button x:Name="VfReloadButton" DockPanel.Dock="Right" Content="{DynamicResource Str_Gpu_067}"
-                                    Click="ReloadVfCurve_Click" Style="{StaticResource GpuChipButton}"
+                            <Button x:Name="VfRevertToFactoryButton" DockPanel.Dock="Right" Content="{DynamicResource Str_Gpu_143}"
+                                    Click="RevertVf_Click" Style="{StaticResource GpuChipButton}"
                                     Padding="10,5" Margin="8,0,0,0" VerticalAlignment="Center"
-                                    ToolTip="{DynamicResource Str_Gpu_107}"
-                                    AutomationProperties.Name="{DynamicResource Str_Gpu_125}"/>
+                                    ToolTip="{DynamicResource Str_Gpu_144}"
+                                    AutomationProperties.Name="{DynamicResource Str_Gpu_143}"/>
                             <TextBlock Text="{Binding GpuVfStatusText}" Style="{StaticResource MutedText}" FontSize="12"
                                        TextWrapping="Wrap" VerticalAlignment="Center"/>
                         </DockPanel>
