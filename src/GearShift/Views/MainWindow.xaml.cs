@@ -321,6 +321,7 @@ public partial class MainWindow : Window
         // Estado local del motor y del Turbo: es instantáneo, se muestra antes del escaneo.
         _vm.RefreshEngineStatus();
         _vm.RefreshTurboStatus();
+        _vm.RefreshGameEngineStatus();
         _vm.RefreshResidentStatusFromEngine();
 
         // El escaneo inicial siempre se ejecuta al abrir la interfaz; no depende del estado previo de IsBusy.
@@ -359,6 +360,7 @@ public partial class MainWindow : Window
             _tickCount++;
             _vm.RefreshEngineStatus();
             _vm.RefreshTurboStatus();
+            _vm.RefreshGameEngineStatus();
             _vm.RefreshResidentStatusFromEngine();
             _vm.RefreshMemory();
             // La telemetría DPC/Standby solo se muestra en Inicio, Latencia y Memoria. No se

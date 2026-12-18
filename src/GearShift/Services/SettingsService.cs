@@ -381,6 +381,27 @@ public sealed class SettingsService
             .ToList();
         settings.ProcessRules = (settings.ProcessRules ?? new List<GearShift.Models.ProcessRule>())
             .Where(rule => rule is not null).ToList();
+        settings.GameEngineCpuPreset = GameProfileValues.NormalizeCpuPreset(settings.GameEngineCpuPreset);
+        settings.GameEngineTimerMs = GameProfileValues.NormalizeTimerMs(settings.GameEngineTimerMs);
+        settings.GameEnginePowerPlanMode = GameProfileValues.NormalizePowerPlanMode(settings.GameEnginePowerPlanMode);
+        settings.GameProfiles = (settings.GameProfiles ?? new List<GameProfile>())
+            .Where(profile => profile is not null).ToList();
+        foreach (var game in settings.GameProfiles)
+        {
+            game.Executable = GameProfileValues.NormalizeExecutable(game.Executable);
+            game.DisplayName = (game.DisplayName ?? "").Trim();
+            game.CpuAffinityPreset = GameProfileValues.NormalizeCpuPreset(game.CpuAffinityPreset);
+            game.TimerResolutionMs = GameProfileValues.NormalizeTimerMs(game.TimerResolutionMs);
+            game.PowerPlanMode = GameProfileValues.NormalizePowerPlanMode(game.PowerPlanMode);
+            game.NvLowLatencyMode = Math.Clamp(game.NvLowLatencyMode, 0, 2);
+            game.NvPowerMode = Math.Clamp(game.NvPowerMode, 0, 1);
+            game.NvFrameLimitFps = GameProfileValues.NormalizeFpsLimit(game.NvFrameLimitFps);
+        }
+        settings.GameProfiles = settings.GameProfiles
+            .Where(profile => profile.Executable.Length > 0)
+            .GroupBy(profile => profile.Executable, StringComparer.OrdinalIgnoreCase)
+            .Select(group => group.First())
+            .ToList();
         settings.GpuProfiles = (settings.GpuProfiles ?? new List<GearShift.Models.GpuProfile>())
             .Where(profile => profile is not null).ToList();
         foreach (var profile in settings.GpuProfiles)

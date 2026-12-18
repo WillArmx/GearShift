@@ -226,6 +226,7 @@ try
     TestVisualEffectsMask();
 
     TestGpuVfGridAndVoltageLimit();
+    TestGameEnginePolicies();
 
     Console.WriteLine($"OK_PHASE3: CPU={topo.SummaryText} | SysTimer={sysRes.CurrentMs:F2} ms ({sysRes.MinMs:F2}-{sysRes.MaxMs:F2}) | StandbyAvg={avgMemMs:F2} ms | DpcAvg={avgDpcMs:F2} ms | RevLimiterAvg={avgPbMs:F2} ms | SleepWakeAvg={timer.AverageWakeMs:F2} ms");
     return 0;
@@ -234,6 +235,93 @@ finally
 {
     try { Registry.CurrentUser.DeleteSubKeyTree(regSubKey, false); } catch { }
     try { Directory.Delete(tempDir, true); } catch { }
+}
+
+static void TestGameEnginePolicies()
+{
+    var hybrid = new CpuTopologyInfo(6, 8, true, true, 4, 4, 1, false,
+        0xFF, 0x0F, 0xF0, 0xFF, 0, 0b1111_0101);
+    Assert(GameSessionService.ResolveCpuMask("Auto", hybrid) == 0x0F, "Afinidad automática a P-Cores en híbrido");
+    Assert(GameSessionService.ResolveCpuMask("PCores", hybrid) == 0x0F, "Preset P-Cores");
+    Assert(GameSessionService.ResolveCpuMask("NoSmt", hybrid) == 0b1111_0101, "Preset sin SMT");
+    Assert(GameSessionService.ResolveCpuMask("All", hybrid) == 0xFF, "Preset todos");
+
+    var dualCcd = new CpuTopologyInfo(8, 16, true, false, 16, 0, 2, true,
+        0xFFFF, 0xFFFF, 0, 0x00FF, 0xFF00, 0x5555);
+    Assert(GameSessionService.ResolveCpuMask("Auto", dualCcd) == 0x00FF, "Afinidad automática a CCD0 en doble CCD");
+    Assert(GameSessionService.ResolveCpuMask("Ccd0", dualCcd) == 0x00FF, "Preset CCD0");
+
+    var regular = new CpuTopologyInfo(6, 12, true, false, 12, 0, 1, false,
+        0xFFF, 0xFFF, 0, 0xFFF, 0, 0x555);
+    Assert(GameSessionService.ResolveCpuMask("Auto", regular) == 0xFFF, "Equipo estándar no restringe núcleos");
+    Assert(GameSessionService.ResolveCpuMask("NoSmt", regular) == 0x555, "Preset sin SMT en estándar");
+
+    var schemes = new[] { GameSessionService.HighPerformanceGuid, GameSessionService.BalancedGuid };
+    Assert(GameSessionService.ChoosePowerScheme("Auto", schemes) == GameSessionService.HighPerformanceGuid, "Plan automático elige alto rendimiento");
+    Assert(GameSessionService.ChoosePowerScheme("Balanced", schemes) == GameSessionService.BalancedGuid, "Plan equilibrado disponible");
+    Assert(GameSessionService.ChoosePowerScheme("Ultimate", schemes) == GameSessionService.HighPerformanceGuid, "Plan máximo cae a alto rendimiento si falta");
+    Assert(GameSessionService.ChoosePowerScheme("Balanced", new[] { GameSessionService.HighPerformanceGuid }) == null, "Plan no disponible no se inventa");
+
+    var settings = new AppSettings
+    {
+        GameEngineCpuAffinity = true,
+        GameEngineCpuPreset = "Ccd0",
+        GameEngineTimer = true,
+        GameEngineTimerMs = 0.5,
+        GameEnginePowerPlan = true,
+        GameEnginePowerPlanMode = "High",
+        GameEngineNvDrs = true
+    };
+    var auto = GameSessionService.ResolvePolicy(settings, null);
+    Assert(auto.CpuPreset == "Ccd0" && Math.Abs(auto.TimerMs - 0.5) < 0.001 && auto.PowerPlanMode == "High"
+        && auto.NvLowLatencyMode == 1, "Política automática usa los valores globales");
+    var custom = new GameProfile
+    {
+        Executable = "Game", Enabled = true, UseAuto = false,
+        CpuAffinityEnabled = false, CpuAffinityPreset = "pcores",
+        TimerEnabled = true, TimerResolutionMs = 0.7,
+        PowerPlanEnabled = false, PowerPlanMode = "Ultra",
+        NvDrsEnabled = true, NvLowLatencyMode = 9, NvPowerMode = 5, NvFrameLimitFps = 12
+    };
+    var policy = GameSessionService.ResolvePolicy(settings, custom);
+    Assert(!policy.CpuAffinityEnabled && policy.CpuPreset == "PCores", "Perfil propio personaliza CPU");
+    Assert(Math.Abs(policy.TimerMs - 0.5) < 0.001 && !policy.PowerPlanEnabled && policy.PowerPlanMode == "Auto",
+        "Perfil propio normaliza temporizador y plan");
+    Assert(policy.NvLowLatencyMode == 2 && policy.NvPowerMode == 1 && policy.NvFrameLimitFps == 0,
+        "Perfil propio limita valores NvAPI");
+
+    Assert(GameSessionService.FindMatchingProfile(settings, "GAME") is null, "Sin perfil propio no hay coincidencia");
+    settings.GameProfiles.Add(new GameProfile { Executable = "MyGame", Enabled = true });
+    Assert(GameSessionService.FindMatchingProfile(settings, "mygame")?.Executable == "MyGame", "Perfil de juego sin distinguir mayúsculas");
+    settings.GameProfiles[0].Enabled = false;
+    Assert(GameSessionService.FindMatchingProfile(settings, "mygame") is { Enabled: false }, "Perfil desactivado se localiza para no aplicar nada");
+
+    Assert(GameProfileValues.NormalizeExecutable(@"C:\Games\Foo.exe") == "Foo", "Ejecutable normalizado");
+    Assert(GameProfileValues.NormalizeFpsLimit(10) == 0 && GameProfileValues.NormalizeFpsLimit(60) == 60,
+        "Límite de FPS seguro");
+    Assert(GameProfileValues.NormalizeTimerMs(0.7) == 0.5 && GameProfileValues.NormalizeTimerMs(0.9) == 1.0,
+        "Resolución de temporizador normalizada");
+
+    var path = Path.Combine(Path.GetTempPath(), "GearShift-game-profiles-" + Guid.NewGuid().ToString("N") + ".json");
+    try
+    {
+        File.WriteAllText(path, """
+        {"GameProfiles":[{"Executable":"C:\\Games\\Foo.exe","DisplayName":" Foo ","UseAuto":false,"CpuAffinityPreset":"pcores","TimerResolutionMs":0.7,"PowerPlanMode":"Ultra","NvLowLatencyMode":9,"NvPowerMode":-2,"NvFrameLimitFps":12},{"Executable":"foo","DisplayName":"Dup"}]}
+        """);
+        var normalized = new SettingsService(path).Current;
+        Assert(normalized.GameProfiles.Count == 1, "Normalización elimina perfiles de juego duplicados");
+        var profile = normalized.GameProfiles[0];
+        Assert(profile.Executable == "Foo" && profile.DisplayName == "Foo", "Normalización limpia ejecutable y nombre");
+        Assert(profile.CpuAffinityPreset == "PCores" && profile.TimerResolutionMs == 0.5 && profile.PowerPlanMode == "Auto",
+            "Normalización corrige valores de perfil de juego");
+        Assert(profile.NvLowLatencyMode == 2 && profile.NvPowerMode == 0 && profile.NvFrameLimitFps == 0,
+            "Normalización corrige ajustes NvAPI del perfil");
+    }
+    finally
+    {
+        try { File.Delete(path); } catch { }
+    }
+    Console.WriteLine("OK_GAME_ENGINE: perfil automático, afinidad por topología, plan de energía, NvAPI DRS y perfiles por juego");
 }
 
 static void TestSimulatedHybridTopology()

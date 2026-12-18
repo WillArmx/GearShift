@@ -1567,3 +1567,58 @@ NDU deshabilitado y detenido.	NDU disabled and stopped.
 No se encontró un respaldo válido de NDU.	No valid NDU backup was found.
 NDU restaurado.	NDU restored.
 Se restauró el registro de NDU; reinicia para completar la restauración: {0}	NDU registry restored; restart to complete restoration: {0}
+Motor de juego activo: esperando un juego.	Game engine active: waiting for a game.
+Motor de juego desactivado.	Game engine disabled.
+Estado del motor de juego desconocido.	Unknown game engine state.
+afinidad CPU	CPU affinity
+temporizador {0:0.#} ms	timer {0:0.#} ms
+plan de energía	power plan
+perfil NVIDIA DRS	NVIDIA DRS profile
+batería: temporizador y plan sin cambios	battery: timer and power plan unchanged
+Sesión de juego: {0}.	Game session: {0}.
+Sesión de juego: {0} · {1}.	Game session: {0} · {1}.
+El respaldo del perfil de juego está incompleto.	The game profile backup is incomplete.
+Las funciones de perfiles por juego NvAPI_DRS no están disponibles en este controlador.	Per-game NvAPI_DRS profile functions are not available in this driver.
+El proceso del juego no tiene una ruta de ejecutable válida para NVIDIA DRS.	The game process has no valid executable path for NVIDIA DRS.
+El respaldo DRS del juego no es válido; no se aplicó nada: {0}	The game DRS backup is not valid; nothing was applied: {0}
+El perfil DRS guardado para el juego ya no existe; no se reaplicó.	The saved DRS profile for the game no longer exists; it was not reapplied.
+No se pudo crear el perfil DRS del juego (código {0}).	Could not create the game DRS profile (code {0}).
+No se pudo asociar el ejecutable al perfil DRS del juego (código {0}).	Could not associate the executable with the game DRS profile (code {0}).
+No se pudo guardar el respaldo DRS del juego; no se aplicó nada: {0}	Could not save the game DRS backup; nothing was applied: {0}
+Error al guardar el perfil DRS del juego (código {0}); se revirtió.	Error saving the game DRS profile (code {0}); it was rolled back.
+Perfil NVIDIA del juego aplicado en «{0}».	Game NVIDIA profile applied to «{0}».
+Algunos ajustes NVIDIA del juego no fueron aceptados por este driver; los compatibles se guardaron.	Some game NVIDIA settings were not accepted by this driver; compatible ones were saved.
+No hay perfil DRS de juego que restaurar.	There is no game DRS profile to restore.
+El respaldo DRS del juego no es válido: {0}	The game DRS backup is not valid: {0}
+No se pudo restaurar el perfil DRS del juego (código {0}). El respaldo se conserva.	Could not restore the game DRS profile (code {0}). The backup is kept.
+No se pudo guardar la restauración DRS del juego (código {0}); el respaldo se conserva.	Could not save the game DRS restoration (code {0}); the backup is kept.
+El perfil DRS del juego ya no existía; respaldo limpiado.	The game DRS profile no longer existed; backup cleaned up.
+Perfil NVIDIA del juego restaurado.	Game NVIDIA profile restored.
+Perfil NVIDIA del juego aplicado en «{0}»; Ultra Low Latency no está disponible en este driver y se usó latencia baja normal.	Game NVIDIA profile applied to «{0}»; Ultra Low Latency is not available in this driver, so normal low latency was used.
+No se pudo abrir el perfil DRS del juego (código {0}). El respaldo se conserva.	Could not open the game DRS profile (code {0}). The backup is kept.
+No se pudo cargar el perfil DRS.	Could not load the DRS profile.
+Driver NVIDIA / nvapi64.dll no disponible en este equipo.	NVIDIA driver / nvapi64.dll not available on this PC.
+Perfil desactivado	Profile disabled
+Usa los ajustes automáticos	Uses automatic settings
+CPU: {0}	CPU: {0}
+Temporizador {0:0.#} ms	Timer {0:0.#} ms
+Energía: {0}	Power: {0}
+NVIDIA DRS · límite {0} FPS	NVIDIA DRS · {0} FPS limit
+NVIDIA DRS	NVIDIA DRS
+Sin ajustes activos	No active settings
+Auto (topología)	Auto (topology)
+Alto rendimiento	High performance
+Máximo rendimiento	Ultimate performance
+Equilibrado	Balanced
+Auto	Auto
+Escribe el nombre del ejecutable del juego (por ejemplo Cyberpunk2077.exe).	Enter the game executable name (for example Cyberpunk2077.exe).
+Ya existe un perfil para {0}.	A profile already exists for {0}.
+Perfil de juego añadido: {0}.	Game profile added: {0}.
+[JUEGO] Perfil añadido: {0}.	[GAME] Profile added: {0}.
+Perfil de juego quitado: {0}.	Game profile removed: {0}.
+[JUEGO] Perfil quitado: {0}.	[GAME] Profile removed: {0}.
+Alineando interrupciones y RSS según la topología CPU...	Aligning interrupts and RSS by CPU topology...
+Restaurando interrupciones y RSS guardados...	Restoring saved interrupts and RSS...
+[JUEGO] Interrupciones: {0}	[GAME] Interrupts: {0}
+Interrupciones y RSS restaurados: {0}; con error: {1}.	Interrupts and RSS restored: {0}; failed: {1}.
+[JUEGO] {0}	[GAME] {0}

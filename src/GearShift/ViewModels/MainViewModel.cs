@@ -322,6 +322,8 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
             GpuFanPoints.Add(new GpuFanPoint(point.TemperatureC, point.FanPercent));
         foreach (var rule in Settings.ProcessRules) ProcessRules.Add(rule);
         foreach (var profile in Settings.GpuProfiles) GpuProfiles.Add(profile);
+        InitializeGameProfiles();
+        RefreshGameEngineStatus();
         SelectedGpuProfile = GpuProfiles.FirstOrDefault();
         _gpuFanCurveEnabled = Settings.GpuFanCurveEnabled;
         _gpuFanMinimumFloor = Settings.GpuFanMinimumFloor;
@@ -582,6 +584,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
         ThemeService.ThemeChanged -= OnThemeChanged;
         try { StopResidentServicesLoop(); } catch { }
         try { _revLimiterService.Dispose(); } catch { }
+        try { _gameSessionService.Dispose(); } catch { }
         try { _latencyService.Dispose(); } catch { }
         // Al cerrar, volcamos el guardado que estuviera esperando los 200 ms del debounce.
         try { _settingsService.FlushPendingSave(); } catch { }

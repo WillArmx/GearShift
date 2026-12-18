@@ -533,8 +533,12 @@ public sealed partial class MainViewModel
         }
 
         StatusText = "Iniciando el motor en segundo plano...";
+        // El motor independiente asume las sesiones de juego: se cierran las locales antes
+        // de arrancarlo para no dejar perfiles DRS ni afinidad duplicados.
+        try { _gameSessionService.EndAll(); } catch { }
         var started = await Task.Run(_engineLauncher.Start);
         EngineRunning = started;
+        if (!started) SyncResidentServicesLoop();
         AppendLog(started
             ? "Motor independiente iniciado; seguirá activo al cerrar la ventana."
             : "No se pudo iniciar el motor independiente. Revisa el registro del motor.",

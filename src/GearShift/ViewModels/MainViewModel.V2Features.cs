@@ -207,13 +207,16 @@ public sealed partial class MainViewModel
     // motor está detenido.
     public void SyncResidentServicesLoop()
     {
-        var shouldRunInUi = !EngineRunning && (Settings.RevLimiterEnabled || Settings.RamAutoEnabled);
+        var shouldRunInUi = !EngineRunning && (Settings.RevLimiterEnabled || Settings.RamAutoEnabled || Settings.GameEngineEnabled);
         lock (_residentLock)
         {
             if (!shouldRunInUi)
             {
                 StopResidentServicesLoopLocked();
                 if (EngineRunning) _revLimiterService.RestoreAll();
+                // El motor independiente toma el relevo de las sesiones de juego; si no hay
+                // motor, aquí se restauran afinidad, temporizador, plan y perfiles DRS.
+                try { _gameSessionService.EndAll(); } catch { }
                 return;
             }
             if (_residentTask is not null && !_residentTask.IsCompleted)
@@ -338,6 +341,12 @@ public sealed partial class MainViewModel
                         : null;
                     _revLimiterService.Tick(true, customGameExecutables: customGames);
                     RunOnUI(() => OnPropertyChanged(nameof(RevLimiterStatusText)));
+                }
+
+                if (Settings.GameEngineEnabled)
+                {
+                    try { _gameSessionService.Apply(Settings); } catch { }
+                    RunOnUI(RefreshGameEngineStatus);
                 }
             }
         }

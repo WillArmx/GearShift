@@ -20,6 +20,21 @@ public sealed class AppSettings
     // cambia nada de los procesos del sistema.
     public List<ProcessRule> ProcessRules { get; set; } = new();
 
+    // Motor de juego opcional: al detectar un juego aplica un perfil automático o propio y lo
+    // restaura al cerrarlo. Todo queda desactivado hasta que el usuario lo enciende.
+    public bool GameEngineEnabled { get; set; }
+    public bool GameEngineAutoDetect { get; set; } = true;
+    public bool GameEngineCpuAffinity { get; set; } = true;
+    public string GameEngineCpuPreset { get; set; } = "Auto";
+    public bool GameEngineTimer { get; set; } = true;
+    public double GameEngineTimerMs { get; set; } = 1.0;
+    public bool GameEnginePowerPlan { get; set; } = true;
+    public string GameEnginePowerPlanMode { get; set; } = "Auto";
+    public bool GameEngineNvDrs { get; set; } = true;
+    public bool GameEngineOnlyOnAc { get; set; } = true;
+    public bool GameEngineAutoAlignInterrupts { get; set; }
+    public List<GameProfile> GameProfiles { get; set; } = new();
+
     // Optimización automática de memoria: una sola tarea combina la limpieza de RAM y la
     // purga de la lista Standby.
     public bool RamAutoEnabled { get; set; }

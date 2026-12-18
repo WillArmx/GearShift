@@ -25,6 +25,9 @@ public sealed class EngineService : IDisposable
 
     // Reglas por aplicación: prioridad y afinidad que el usuario guardó en el Centro de control.
     private readonly ProcessRulesService _rules = new();
+
+    // Sesiones de juego opcionales: afinidad CPU, temporizador, plan de energía y DRS NVIDIA.
+    private readonly GameSessionService _gameSessions = new();
     private readonly RevLimiterService _revLimiter = new();
     private readonly SystemInfoService _systemInfo = new();
 
@@ -162,6 +165,8 @@ public sealed class EngineService : IDisposable
             _settings.Reload();
             var settings = _settings.Current;
             LocalizationService.SetLanguageCode(settings.Language);
+
+            try { _gameSessions.Apply(settings); } catch { }
 
             if (settings.RevLimiterEnabled)
             {
@@ -665,6 +670,8 @@ public sealed class EngineService : IDisposable
         try { _processes.RestoreBoosted(); } catch { }
         // El Turbo devuelve al sistema las prioridades originales del juego.
         try { _turbo.Dispose(); } catch { }
+        // Restaura afinidad, temporizador, plan de energía y perfiles DRS de juego.
+        try { _gameSessions.Dispose(); } catch { }
 
         // Al detenerse el motor el ventilador vuelve al automático.
         try { _gpu.Dispose(); } catch { }

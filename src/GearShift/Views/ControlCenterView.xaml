@@ -15,6 +15,8 @@
                              Style="{StaticResource SubTabRadio}" Checked="CcSubTab_Changed"/>
                 <RadioButton x:Name="TabTurboPro" Content="{DynamicResource Str_ControlCenter_023}"
                              Style="{StaticResource SubTabRadio}" Checked="CcSubTab_Changed"/>
+                <RadioButton x:Name="TabGame" Content="{DynamicResource Str_ControlCenter_058}"
+                             Style="{StaticResource SubTabRadio}" Checked="CcSubTab_Changed"/>
                 <RadioButton x:Name="TabStartup" Content="{DynamicResource Str_ControlCenter_024}"
                              Style="{StaticResource SubTabRadio}" Checked="CcSubTab_Changed"/>
             </StackPanel>
@@ -371,7 +373,10 @@
             </StackPanel>
         </ScrollViewer>
 
-        <!-- Subpestaña 3: Arranque -->
+        <!-- Subpestaña 3: Motor de juego -->
+        <views:GameEngineView x:Name="GamePanel" Grid.Row="1" Visibility="Collapsed"/>
+
+        <!-- Subpestaña 4: Arranque -->
         <views:StartupView x:Name="StartupPanel" Grid.Row="1" Visibility="Collapsed"/>
     </Grid>
 </UserControl>

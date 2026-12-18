@@ -40,10 +40,13 @@ public partial class ControlCenterView : UserControl, IPageActions
 
     private async void CcSubTab_Changed(object sender, RoutedEventArgs e)
     {
-        if (ProcessesPanel is null || TurboProPanel is null || StartupPanel is null) return;
+        if (ProcessesPanel is null || TurboProPanel is null || GamePanel is null || StartupPanel is null) return;
         ProcessesPanel.Visibility = TabProcesses.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         TurboProPanel.Visibility = TabTurboPro.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        GamePanel.Visibility = TabGame.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         StartupPanel.Visibility = TabStartup.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        if (TabGame.IsChecked == true && Vm is { } gameVm)
+            gameVm.RefreshGameEngineStatus();
         if (TabStartup.IsChecked == true && Vm is { } vm)
             await vm.RefreshStartupAsync();
     }
