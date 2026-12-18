@@ -699,4 +699,7 @@
     <sys:String x:Key="Str_GameEngine_048">Remove profile</sys:String>
     <sys:String x:Key="Str_GameEngine_049">Enabled</sys:String>
     <sys:String x:Key="Str_GameEngine_050">Add game profile</sys:String>
+    <sys:String x:Key="Str_Gpu_140">V/F curve &amp; clocks</sys:String>
+    <sys:String x:Key="Str_Gpu_141">Voltage/frequency curve with global offset; memory clock is independent. Voltage is controlled by the V/F curve voltage limit for undervolting.</sys:String>
+    <sys:String x:Key="Str_Gpu_142">Apply memory</sys:String>
 </ResourceDictionary>

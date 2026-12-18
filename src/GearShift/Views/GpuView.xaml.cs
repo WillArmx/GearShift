@@ -738,10 +738,6 @@ public partial class GpuView : UserControl, IPageActions
         VfApplyButton.IsEnabled = editable && !busy;
         VfRevertButton.IsEnabled = (Vm?.GpuVfEnabled == true || Vm?.Settings.GpuVfApplied == true) && !busy;
 
-        VfCoreSlider.IsEnabled = gpuAvailable && !busy;
-        VfCoreBox.IsEnabled = gpuAvailable && !busy;
-        VfVoltageSlider.IsEnabled = gpuAvailable && !busy;
-        VfVoltageOffsetBox.IsEnabled = gpuAvailable && !busy;
         VfMemorySlider.IsEnabled = gpuAvailable && !busy;
         VfMemoryBox.IsEnabled = gpuAvailable && !busy;
         ClockApplyButton.IsEnabled = gpuAvailable && !busy;

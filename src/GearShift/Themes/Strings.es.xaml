@@ -699,4 +699,7 @@
     <sys:String x:Key="Str_GameEngine_048">Quitar perfil</sys:String>
     <sys:String x:Key="Str_GameEngine_049">Activo</sys:String>
     <sys:String x:Key="Str_GameEngine_050">Añadir perfil de juego</sys:String>
+    <sys:String x:Key="Str_Gpu_140">Curva V/F y relojes</sys:String>
+    <sys:String x:Key="Str_Gpu_141">Curva tensión/frecuencia con desplazamiento global; reloj de memoria independiente. El voltaje se controla con el límite de voltaje de la curva V/F para undervolting.</sys:String>
+    <sys:String x:Key="Str_Gpu_142">Aplicar memoria</sys:String>
 </ResourceDictionary>

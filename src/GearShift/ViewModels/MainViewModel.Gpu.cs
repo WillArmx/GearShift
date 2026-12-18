@@ -242,18 +242,6 @@ public sealed partial class MainViewModel
     public Visibility GpuSelectorVisible => GpuCount > 1
         ? Visibility.Visible : Visibility.Collapsed;
 
-    public int GpuCoreOffsetMhz
-    {
-        get => _gpuCoreOffsetMhz;
-        set
-        {
-            _gpuCoreOffsetMhz = Math.Clamp(value, -300, 300);
-            Settings.GpuCoreOffsetMhz = _gpuCoreOffsetMhz;
-            _settingsService.ScheduleSave();
-            OnPropertyChanged();
-        }
-    }
-
     public int GpuMemoryOffsetMhz
     {
         get => _gpuMemoryOffsetMhz;
@@ -261,18 +249,6 @@ public sealed partial class MainViewModel
         {
             _gpuMemoryOffsetMhz = Math.Clamp(value, -1000, 1500);
             Settings.GpuMemoryOffsetMhz = _gpuMemoryOffsetMhz;
-            _settingsService.ScheduleSave();
-            OnPropertyChanged();
-        }
-    }
-
-    public int GpuVoltageOffsetMv
-    {
-        get => _gpuVoltageOffsetMv;
-        set
-        {
-            _gpuVoltageOffsetMv = Math.Clamp(value, -200, 100);
-            Settings.GpuVoltageOffsetMv = _gpuVoltageOffsetMv;
             _settingsService.ScheduleSave();
             OnPropertyChanged();
         }
@@ -572,9 +548,9 @@ public sealed partial class MainViewModel
             Name = name,
             FanCurveEnabled = _gpuFanCurveEnabled,
             FanPoints = GpuFanPoints.Select(p => new GpuFanPoint(p.TemperatureC, p.FanPercent)).ToList(),
-            CoreOffsetMhz = _gpuCoreOffsetMhz,
+            CoreOffsetMhz = 0,
             MemoryOffsetMhz = _gpuMemoryOffsetMhz,
-            VoltageOffsetMv = _gpuVoltageOffsetMv
+            VoltageOffsetMv = 0
         };
 
         var existing = GpuProfiles.FirstOrDefault(p =>
@@ -619,9 +595,7 @@ public sealed partial class MainViewModel
         GpuFanPoints.Clear();
         foreach (var point in profile.FanPoints)
             GpuFanPoints.Add(new GpuFanPoint(point.TemperatureC, point.FanPercent));
-        GpuCoreOffsetMhz = profile.CoreOffsetMhz;
         GpuMemoryOffsetMhz = profile.MemoryOffsetMhz;
-        GpuVoltageOffsetMv = profile.VoltageOffsetMv;
 
         AppendLog(L.Tr("[GPU] Aplicando el perfil «{0}»: {1}.", profile.Name, profile.DetailText), LogLevel.Info);
         GpuResultText = L.Tr("Aplicando el perfil «{0}»...", profile.Name);
@@ -636,7 +610,7 @@ public sealed partial class MainViewModel
             await RevertGpuFanCurveAsync();
         }
 
-        if (profile.CoreOffsetMhz != 0 || profile.MemoryOffsetMhz != 0 || profile.VoltageOffsetMv != 0)
+        if (profile.MemoryOffsetMhz != 0)
             await ApplyGpuSettingsAsync();
         else if (Settings.GpuTuningApplied)
             await RevertGpuClockSettingsAsync();
@@ -1159,20 +1133,20 @@ public sealed partial class MainViewModel
     {
         if (IsBusy) return;
         IsBusy = true;
-        StatusText = "Aplicando relojes y voltaje...";
+        StatusText = "Aplicando reloj de memoria...";
         try
         {
             var offsets = new GpuClockSettings
             {
-                CoreOffsetMhz = _gpuCoreOffsetMhz,
+                CoreOffsetMhz = 0,
                 MemoryOffsetMhz = _gpuMemoryOffsetMhz,
-                VoltageOffsetMv = _gpuVoltageOffsetMv
+                VoltageOffsetMv = 0
             };
             var (completed, result) = await WaitWithTimeout(
                 Task.Run(() => _gpuControl.SetClockSettings(offsets)), GpuWriteTimeoutMs);
             if (!completed)
             {
-                MarkGpuFault("El controlador no respondió al aplicar relojes/voltaje.");
+                MarkGpuFault("El controlador no respondió al aplicar reloj de memoria.");
                 GpuResultText = _gpuControl.FaultMessage;
                 AppendLog(L.Tr("[GPU] {0}", GpuResultText), LogLevel.Error);
                 StatusText = GpuResultText;
@@ -1183,8 +1157,8 @@ public sealed partial class MainViewModel
             AppendLog(L.Tr("[GPU] {0}", result.Message), result.Success ? LogLevel.Success : LogLevel.Error);
             if (result.Success)
             {
-                RecordGpuTuningApplied(offsets.CoreOffsetMhz, offsets.MemoryOffsetMhz, offsets.VoltageOffsetMv);
-                ShowGpuConfirmation("Relojes y voltaje aplicados");
+                RecordGpuTuningApplied(0, offsets.MemoryOffsetMhz, 0);
+                ShowGpuConfirmation("Reloj de memoria aplicado");
             }
 
             await RefreshGpuAsync();
@@ -1192,7 +1166,7 @@ public sealed partial class MainViewModel
         }
         catch (Exception ex)
         {
-            GpuResultText = L.Tr("Error al aplicar los ajustes de GPU: {0}", ex.Message);
+            GpuResultText = L.Tr("Error al aplicar el reloj de memoria: {0}", ex.Message);
             AppendLog(L.Tr("[GPU] {0}", GpuResultText), LogLevel.Error);
             StatusText = GpuResultText;
         }
@@ -1312,27 +1286,26 @@ public sealed partial class MainViewModel
         finally { IsBusy = false; }
     }
 
-    /// <summary>Restituye clocks y voltaje sin modificar ninguna de las dos curvas.</summary>
+    /// <summary>Restituye reloj de memoria sin modificar la curva V/F ni el ventilador.</summary>
     public async Task<bool> RevertGpuClockSettingsAsync()
     {
         if (IsBusy) return false;
-        if (!Settings.GpuTuningApplied
-            && _gpuCoreOffsetMhz == 0 && _gpuMemoryOffsetMhz == 0 && _gpuVoltageOffsetMv == 0)
+        if (!Settings.GpuTuningApplied && _gpuMemoryOffsetMhz == 0)
         {
-            GpuResultText = "Los relojes y el voltaje ya están en sus valores de fábrica.";
+            GpuResultText = "El reloj de memoria ya está en su valor de fábrica.";
             StatusText = GpuResultText;
             return true;
         }
 
         IsBusy = true;
-        StatusText = "Restaurando relojes y voltaje...";
+        StatusText = "Restaurando reloj de memoria...";
         try
         {
             var (completed, result) = await WaitWithTimeout(
                 Task.Run(_gpuControl.RestoreClockDefaults), GpuWriteTimeoutMs);
             if (!completed)
             {
-                MarkGpuFault("El controlador no respondió al restaurar los relojes.");
+                MarkGpuFault("El controlador no respondió al restaurar el reloj de memoria.");
                 GpuResultText = _gpuControl.FaultMessage;
                 AppendLog(L.Tr("[GPU] {0}", GpuResultText), LogLevel.Error);
                 StatusText = GpuResultText;
@@ -1340,30 +1313,26 @@ public sealed partial class MainViewModel
             }
             if (result is not { Success: true })
             {
-                GpuResultText = result?.Message ?? "No se pudieron restaurar los relojes.";
+                GpuResultText = result?.Message ?? "No se pudo restaurar el reloj de memoria.";
                 AppendLog(L.Tr("[GPU] {0}", GpuResultText), LogLevel.Warning);
                 StatusText = GpuResultText;
                 return false;
             }
 
-            GpuCoreOffsetMhz = 0;
             GpuMemoryOffsetMhz = 0;
-            GpuVoltageOffsetMv = 0;
             Settings.GpuTuningApplied = false;
-            Settings.GpuAppliedCoreOffsetMhz = 0;
             Settings.GpuAppliedMemoryOffsetMhz = 0;
-            Settings.GpuAppliedVoltageOffsetMv = 0;
             _settingsService.ScheduleSave();
             GpuResultText = result.Message;
             StatusText = GpuResultText;
-            ShowGpuConfirmation("Relojes y voltaje revertidos");
+            ShowGpuConfirmation("Reloj de memoria revertido");
             AppendLog(L.Tr("[GPU] {0}", result.Message), LogLevel.Success);
             await RefreshGpuAsync();
             return true;
         }
         catch (Exception ex)
         {
-            GpuResultText = L.Tr("Error al restaurar los relojes: {0}", ex.Message);
+            GpuResultText = L.Tr("Error al restaurar el reloj de memoria: {0}", ex.Message);
             AppendLog(L.Tr("[GPU] {0}", GpuResultText), LogLevel.Error);
             StatusText = GpuResultText;
             return false;
@@ -1413,9 +1382,7 @@ public sealed partial class MainViewModel
                 StatusText = GpuResultText;
                 return GpuUndoOutcome.Failed;
             }
-            GpuCoreOffsetMhz = 0;
             GpuMemoryOffsetMhz = 0;
-            GpuVoltageOffsetMv = 0;
             _gpuFanCurveEnabled = false;
             Settings.GpuFanCurveEnabled = false;
             Settings.GpuFanManualActive = false;

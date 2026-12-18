@@ -28,10 +28,8 @@ public sealed class GpuProfile : INotifyPropertyChanged
             var parts = new List<string>();
             var hasCurve = FanCurveEnabled && FanPoints.Count >= 2;
             parts.Add(hasCurve ? LocalizationService.Tr("Curva de ventilador") : LocalizationService.Tr("Ventilador automático"));
-            if (CoreOffsetMhz != 0) parts.Add(LocalizationService.Tr("Núcleo {0} MHz", Signed(CoreOffsetMhz)));
             if (MemoryOffsetMhz != 0) parts.Add(LocalizationService.Tr("Memoria {0} MHz", Signed(MemoryOffsetMhz)));
-            if (VoltageOffsetMv != 0) parts.Add(LocalizationService.Tr("Voltaje {0} mV", Signed(VoltageOffsetMv)));
-            if (!hasCurve && CoreOffsetMhz == 0 && MemoryOffsetMhz == 0 && VoltageOffsetMv == 0)
+            if (!hasCurve && MemoryOffsetMhz == 0)
                 parts.Add(LocalizationService.Tr("Sin overclock"));
             return string.Join(" · ", parts);
         }
