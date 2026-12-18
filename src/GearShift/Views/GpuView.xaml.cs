@@ -148,6 +148,14 @@ public partial class GpuView : UserControl, IPageActions
             if (Vm?.GpuVfReadFailed == true && !string.IsNullOrWhiteSpace(Vm.GpuVfStatusText))
                 _vfReadFailure = Vm.GpuVfStatusText;
         }
+        else if (e.PropertyName == nameof(MainViewModel.IsBusy))
+        {
+            // El escaneo inicial puede terminar después de abrir la página: sin esto los
+            // controles se quedaban deshabilitados hasta el siguiente cambio de GPU.
+            UpdateControlStates();
+            UpdateVfLimitState();
+            SyncFanGraph();
+        }
     }
 
     private void Vm_GpuVfCurveUpdated() => SyncVfGraph();
@@ -344,6 +352,7 @@ public partial class GpuView : UserControl, IPageActions
             {
                 VfGraph.MarkerX = double.NaN;
                 VfGraph.MarkerLabel = null;
+                VfGraph.IsPointDimmed = null;
             }
             ConfigureVfGraphBounds();
 
@@ -485,6 +494,7 @@ public partial class GpuView : UserControl, IPageActions
             i)).ToList();
         VfGraph.MarkerX = limit > 0 ? limit : double.NaN;
         VfGraph.MarkerLabel = limit > 0 ? $"{limit} mV" : null;
+        VfGraph.IsPointDimmed = p => limit > 0 && p.X > limit;
         // La vista previa se fija antes: SetPoints vuelve a dibujar la gráfica.
         VfGraph.SetPreviewCurve(BuildVfPreviewCurve(minFrequency, maxFrequency));
         VfGraph.SetPoints(points);

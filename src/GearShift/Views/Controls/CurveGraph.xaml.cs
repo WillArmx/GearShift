@@ -110,6 +110,9 @@ public sealed partial class CurveGraph : UserControl
     /// <summary>Etiqueta opcional de la línea vertical.</summary>
     public string? MarkerLabel { get; set; }
 
+    /// <summary>Puntos que se dibujan atenuados (por ejemplo, los que superan un límite).</summary>
+    public Func<GraphPoint, bool>? IsPointDimmed { get; set; }
+
     /// <summary>Se dispara después de cada arrastre, adición o borrado.</summary>
     public event EventHandler? PointsChanged;
 
@@ -398,6 +401,7 @@ public sealed partial class CurveGraph : UserControl
                 Fill = ResourceBrush(handleKey),
                 Stroke = ResourceBrush("CurveHandleStrokeBrush"),
                 StrokeThickness = selected ? 3 : 2,
+                Opacity = !selected && IsPointDimmed?.Invoke(p) == true ? 0.38 : 1.0,
                 Tag = i,
                 ToolTip = FormatPoint(p)
             };

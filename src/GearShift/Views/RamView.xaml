@@ -11,7 +11,7 @@
                     <StackPanel>
                         <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                             <TextBlock Text="{DynamicResource Str_Ram_001}" Style="{StaticResource MetricLabel}"/>
-                            <Border Grid.Column="1" Style="{StaticResource StatusChip}" Padding="8,3"><StackPanel Orientation="Horizontal"><TextBlock Text="{DynamicResource Str_Ram_002}" Style="{StaticResource MutedText}" FontSize="11.5"/><TextBlock Text="{Binding MemoryPressureText}" FontSize="11.5" FontWeight="SemiBold"/></StackPanel></Border>
+                            <Border Grid.Column="1" Style="{StaticResource StatusChip}" Padding="8,3"><StackPanel Orientation="Horizontal"><TextBlock Text="{DynamicResource Str_Ram_002}" Style="{StaticResource MutedText}" FontSize="11.5"/><TextBlock Text="{Binding MemoryPressureText}" FontSize="11.5" FontWeight="SemiBold" Margin="4,0,0,0"/></StackPanel></Border>
                         </Grid>
                         <StackPanel Orientation="Horizontal" Margin="0,7,0,0">
                             <TextBlock Text="{Binding MemoryAvailableMb, StringFormat={}{0:N0}}" FontFamily="{StaticResource DataFont}" FontSize="35" FontWeight="SemiBold"/>
@@ -61,7 +61,9 @@
                     <StackPanel>
                         <TextBlock Text="{DynamicResource Str_Ram_010}" Style="{StaticResource SectionTitle}"/>
                         <TextBlock Style="{StaticResource MutedText}" FontSize="12.5" Margin="0,5,0,0" Text="{DynamicResource Str_Ram_011}"/>
-                        <CheckBox Content="{DynamicResource Str_Ram_020}" IsChecked="{Binding RamAutoEnabled, Mode=TwoWay}" Margin="0,14,0,0"/>
+                        <CheckBox IsChecked="{Binding RamAutoEnabled, Mode=TwoWay}" Margin="0,14,0,0">
+                            <TextBlock Text="{DynamicResource Str_Ram_020}" TextWrapping="Wrap"/>
+                        </CheckBox>
                         <TextBlock Text="{DynamicResource Str_Ram_012}" Style="{StaticResource FieldLabel}"/>
                         <TextBox Text="{Binding RamMinAvailableMb, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"/>
                         <TextBlock Text="{DynamicResource Str_Ram_013}" Style="{StaticResource FieldLabel}"/>
