@@ -8,7 +8,7 @@ namespace GearShift.Services;
 /// <summary>
 /// Cálculos compartidos por la interfaz y el motor para la curva tensión/frecuencia.
 /// Los controles usan voltajes reales detectados por NVAPI y modifican únicamente la
-/// frecuencia associated a cada voltaje. El resto de escalones conserva la curva de fábrica
+/// frecuencia correspondiente a cada voltaje. El resto de escalones conserva la curva de fábrica
 /// y recibe de forma continua la diferencia introducida por los puntos de control.
 /// </summary>
 public static class GpuVfCurveMath

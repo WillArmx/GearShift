@@ -13,7 +13,7 @@ public partial class ShortcutsDialog : Window
         InitializeComponent();
         var version = Assembly.GetEntryAssembly()?.GetName().Version;
         AboutText.Text = L.Tr("Versión {0} · Windows 10 / 11 · Los cambios de registro guardan el estado original antes de escribir.",
-            version is null ? "2.3.0" : $"{version.Major}.{version.Minor}.{version.Build}");
+            version is null ? "2.6.0" : $"{version.Major}.{version.Minor}.{version.Build}");
     }
 
     private void Close_Click(object sender, RoutedEventArgs e) => Close();

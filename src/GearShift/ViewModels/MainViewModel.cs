@@ -251,7 +251,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
     public MainViewModel()
     {
         var version = Assembly.GetEntryAssembly()?.GetName().Version;
-        AppVersion = version is null ? "2.3.0" : $"{version.Major}.{version.Minor}.{version.Build}";
+        AppVersion = version is null ? "2.6.0" : $"{version.Major}.{version.Minor}.{version.Build}";
         VersionLine = $"v{AppVersion}  ·  Windows 10 / 11";
 
         LocalizationService.Apply(Settings.Language);
