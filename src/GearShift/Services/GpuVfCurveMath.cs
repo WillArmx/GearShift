@@ -22,6 +22,16 @@ public static class GpuVfCurveMath
     public const int MaxControlPoints = 64;
     public const int DefaultControlPointCount = 4;
     public const int MinimumVoltageGapMv = 1;
+
+    /// <summary>
+    /// Conserva el voltaje exacto elegido por el usuario. Los escalones de cada GPU no
+    /// siempre coinciden con 25 mV; solo cero desactiva el límite.
+    /// </summary>
+    public static int NormalizeMaxVoltage(int voltageMv)
+        => voltageMv <= 0
+            ? 0
+            : Math.Clamp(voltageMv, AbsoluteMinVoltageMv + 1, AbsoluteMaxVoltageMv);
+
     /// <summary>Primer voltaje editable de la rejilla fija (estilo Afterburner).</summary>
     public const int GridStartVoltageMv = 450;
     /// <summary>Separación fija entre puntos de control de la curva V/F.</summary>
@@ -307,7 +317,9 @@ public static class GpuVfCurveMath
 
         // Límite de voltaje: por encima del límite la curva se aplana a la frecuencia del
         // límite. El controlador no sube más de voltaje porque no hay ganancia de frecuencia.
-        if (maxVoltageMv > 0 && orderedCurve.Count > 0)
+        if (maxVoltageMv > 0
+            && orderedCurve.Count > 0
+            && maxVoltageMv <= orderedCurve[^1].VoltageMv)
         {
             var limitCurve = orderedCurve
                 .Select(p => (p.VoltageMv, Frequency: targets.TryGetValue(p.Index, out var t) ? t : p.BaseFrequencyMhz))
@@ -318,13 +330,18 @@ public static class GpuVfCurveMath
             capTarget = Math.Clamp(capTarget, minFrequency, maxFrequency);
             foreach (var point in orderedCurve)
             {
-                if (point.VoltageMv >= maxVoltageMv)
-                    targets[point.Index] = capTarget;
+                // Limita también los puntos inferiores que sobrepasen el objetivo en el
+                // punto de corte. Si se deja un pico antes del corte, la pasada de
+                // monotonía posterior volvería a elevar el tramo aplanado y anularía el cap.
+                targets[point.Index] = point.VoltageMv >= maxVoltageMv
+                    ? capTarget
+                    : Math.Min(targets[point.Index], capTarget);
             }
         }
 
         // El controlador mantiene la curva monótona: ningún escalón puede quedar por debajo
-        // del anterior. Se corrige aquí para que lo que se muestra sea lo que se aplica.
+        // del anterior. Se corrige aquí para que lo que se muestra sea lo que se aplica. El
+        // tramo anterior al límite ya está acotado por capTarget, así no puede alzar el techo.
         var previous = int.MinValue;
         foreach (var point in orderedCurve)
         {

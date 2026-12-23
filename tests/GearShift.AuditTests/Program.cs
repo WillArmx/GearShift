@@ -226,6 +226,7 @@ try
     TestVisualEffectsMask();
 
     TestGpuVfGridAndVoltageLimit();
+    TestPresentMonCsvAnalyzer();
     TestGameEnginePolicies();
 
     Console.WriteLine($"OK_PHASE3: CPU={topo.SummaryText} | SysTimer={sysRes.CurrentMs:F2} ms ({sysRes.MinMs:F2}-{sysRes.MaxMs:F2}) | StandbyAvg={avgMemMs:F2} ms | DpcAvg={avgDpcMs:F2} ms | RevLimiterAvg={avgPbMs:F2} ms | SleepWakeAvg={timer.AverageWakeMs:F2} ms");
@@ -464,8 +465,53 @@ static void TestMemoryCleanerSkipsWhileGameIsRunning(string tempDir)
     }
 }
 
+static void TestPresentMonCsvAnalyzer()
+{
+    var lines = new List<string>
+    {
+        "Application,ProcessID,SwapChainAddress,MsBetweenDisplayChange,MsBetweenPresents,MsClickToPhotonLatency,MsPCLatency,DisplayLatency"
+    };
+    for (var i = 0; i < 100; i++)
+    {
+        var frameMs = i == 99 ? "33.34" : "16.67";
+        var clickLatency = (18 + i % 3).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        lines.Add($"\"My, Game.exe\",123,0xABC,{frameMs},{frameMs},{clickLatency},12,24");
+    }
+    // A different process must not be merged into the game's frame-time distribution.
+    lines.Add("Overlay.exe,456,0xDEF,100,100,NA,NA,NA");
+
+    var metrics = PresentMonCsvAnalyzer.Analyze(string.Join(Environment.NewLine, lines));
+    Assert(metrics.Application == "My, Game.exe" && metrics.FrameCount == 100,
+        "PresentMon CSV parses quoted names and selects the busiest process/swap chain");
+    Assert(metrics.FrameTimeMetric == "MsBetweenDisplayChange" && metrics.HasOtherCaptures,
+        "PresentMon prefers displayed-frame intervals and flags mixed captures");
+    Assert(metrics.AverageFps > 59 && metrics.AverageFps < 60
+        && metrics.OnePercentLowFps > 29 && metrics.OnePercentLowFps < 31,
+        "PresentMon average FPS and slowest-one-percent low use measured frame times");
+    Assert(metrics.LatencyMetric == "MsClickToPhotonLatency"
+        && metrics.AverageLatencyMs.HasValue && metrics.AverageLatencyMs.Value >= 18 && metrics.AverageLatencyMs.Value <= 20
+        && metrics.P95LatencyMs.HasValue && metrics.P95LatencyMs.Value >= 19 && metrics.P95LatencyMs.Value <= 20,
+        "PresentMon imports input-to-photon latency when available");
+    Assert(metrics.IsShortCapture, "PresentMon marks samples under 1,000 frames as short");
+
+    var fallback = PresentMonCsvAnalyzer.Analyze(
+        "Application,MsBetweenDisplayChange,MsBetweenPresents\nGame.exe,NA,17\nGame.exe,NA,18");
+    Assert(fallback.FrameTimeMetric == "MsBetweenPresents" && fallback.FrameCount == 2,
+        "PresentMon falls back to present intervals when display timing is unavailable");
+
+    var invalidRejected = false;
+    try { _ = PresentMonCsvAnalyzer.Analyze("Application,ProcessID\nGame.exe,1"); }
+    catch (InvalidDataException) { invalidRejected = true; }
+    Assert(invalidRejected, "PresentMon rejects CSVs without recognized frame-time data");
+}
+
 static void TestGpuVfGridAndVoltageLimit()
 {
+    Assert(GpuVfCurveMath.NormalizeMaxVoltage(887) == 887,
+        "La selección de voltaje conserva escalones que no coinciden con 25 mV");
+    Assert(GpuVfCurveMath.NormalizeMaxVoltage(0) == 0,
+        "Cero desactiva el límite máximo de voltaje");
+
     var curve = new List<GpuVfPoint>();
     var index = 0;
     for (int v = 450, f = 800; v <= 1250; v += 25, f += 30, index++)
@@ -483,6 +529,9 @@ static void TestGpuVfGridAndVoltageLimit()
         .ToList();
     var noLimit = GpuVfCurveMath.BuildTargets(curve, edited, 0, 0);
     var targets = GpuVfCurveMath.BuildTargets(curve, edited, 0, 900);
+    var limitAboveGpuRange = GpuVfCurveMath.BuildTargets(curve, edited, 0, 1500);
+    Assert(limitAboveGpuRange.OrderBy(kv => kv.Key).SequenceEqual(noLimit.OrderBy(kv => kv.Key)),
+        "Un límite superior al voltaje máximo real no altera la curva");
     var indexAt900 = curve.First(p => p.VoltageMv == 900).Index;
     var cap = targets[indexAt900];
     Assert(cap == noLimit[indexAt900], "El límite conserva la frecuencia alcanzada en el voltaje límite y aplana los superiores");
@@ -492,6 +541,22 @@ static void TestGpuVfGridAndVoltageLimit()
         .Where(p => p.VoltageMv < 900)
         .Any(p => targets[p.Index] != noLimit[p.Index]);
     Assert(!lowerAltered, "El límite de voltaje no altera los puntos inferiores");
+
+    // Un pico de frecuencia por debajo del corte no debe volver a elevar el límite durante
+    // la corrección de monotonía (regresión: el cap seleccionado quedaba superado).
+    var peaked = grid.Select(p => new GpuVfControlPoint(
+        p.VoltageMv,
+        p.FrequencyMhz + (p.VoltageMv == 875 ? 300 : 0),
+        p.BaseFrequencyMhz)).ToList();
+    var peakedUncapped = GpuVfCurveMath.BuildTargets(curve, peaked, 0, 0);
+    var peakedCapped = GpuVfCurveMath.BuildTargets(curve, peaked, 0, 900);
+    var capFrequency = peakedCapped[indexAt900];
+    Assert(peakedUncapped[curve.First(p => p.VoltageMv == 875).Index] > capFrequency,
+        "La fixture reproduce un pico por encima de la frecuencia de corte");
+    Assert(curve.Where(p => p.VoltageMv >= 900).All(p => peakedCapped[p.Index] == capFrequency),
+        "Un pico previo no eleva ni rompe la meseta del límite de voltaje");
+    Assert(curve.Where(p => p.VoltageMv < 900).All(p => peakedCapped[p.Index] <= capFrequency),
+        "La curva previa al corte nunca supera la frecuencia capada");
 
     var oldSaved = new List<GpuVfControlPoint>
     {

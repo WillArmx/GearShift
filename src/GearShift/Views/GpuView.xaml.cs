@@ -622,8 +622,11 @@ public partial class GpuView : UserControl, IPageActions
         try
         {
             VfMaxVoltageCombo.Items.Clear();
-            var voltages = _vfControlPoints.Select(p => p.VoltageMv).Distinct().OrderBy(v => v).ToList();
-            foreach (var voltage in voltages)
+            var voltages = _vfControlPoints.Select(p => p.VoltageMv).Distinct().ToList();
+            // Preserve an existing custom/legacy cutoff exactly; otherwise the combo could
+            // display a nearby real point while applying a different stored voltage.
+            if (limit > 0 && !voltages.Contains(limit)) voltages.Add(limit);
+            foreach (var voltage in voltages.OrderBy(v => v))
                 VfMaxVoltageCombo.Items.Add(new ComboBoxItem { Content = $"{voltage} mV", Tag = voltage });
 
             if (limit > 0 && voltages.Count > 0)

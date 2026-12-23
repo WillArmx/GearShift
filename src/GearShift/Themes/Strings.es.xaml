@@ -423,6 +423,10 @@
     <sys:String x:Key="Str_Home_055">Medir precisión del reloj</sys:String>
     <sys:String x:Key="Str_Home_056">GPU y reglas en pausa</sys:String>
     <sys:String x:Key="Str_Home_057">GPU y reglas activas</sys:String>
+    <sys:String x:Key="Str_Home_058">Captura el mismo juego y escena con PresentMon e importa ambos CSV para comparar FPS, 1% low y latencia disponible.</sys:String>
+    <sys:String x:Key="Str_Home_059">Importar CSV Antes…</sys:String>
+    <sys:String x:Key="Str_Home_060">Importar CSV Después…</sys:String>
+    <sys:String x:Key="Str_Home_061">Descargar PresentMon</sys:String>
 
     <!-- LatencyNetworkView.xaml -->
     <sys:String x:Key="Str_LatencyNetwork_001">LATENCIA DEL SISTEMA (DPC / ISR)</sys:String>
@@ -436,9 +440,9 @@
     <sys:String x:Key="Str_LatencyNetwork_009">No se detectaron adaptadores compatibles con RSS o aún no se han escaneado.</sys:String>
     <sys:String x:Key="Str_LatencyNetwork_010">Núcleo base:</sys:String>
     <sys:String x:Key="Str_LatencyNetwork_011">Colas RSS:</sys:String>
-    <sys:String x:Key="Str_LatencyNetwork_012">Monitor DPC / ISR</sys:String>
-    <sys:String x:Key="Str_LatencyNetwork_013">Interrupt Affinity y MSI-X</sys:String>
-    <sys:String x:Key="Str_LatencyNetwork_014">Red y Colas RSS</sys:String>
+    <sys:String x:Key="Str_LatencyNetwork_012">Latencia del sistema (DPC / ISR)</sys:String>
+    <sys:String x:Key="Str_LatencyNetwork_013">Enrutamiento de interrupciones (MSI-X)</sys:String>
+    <sys:String x:Key="Str_LatencyNetwork_014">Colas de red (RSS)</sys:String>
     <sys:String x:Key="Str_LatencyNetwork_015">Muestrear ahora</sys:String>
     <sys:String x:Key="Str_LatencyNetwork_016">Medir precisión</sys:String>
     <sys:String x:Key="Str_LatencyNetwork_017">Optimizar GPU / USB / Red</sys:String>
@@ -643,6 +647,11 @@
     <sys:String x:Key="Str_Tweaks_039">NO VERIFICADO</sys:String>
     <sys:String x:Key="Str_Tweaks_040">No aplicado</sys:String>
     <sys:String x:Key="Str_Tweaks_041">Aplicado</sys:String>
+    <sys:String x:Key="Str_Tweaks_042">El perfil solo selecciona cambios. Revisa la lista y aplica los que quieras.</sys:String>
+    <sys:String x:Key="Str_Filter_State_Tooltip">Mostrar todos, aplicados o no aplicados</sys:String>
+    <sys:String x:Key="Str_Filter_State_All">Todos los estados</sys:String>
+    <sys:String x:Key="Str_Filter_State_Applied">Aplicado</sys:String>
+    <sys:String x:Key="Str_Filter_State_NotApplied">No aplicado</sys:String>
     <sys:String x:Key="Str_MainWindow_022">Restaurar</sys:String>
     <sys:String x:Key="Str_Theme_FanToggleTip">Azul: automático · Acento: manual</sys:String>
     <sys:String x:Key="Str_Theme_ClearSearchTip">Limpiar búsqueda (Esc)</sys:String>

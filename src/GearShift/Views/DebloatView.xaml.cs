@@ -25,8 +25,10 @@ public partial class DebloatView : UserControl, IPageActions
     public bool ClearFilters()
     {
         if (Vm is not { } vm) return false;
-        var hadFilter = !string.IsNullOrWhiteSpace(vm.DebloatSearchText);
+        var hadFilter = !string.IsNullOrWhiteSpace(vm.DebloatSearchText)
+            || vm.SelectedDebloatStateFilter != "Todos los estados";
         vm.DebloatSearchText = "";
+        vm.SelectedDebloatStateFilter = "Todos los estados";
         return hadFilter;
     }
 

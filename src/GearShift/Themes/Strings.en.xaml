@@ -423,6 +423,10 @@
     <sys:String x:Key="Str_Home_055">Measure clock precision</sys:String>
     <sys:String x:Key="Str_Home_056">GPU and rules paused</sys:String>
     <sys:String x:Key="Str_Home_057">GPU and rules active</sys:String>
+    <sys:String x:Key="Str_Home_058">Capture the same game and scene with PresentMon, then import both CSVs to compare FPS, 1% lows, and available latency.</sys:String>
+    <sys:String x:Key="Str_Home_059">Import Before CSV…</sys:String>
+    <sys:String x:Key="Str_Home_060">Import After CSV…</sys:String>
+    <sys:String x:Key="Str_Home_061">Get PresentMon</sys:String>
 
     <!-- LatencyNetworkView.xaml -->
     <sys:String x:Key="Str_LatencyNetwork_001">SYSTEM LATENCY (DPC / ISR)</sys:String>
@@ -436,9 +440,9 @@
     <sys:String x:Key="Str_LatencyNetwork_009">No RSS-compatible adapters detected, or they have not been scanned yet.</sys:String>
     <sys:String x:Key="Str_LatencyNetwork_010">Base core:</sys:String>
     <sys:String x:Key="Str_LatencyNetwork_011">RSS queues:</sys:String>
-    <sys:String x:Key="Str_LatencyNetwork_012">DPC / ISR Monitor</sys:String>
-    <sys:String x:Key="Str_LatencyNetwork_013">Interrupt Affinity &amp; MSI-X</sys:String>
-    <sys:String x:Key="Str_LatencyNetwork_014">Network &amp; RSS Queues</sys:String>
+    <sys:String x:Key="Str_LatencyNetwork_012">System latency (DPC / ISR)</sys:String>
+    <sys:String x:Key="Str_LatencyNetwork_013">Interrupt routing (MSI-X)</sys:String>
+    <sys:String x:Key="Str_LatencyNetwork_014">Network queues (RSS)</sys:String>
     <sys:String x:Key="Str_LatencyNetwork_015">Sample now</sys:String>
     <sys:String x:Key="Str_LatencyNetwork_016">Measure precision</sys:String>
     <sys:String x:Key="Str_LatencyNetwork_017">Optimize GPU / USB / Network</sys:String>
@@ -643,6 +647,11 @@
     <sys:String x:Key="Str_Tweaks_039">UNVERIFIED</sys:String>
     <sys:String x:Key="Str_Tweaks_040">Not applied</sys:String>
     <sys:String x:Key="Str_Tweaks_041">Applied</sys:String>
+    <sys:String x:Key="Str_Tweaks_042">A preset only selects changes. Review the list, then apply what you want.</sys:String>
+    <sys:String x:Key="Str_Filter_State_Tooltip">Show all, applied, or not applied items</sys:String>
+    <sys:String x:Key="Str_Filter_State_All">All states</sys:String>
+    <sys:String x:Key="Str_Filter_State_Applied">Applied</sys:String>
+    <sys:String x:Key="Str_Filter_State_NotApplied">Not applied</sys:String>
     <sys:String x:Key="Str_MainWindow_022">Restore</sys:String>
     <sys:String x:Key="Str_Theme_FanToggleTip">Blue: automatic · Accent: manual</sys:String>
     <sys:String x:Key="Str_Theme_ClearSearchTip">Clear search (Esc)</sys:String>

@@ -27,11 +27,13 @@ public partial class TweaksView : UserControl, IPageActions
         if (Vm is not { } vm) return false;
         var hadFilter = !string.IsNullOrWhiteSpace(vm.TweakSearchText)
             || vm.SelectedCategory != "Todos"
-            || vm.SelectedRiskFilter != "Todos los niveles";
+            || vm.SelectedRiskFilter != "Todos los niveles"
+            || vm.SelectedTweakStateFilter != "Todos los estados";
 
         vm.TweakSearchText = "";
         vm.SelectedCategory = "Todos";
         vm.SelectedRiskFilter = "Todos los niveles";
+        vm.SelectedTweakStateFilter = "Todos los estados";
         return hadFilter;
     }
 

@@ -264,9 +264,9 @@ public sealed partial class MainViewModel
         get => _gpuVfMaxVoltageMv;
         set
         {
-            var normalized = value <= 0
-                ? 0
-                : (int)Math.Round(Math.Clamp(value, 300, 1500) / 25.0) * 25;
+            // El selector ofrece voltajes detectados por la GPU; conserva el valor exacto
+            // en vez de redondearlo a pasos arbitrarios de 25 mV.
+            var normalized = GpuVfCurveMath.NormalizeMaxVoltage(value);
             if (_gpuVfMaxVoltageMv == normalized) return;
             _gpuVfMaxVoltageMv = normalized;
             Settings.GpuVfMaxVoltageMv = normalized;

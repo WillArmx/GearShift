@@ -171,6 +171,116 @@ public sealed partial class MainViewModel
         }
     }
 
+    private PresentMonCaptureMetrics? _presentMonBefore;
+    public PresentMonCaptureMetrics? PresentMonBefore
+    {
+        get => _presentMonBefore;
+        private set { _presentMonBefore = value; OnPropertyChanged(); OnPropertyChanged(nameof(PresentMonComparisonText)); }
+    }
+
+    private PresentMonCaptureMetrics? _presentMonAfter;
+    public PresentMonCaptureMetrics? PresentMonAfter
+    {
+        get => _presentMonAfter;
+        private set { _presentMonAfter = value; OnPropertyChanged(); OnPropertyChanged(nameof(PresentMonComparisonText)); }
+    }
+
+    private string _presentMonStatusText = "Importa un CSV de PresentMon para ver FPS y latencia reales del juego.";
+    public string PresentMonStatusText
+    {
+        get => L.Tr(_presentMonStatusText);
+        private set { _presentMonStatusText = value; OnPropertyChanged(); OnPropertyChanged(nameof(PresentMonComparisonText)); }
+    }
+
+    public string PresentMonComparisonText
+    {
+        get
+        {
+            if (PresentMonBefore is null && PresentMonAfter is null) return L.Tr(_presentMonStatusText);
+            if (PresentMonBefore is null) return FormatPresentMon("Después", PresentMonAfter!);
+            if (PresentMonAfter is null) return FormatPresentMon("Antes", PresentMonBefore);
+
+            var before = PresentMonBefore;
+            var after = PresentMonAfter;
+            if (!string.Equals(before.Application, after.Application, StringComparison.OrdinalIgnoreCase)
+                || !string.Equals(before.FrameTimeMetric, after.FrameTimeMetric, StringComparison.Ordinal))
+                return L.Tr("No compares directamente: usa el mismo juego y métrica. Antes: {0} · Después: {1}",
+                    FormatPresentMon("Antes", before), FormatPresentMon("Después", after));
+
+            var averageDeltaPercent = before.AverageFps > 0
+                ? (after.AverageFps / before.AverageFps - 1) * 100
+                : 0;
+            var lowDeltaPercent = before.OnePercentLowFps > 0
+                ? (after.OnePercentLowFps / before.OnePercentLowFps - 1) * 100
+                : 0;
+            var comparison = L.Tr("FPS promedio {0:N1} → {1:N1} ({2:+0.0;-0.0;0}%) · 1% low {3:N1} → {4:N1} ({5:+0.0;-0.0;0}%).",
+                before.AverageFps, after.AverageFps, averageDeltaPercent,
+                before.OnePercentLowFps, after.OnePercentLowFps, lowDeltaPercent);
+            if (before.AverageLatencyMs.HasValue && after.AverageLatencyMs.HasValue
+                && string.Equals(before.LatencyMetric, after.LatencyMetric, StringComparison.Ordinal))
+                comparison += " " + L.Tr("Latencia ({0}) {1:N1} → {2:N1} ms.",
+                    LatencyMetricLabel(before.LatencyMetric), before.AverageLatencyMs.Value, after.AverageLatencyMs.Value);
+            else if (before.AverageLatencyMs.HasValue && after.AverageLatencyMs.HasValue)
+                comparison += " " + L.Tr("Latencia no comparada: PresentMon usó métricas diferentes.");
+            else if (before.AverageLatencyMs.HasValue != after.AverageLatencyMs.HasValue)
+                comparison += " " + L.Tr("Latencia no comparada: solo una captura incluye esa métrica.");
+            if (before.HasOtherCaptures || after.HasOtherCaptures)
+                comparison += " " + L.Tr("Alguna captura contenía varios procesos o cadenas; verifica el grupo analizado.");
+            if (before.IsShortCapture || after.IsShortCapture)
+                comparison += " " + L.Tr("Muestra corta: el 1% low es menos estable con menos de 1.000 fotogramas.");
+            return comparison;
+        }
+    }
+
+    public async Task<bool> ImportPresentMonCaptureAsync(string path, bool isAfter)
+    {
+        try
+        {
+            var metrics = await Task.Run(() => PresentMonCsvAnalyzer.AnalyzeFile(path));
+            if (isAfter) PresentMonAfter = metrics;
+            else PresentMonBefore = metrics;
+            PresentMonStatusText = L.Tr("CSV cargado: {0} · {1:N0} fotogramas analizados.", metrics.Application, metrics.FrameCount);
+            if (metrics.HasOtherCaptures)
+                PresentMonStatusText += " " + L.Tr("El archivo tenía más procesos o cadenas; se analizó el grupo con más fotogramas.");
+            if (metrics.IsShortCapture)
+                PresentMonStatusText += " " + L.Tr("Para comparar, captura la misma escena durante 30–60 s.");
+            StatusText = PresentMonStatusText;
+            AppendLog("[JUEGO] " + PresentMonStatusText, LogLevel.Success);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            PresentMonStatusText = L.Tr("No se pudo leer ese CSV. Elige un archivo PresentMon con datos de fotogramas.");
+            StatusText = PresentMonStatusText;
+            AppendLog(L.Tr("[JUEGO] Importación PresentMon fallida: {0}", ex.Message), LogLevel.Warning);
+            return false;
+        }
+    }
+
+    private static string FormatPresentMon(string label, PresentMonCaptureMetrics metrics)
+    {
+        var text = L.Tr("{0}: {1} · {2:N0} fotogramas · {3:N1} FPS promedio · {4:N1} FPS 1% low · P99 {5:N2} ms.",
+            L.Tr(label), metrics.Application, metrics.FrameCount, metrics.AverageFps,
+            metrics.OnePercentLowFps, metrics.P99FrameTimeMs);
+        if (metrics.AverageLatencyMs.HasValue)
+            text += " " + L.Tr("Latencia {0}: promedio {1:N1} ms, P95 {2:N1} ms.",
+                LatencyMetricLabel(metrics.LatencyMetric), metrics.AverageLatencyMs.Value,
+                metrics.P95LatencyMs ?? metrics.AverageLatencyMs.Value);
+        if (metrics.HasOtherCaptures)
+            text += " " + L.Tr("Se analizó el grupo de proceso/cadena con más fotogramas.");
+        if (metrics.IsShortCapture)
+            text += " " + L.Tr("Muestra corta; el 1% low es orientativo.");
+        return text;
+    }
+
+    private static string LatencyMetricLabel(string metric) => metric switch
+    {
+        "MsClickToPhotonLatency" => L.Tr("clic a fotón"),
+        "MsPCLatency" => L.Tr("PC a pantalla"),
+        "DisplayLatency" => L.Tr("inicio a pantalla"),
+        _ => metric
+    };
+
     private string _engineRevLimiterStatus = "";
     public string RevLimiterStatusText => L.Tr(EngineRunning
         ? (!string.IsNullOrWhiteSpace(_engineRevLimiterStatus)

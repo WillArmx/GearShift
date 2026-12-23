@@ -58,6 +58,13 @@ public sealed partial class MainViewModel
             || tweak.StatusNote.Contains(query, StringComparison.OrdinalIgnoreCase);
     }
 
+    private static bool MatchesAppliedState(Tweak tweak, string stateFilter)
+        => stateFilter switch
+        {
+            "Aplicado" => tweak.IsStateVerified && tweak.IsApplied,
+            "No aplicado" => tweak.IsStateVerified && !tweak.IsApplied,
+            _ => true
+        };
 
     private bool Filter(object obj)
     {
@@ -84,6 +91,8 @@ public sealed partial class MainViewModel
         if (SelectedRiskFilter != "Todos los niveles"
             && !string.Equals(t.Risk.ToString(), SelectedRiskFilter, StringComparison.OrdinalIgnoreCase))
             return false;
+
+        if (!MatchesAppliedState(t, SelectedTweakStateFilter)) return false;
 
         var query = TweakSearchText.Trim();
         if (query.Length == 0) return true;

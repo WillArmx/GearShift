@@ -65,6 +65,13 @@
                     </Button>
                 </Grid>
                 <WrapPanel Grid.Column="1" VerticalAlignment="Center" Margin="9,0,0,0">
+                    <ComboBox SelectedValuePath="Tag" SelectedValue="{Binding SelectedDebloatStateFilter, Mode=TwoWay}"
+                              Width="142" Margin="0,0,6,0" ToolTip="{DynamicResource Str_Filter_State_Tooltip}"
+                              AutomationProperties.Name="{DynamicResource Str_Filter_State_Tooltip}">
+                        <ComboBoxItem Content="{DynamicResource Str_Filter_State_All}" Tag="Todos los estados"/>
+                        <ComboBoxItem Content="{DynamicResource Str_Filter_State_Applied}" Tag="Aplicado"/>
+                        <ComboBoxItem Content="{DynamicResource Str_Filter_State_NotApplied}" Tag="No aplicado"/>
+                    </ComboBox>
                     <Button Content="{DynamicResource Str_Debloat_014}" Click="SelectAll_Click" Style="{StaticResource ToolbarButton}" Margin="0,0,4,0"/>
                     <Button Content="{DynamicResource Str_Debloat_015}" Click="ClearSelection_Click" Style="{StaticResource ToolbarButton}" Margin="0,0,4,0"/>
                     <Button Content="{DynamicResource Str_Debloat_016}" Click="Refresh_Click" Style="{StaticResource ToolbarButton}" Margin="0,0,4,0"/>

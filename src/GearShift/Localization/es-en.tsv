@@ -1622,3 +1622,31 @@ Restaurando interrupciones y RSS guardados...	Restoring saved interrupts and RSS
 [JUEGO] Interrupciones: {0}	[GAME] Interrupts: {0}
 Interrupciones y RSS restaurados: {0}; con error: {1}.	Interrupts and RSS restored: {0}; failed: {1}.
 [JUEGO] {0}	[GAME] {0}
+Importa un CSV de PresentMon para ver FPS y latencia reales del juego.	Import a PresentMon CSV to see real in-game FPS and latency.
+CSV cargado: {0} · {1:N0} fotogramas analizados.	CSV loaded: {0} · {1:N0} frames analyzed.
+El archivo tenía más procesos o cadenas; se analizó el grupo con más fotogramas.	The file contained multiple processes or swap chains; the group with the most frames was analyzed.
+Para comparar, captura la misma escena durante 30–60 s.	For comparison, capture the same scene for 30–60 seconds.
+Muestra corta: el 1% low es menos estable con menos de 1.000 fotogramas.	Short sample: 1% lows are less stable with fewer than 1,000 frames.
+No se pudo leer ese CSV. Elige un archivo PresentMon con datos de fotogramas.	Could not read that CSV. Choose a PresentMon file containing frame data.
+[JUEGO] Importación PresentMon fallida: {0}	[GAME] PresentMon import failed: {0}
+No compares directamente estas capturas: usa el mismo juego y tipo de métrica. Antes: {0} Después: {1}	Do not compare these captures directly: use the same game and metric type. Before: {0} After: {1}
+FPS promedio {0:N1} → {1:N1} ({2:+0.0;-0.0;0}%) · 1% low {3:N1} → {4:N1} ({5:+0.0;-0.0;0}%).	Average FPS {0:N1} → {1:N1} ({2:+0.0;-0.0;0}%) · 1% low {3:N1} → {4:N1} ({5:+0.0;-0.0;0}%).
+Latencia ({0}) {1:N1} → {2:N1} ms.	Latency ({0}) {1:N1} → {2:N1} ms.
+Muestra corta: el 1% low es menos estable con menos de 1.000 fotogramas.	Short sample: 1% lows are less stable with fewer than 1,000 frames.
+{0}: {1} · {2:N0} fotogramas · {3:N1} FPS promedio · {4:N1} FPS 1% low · P99 {5:N2} ms.	{0}: {1} · {2:N0} frames · {3:N1} average FPS · {4:N1} FPS 1% low · P99 {5:N2} ms.
+Latencia {0}: promedio {1:N1} ms, P95 {2:N1} ms.	Latency ({0}): average {1:N1} ms, P95 {2:N1} ms.
+Se analizó el grupo de proceso/cadena con más fotogramas.	Analyzed the process/swap-chain group with the most frames.
+Muestra corta; el 1% low es orientativo.	Short sample; 1% low is indicative only.
+clic a fotón	click-to-photon
+PC a pantalla	PC-to-display
+inicio a pantalla	start-to-display
+Importa captura PresentMon Después	Import PresentMon After capture
+Importa captura PresentMon Antes	Import PresentMon Before capture
+CSV de PresentMon (*.csv)|*.csv|Todos los archivos (*.*)|*.*	PresentMon CSV (*.csv)|*.csv|All files (*.*)|*.*
+No se pudo importar la captura	Could not import capture
+Latencia no comparada: PresentMon usó métricas diferentes.	Latency not compared: PresentMon used different metrics.
+No se pudo abrir el enlace PresentMon: {0}	Could not open the PresentMon link: {0}
+Latencia no comparada: solo una captura incluye esa métrica.	Latency not compared: only one capture includes this metric.
+Alguna captura contenía varios procesos o cadenas; verifica el grupo analizado.	A capture contained multiple processes or swap chains; verify the analyzed group.
+No compares directamente: usa el mismo juego y métrica. Antes: {0} · Después: {1}	Do not compare directly: use the same game and metric. Before: {0} · After: {1}
+Antes	Before

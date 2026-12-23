@@ -1,7 +1,10 @@
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Navigation;
+using Microsoft.Win32;
 using GearShift.Models;
 using GearShift.ViewModels;
 using L = GearShift.Services.LocalizationService;
@@ -164,6 +167,42 @@ public partial class HomeView : UserControl, IPageActions
     private async void MeasureTimerHome_Click(object sender, RoutedEventArgs e)
     {
         if (Vm is { } vm) await vm.RunTimerMeasureAsync();
+    }
+
+    private async void ImportPresentMonBefore_Click(object sender, RoutedEventArgs e)
+        => await ImportPresentMonCsvAsync(isAfter: false);
+
+    private async void ImportPresentMonAfter_Click(object sender, RoutedEventArgs e)
+        => await ImportPresentMonCsvAsync(isAfter: true);
+
+    private void PresentMonLink_RequestNavigate(object sender, RequestNavigateEventArgs e)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true });
+            e.Handled = true;
+        }
+        catch (Exception ex)
+        {
+            Vm?.AppendLog(L.Tr("No se pudo abrir el enlace PresentMon: {0}", ex.Message), LogLevel.Warning);
+        }
+    }
+
+    private async Task ImportPresentMonCsvAsync(bool isAfter)
+    {
+        if (Vm is not { } vm) return;
+        var dialog = new OpenFileDialog
+        {
+            Title = L.Tr(isAfter ? "Importa captura PresentMon Después" : "Importa captura PresentMon Antes"),
+            Filter = L.Tr("CSV de PresentMon (*.csv)|*.csv|Todos los archivos (*.*)|*.*"),
+            CheckFileExists = true,
+            Multiselect = false
+        };
+        if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
+
+        if (!await vm.ImportPresentMonCaptureAsync(dialog.FileName, isAfter))
+            ThemedMessageBox.Show(vm.PresentMonStatusText, L.Tr("No se pudo importar la captura"),
+                MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
     private void NavigateTo(int index)

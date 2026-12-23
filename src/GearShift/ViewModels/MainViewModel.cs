@@ -49,6 +49,8 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
     private string _selectedCategory = "Todos";
     private string _tweakSearchText = "";
     private string _selectedRiskFilter = "Todos los niveles";
+    private string _selectedTweakStateFilter = "Todos los estados";
+    private string _selectedDebloatStateFilter = "Todos los estados";
     private string _debloatSearchText = "";
     private string _revertSearchText = "";
     private string _logSearchText = "";
@@ -182,6 +184,34 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
             OnPropertyChanged(nameof(VisibleTweakCount));
         }
     }
+    public string SelectedTweakStateFilter
+    {
+        get => _selectedTweakStateFilter;
+        set
+        {
+            var normalized = value ?? "Todos los estados";
+            if (_selectedTweakStateFilter == normalized) return;
+            _selectedTweakStateFilter = normalized;
+            OnPropertyChanged();
+            RunOnUI(() => FilteredTweaks.Refresh());
+            OnPropertyChanged(nameof(TweakSelectionSummary));
+            OnPropertyChanged(nameof(VisibleTweakCount));
+        }
+    }
+    public string SelectedDebloatStateFilter
+    {
+        get => _selectedDebloatStateFilter;
+        set
+        {
+            var normalized = value ?? "Todos los estados";
+            if (_selectedDebloatStateFilter == normalized) return;
+            _selectedDebloatStateFilter = normalized;
+            OnPropertyChanged();
+            RunOnUI(() => DebloatTweaks.Refresh());
+            OnPropertyChanged(nameof(DebloatVisibleCount));
+            OnPropertyChanged(nameof(DebloatSelectionSummary));
+        }
+    }
     public string StatusText { get => L.Tr(_statusText); set { _statusText = value; OnPropertyChanged(); } }
     public bool IsBusy { get => _isBusy; set { _isBusy = value; OnPropertyChanged(); } }
     public int BusyProgress
@@ -291,6 +321,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
         DebloatTweaks.Filter = item => item is Tweak tweak
             && tweak.Category == TweakCategory.Debloat
             && tweak.IsSupported
+            && MatchesAppliedState(tweak, SelectedDebloatStateFilter)
             && MatchesListSearch(tweak, DebloatSearchText);
         RevertibleTweaks = new ListCollectionView(AllTweaks);
         RevertibleTweaks.Filter = item => item is Tweak tweak
