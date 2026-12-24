@@ -7,7 +7,7 @@
 #define MyAppURL "https://github.com/WillArmx/GearShift"
 #define MyAppExeName "GearShift.exe"
 #ifndef MyAppVersion
-#define MyAppVersion "2.6.1"
+#define MyAppVersion "2.7.0"
 #endif
 
 [Setup]

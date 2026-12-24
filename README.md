@@ -1,4 +1,4 @@
-﻿# GearShift 2.6.1
+﻿# GearShift 2.7.0
 
 Optimizador para Windows 11, con soporte básico de Windows 10. Está hecho en WPF y .NET 11. Reúne ajustes reversibles, limpieza, liberación de RAM, control de procesos y arranque, y afinado de GPU NVIDIA sin instalar runtimes aparte.
 
