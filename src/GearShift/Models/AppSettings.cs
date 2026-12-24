@@ -122,10 +122,11 @@ public sealed class AppSettings
     public List<GpuFanPoint> GpuFanPoints { get; set; } = new()
     {
         new GpuFanPoint(40, 30),
-        new GpuFanPoint(55, 40),
-        new GpuFanPoint(65, 55),
+        new GpuFanPoint(55, 45),
+        new GpuFanPoint(65, 60),
         new GpuFanPoint(75, 75),
-        new GpuFanPoint(85, 100)
+        new GpuFanPoint(85, 90),
+        new GpuFanPoint(95, 100)
     };
 
     // La curva V/F se guarda como frecuencias objetivo por índice de punto. El motor la

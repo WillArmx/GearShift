@@ -20,6 +20,8 @@ public partial class GpuView : UserControl, IPageActions
 {
     private const int MaxVfPoints = 64;
     private const int VfFrequencyStepMhz = 15;
+    private const int FixedFanPointCount = 6;
+    private const int FanMinTempGapC = 3;
 
     private readonly Dictionary<int, GpuVfPoint> _vfBase = new();
     private readonly Dictionary<int, int> _vfApplied = new();
@@ -32,6 +34,7 @@ public partial class GpuView : UserControl, IPageActions
     private bool _syncingGraph;
     private bool _syncingVfPoint;
     private bool _syncingVfLimit;
+    private bool _syncingFanText;
     private bool _hooksAttached;
     private bool _vmHooked;
     private string _vfReadFailure = "";
@@ -232,13 +235,76 @@ public partial class GpuView : UserControl, IPageActions
 
     private void FanPoint_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (_syncingGraph || sender is not GpuFanPoint point || Vm is null) return;
-        var min = FanMinPercent();
-        point.TemperatureC = Math.Clamp(point.TemperatureC, 30, 100);
-        point.FanPercent = Math.Clamp(point.FanPercent, min, 100);
+        if (_syncingGraph || _syncingFanText || sender is not GpuFanPoint point || Vm is null) return;
+        // Toda la clampación y la saneadura ocurren dentro de EnforceFanCurveConstraints,
+        // que está protegida contra reingreso (_syncingFanText) para no disparar bucles
+        // de PropertyChanged al corregir valores.
+        EnforceFanCurveConstraints();
         if (!Vm.GpuFanCurveEnabled) Vm.GpuFanCurveEnabled = true;
         Vm.GpuFanPointsEditedFromText();
         SyncFanGraph();
+    }
+
+    /// <summary>
+    /// Mantiene la curva del ventilador segura: ordena por temperatura, impide que el
+    /// ventilador baje al subir la temperatura, separa los puntos al menos <see cref="FanMinTempGapC"/>
+    /// °C y conserva la cantidad fija de puntos. Se ejecuta tras cada edición de texto.
+    /// </summary>
+    private void EnforceFanCurveConstraints()
+    {
+        if (Vm is null || _syncingFanText) return;
+        _syncingFanText = true;
+        try
+        {
+            var points = Vm.GpuFanPoints.ToList(); // mismas referencias que la colección enlazada
+            var min = FanMinPercent();
+
+            // Ordenar por temperatura (el gráfico y la tabla lo asumen).
+            points.Sort((a, b) => a.TemperatureC.CompareTo(b.TemperatureC));
+
+            for (var i = 0; i < points.Count; i++)
+            {
+                var p = points[i];
+                var temp = Math.Clamp(p.TemperatureC, 30, 100);
+                var fan = Math.Clamp(p.FanPercent, min, 100);
+
+                // Separación mínima entre puntos: evita curvas con dos puntos casi iguales.
+                if (i > 0)
+                {
+                    var prev = points[i - 1];
+                    if (temp <= prev.TemperatureC) temp = prev.TemperatureC + FanMinTempGapC;
+                    if (temp - prev.TemperatureC < FanMinTempGapC) temp = prev.TemperatureC + FanMinTempGapC;
+                    temp = Math.Clamp(temp, 30, 100);
+                }
+
+                // El ventilador nunca debe bajar cuando la temperatura sube: curva monótona.
+                if (i > 0 && fan < points[i - 1].FanPercent) fan = points[i - 1].FanPercent;
+                fan = Math.Clamp(fan, min, 100);
+
+                p.TemperatureC = temp;
+                p.FanPercent = fan;
+            }
+
+            // Cantidad fija de puntos: nunca más, nunca menos.
+            while (points.Count < FixedFanPointCount)
+            {
+                var last = points[^1];
+                points.Add(new GpuFanPoint(Math.Min(100, last.TemperatureC + 10), Math.Min(100, last.FanPercent + 10)));
+            }
+            while (points.Count > FixedFanPointCount)
+                points.RemoveAt(points.Count - 1);
+
+            // Vuelve a aplicar monotonía tras añadir/quitar puntos extremos.
+            points.Sort((a, b) => a.TemperatureC.CompareTo(b.TemperatureC));
+            for (var i = 1; i < points.Count; i++)
+                if (points[i].FanPercent < points[i - 1].FanPercent)
+                    points[i].FanPercent = points[i - 1].FanPercent;
+
+            if (!Vm.GpuFanCurveEnabled) Vm.GpuFanCurveEnabled = true;
+            // Sincroniza y persiste sin mostrar toast (se muestra al pulsar Aplicar).
+            Vm.GpuFanPointsEditedFromText();
+        }
+        finally { _syncingFanText = false; }
     }
 
     private void FanGraph_SelectedPointChanged(object? sender, CurveGraph.GraphPoint? point)
@@ -261,29 +327,6 @@ public partial class GpuView : UserControl, IPageActions
         if (index >= 0) FanGraph.SelectPointByTag(index);
     }
 
-    private void AddFanPoint_Click(object sender, RoutedEventArgs e)
-    {
-        if (Vm is null) return;
-        var points = Vm.GpuFanPoints.ToList();
-        if (points.Count >= 7) return;
-        var last = points.OrderBy(p => p.TemperatureC).LastOrDefault();
-        points.Add(new GpuFanPoint(last is null ? 50 : Math.Min(100, last.TemperatureC + 10),
-                                   last is null ? 40 : Math.Min(100, last.FanPercent + 10)));
-        Vm.ReplaceGpuFanPoints(points);
-        if (!Vm.GpuFanCurveEnabled) Vm.GpuFanCurveEnabled = true;
-        SyncFanGraph();
-    }
-
-    private void RemoveFanPoint_Click(object sender, RoutedEventArgs e)
-    {
-        if (Vm is null || (sender as Button)?.DataContext is not GpuFanPoint point) return;
-        var points = Vm.GpuFanPoints.Where(p => !ReferenceEquals(p, point)).ToList();
-        if (points.Count < 2) return;
-        Vm.ReplaceGpuFanPoints(points);
-        if (!Vm.GpuFanCurveEnabled) Vm.GpuFanCurveEnabled = true;
-        SyncFanGraph();
-    }
-
     private void FanGraph_PointsChanged(object? sender, EventArgs e)
     {
         if (_syncingGraph || Vm is null || !Vm.GpuFanCurveEnabled) return;
@@ -291,6 +334,8 @@ public partial class GpuView : UserControl, IPageActions
             .Select(p => new GpuFanPoint((int)p.X, (int)p.Y))
             .ToList());
         HookFanPointNotifications();
+        EnforceFanCurveConstraints();
+        SyncFanGraph();
     }
 
     // ---------- Curva V/F: voltajes reales fijos y frecuencias editables ----------
@@ -746,10 +791,6 @@ public partial class GpuView : UserControl, IPageActions
         VfReloadButton.IsEnabled = vfEnabled && !busy;
         VfRevertButton.IsEnabled = vfEnabled && !busy;
 
-        VfCoreSlider.IsEnabled = gpuControl && !busy;
-        VfCoreBox.IsEnabled = gpuControl && !busy;
-        VfVoltageSlider.IsEnabled = gpuControl && !busy;
-        VfVoltageBox.IsEnabled = gpuControl && !busy;
         VfMemorySlider.IsEnabled = gpuControl && !busy;
         VfMemoryBox.IsEnabled = gpuControl && !busy;
         ClockApplyButton.IsEnabled = gpuControl && !busy;

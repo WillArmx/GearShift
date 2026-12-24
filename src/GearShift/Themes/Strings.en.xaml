@@ -244,16 +244,16 @@
     <sys:String x:Key="Str_Gpu_014">New profile name</sys:String>
     <sys:String x:Key="Str_Gpu_015">Profile name, e.g. “Silent”</sys:String>
     <sys:String x:Key="Str_Gpu_016">Fan curve</sys:String>
-    <sys:String x:Key="Str_Gpu_017">Software thermal control · up to 16 points</sys:String>
+    <sys:String x:Key="Str_Gpu_017">Software thermal control · 6 fixed points</sys:String>
     <sys:String x:Key="Str_Gpu_018">Auto</sys:String>
     <sys:String x:Key="Str_Gpu_019">Manual</sys:String>
     <sys:String x:Key="Str_Gpu_020">i</sys:String>
     <sys:String x:Key="Str_Gpu_021">FAN RESPONSE</sys:String>
-    <sys:String x:Key="Str_Gpu_022">- -  NVAPI reference</sys:String>
-    <sys:String x:Key="Str_Gpu_023">Drag to adjust  ·  Double-click to add  ·  Right-click to remove</sys:String>
+    <sys:String x:Key="Str_Gpu_022">Limited and safe curve</sys:String>
+    <sys:String x:Key="Str_Gpu_023">Drag a point to adjust  ·  Points are ordered by temperature</sys:String>
     <sys:String x:Key="Str_Gpu_024">Dots: your curve  ·  Line: applied curve</sys:String>
     <sys:String x:Key="Str_Gpu_025">Precise editing</sys:String>
-    <sys:String x:Key="Str_Gpu_026">Enter exact values or edit the selected point. The curve never lowers the fan as temperature rises: downward points are corrected on apply.</sys:String>
+    <sys:String x:Key="Str_Gpu_026">Enter exact values. The curve never lowers the fan as temperature rises: values are auto-corrected so it is always safe.</sys:String>
     <sys:String x:Key="Str_Gpu_027">Temp. (°C)</sys:String>
     <sys:String x:Key="Str_Gpu_028">Fan (%)</sys:String>
     <sys:String x:Key="Str_Gpu_029">Apply fan</sys:String>
@@ -268,8 +268,8 @@
     <sys:String x:Key="Str_Gpu_039">MHz</sys:String>
     <sys:String x:Key="Str_Gpu_040">Global offset</sys:String>
     <sys:String x:Key="Str_Gpu_041">Apply V/F curve</sys:String>
-    <sys:String x:Key="Str_Gpu_042">Clocks and voltage</sys:String>
-    <sys:String x:Key="Str_Gpu_043">Applied separately; they do not modify any curve.</sys:String>
+    <sys:String x:Key="Str_Gpu_042">Memory (VRAM)</sys:String>
+    <sys:String x:Key="Str_Gpu_043">VRAM memory clock offset (VRAM overclock). Does not modify the V/F curve.</sys:String>
     <sys:String x:Key="Str_Gpu_044">Requires administrator</sys:String>
     <sys:String x:Key="Str_Gpu_045">Fan safety</sys:String>
     <sys:String x:Key="Str_Gpu_046">NVAPI has no native curves: GearShift reads the temperature every 3 seconds and sets the fan level.</sys:String>
@@ -719,5 +719,5 @@
     <sys:String x:Key="Str_Gpu_155">Discards per-point edits and returns to the factory curve; keeps the global offset and voltage limit.</sys:String>
     <sys:String x:Key="Str_Gpu_156">RAIL VOLTAGE</sys:String>
     <sys:String x:Key="Str_Gpu_157">Voltage rail offset (mV). Independent of the V/F curve; to undervolt the curve use "Limit curve voltage".</sys:String>
-    <sys:String x:Key="Str_Gpu_158">Rail voltage is independent of the V/F curve. To undervolt the curve, enable "Limit curve voltage" in the Voltage / frequency curve card.</sys:String>
+    <sys:String x:Key="Str_Gpu_158">VRAM overclock is independent of the V/F curve and core clocks. Applies only the memory offset.</sys:String>
 </ResourceDictionary>

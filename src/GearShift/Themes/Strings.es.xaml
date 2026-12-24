@@ -244,16 +244,16 @@
     <sys:String x:Key="Str_Gpu_014">Nombre del nuevo perfil</sys:String>
     <sys:String x:Key="Str_Gpu_015">Nombre del perfil, p. ej. «Silencioso»</sys:String>
     <sys:String x:Key="Str_Gpu_016">Curva de ventilador</sys:String>
-    <sys:String x:Key="Str_Gpu_017">Control térmico por software · hasta 16 puntos</sys:String>
+    <sys:String x:Key="Str_Gpu_017">Control térmico por software · 6 puntos fijos</sys:String>
     <sys:String x:Key="Str_Gpu_018">Auto</sys:String>
     <sys:String x:Key="Str_Gpu_019">Manual</sys:String>
     <sys:String x:Key="Str_Gpu_020">i</sys:String>
     <sys:String x:Key="Str_Gpu_021">RESPUESTA DEL VENTILADOR</sys:String>
-    <sys:String x:Key="Str_Gpu_022">- -  Referencia NVAPI</sys:String>
-    <sys:String x:Key="Str_Gpu_023">Arrastra para ajustar  ·  Doble clic añade  ·  Clic derecho elimina</sys:String>
+    <sys:String x:Key="Str_Gpu_022">Curva limitada y segura</sys:String>
+    <sys:String x:Key="Str_Gpu_023">Arrastra el punto para ajustar  ·  Los puntos se ordenan por temperatura</sys:String>
     <sys:String x:Key="Str_Gpu_024">Puntos: tu curva  ·  Línea: curva aplicada</sys:String>
     <sys:String x:Key="Str_Gpu_025">Edición precisa</sys:String>
-    <sys:String x:Key="Str_Gpu_026">Introduce valores exactos o edita el punto seleccionado. La curva no baja el ventilador cuando sube la temperatura: los puntos que bajen se corrigen al aplicar.</sys:String>
+    <sys:String x:Key="Str_Gpu_026">Introduce valores exactos. La curva nunca baja el ventilador al subir la temperatura: los valores se corrigen automáticamente para que la curva sea siempre segura.</sys:String>
     <sys:String x:Key="Str_Gpu_027">Temp. (°C)</sys:String>
     <sys:String x:Key="Str_Gpu_028">Ventilador (%)</sys:String>
     <sys:String x:Key="Str_Gpu_029">Aplicar ventilador</sys:String>
@@ -268,8 +268,8 @@
     <sys:String x:Key="Str_Gpu_039">MHz</sys:String>
     <sys:String x:Key="Str_Gpu_040">Desplazamiento global</sys:String>
     <sys:String x:Key="Str_Gpu_041">Aplicar curva V/F</sys:String>
-    <sys:String x:Key="Str_Gpu_042">Relojes y voltaje</sys:String>
-    <sys:String x:Key="Str_Gpu_043">Se aplican por separado; no modifican ninguna curva.</sys:String>
+    <sys:String x:Key="Str_Gpu_042">Memoria (VRAM)</sys:String>
+    <sys:String x:Key="Str_Gpu_043">Desplazamiento del reloj de memoria VRAM (overclock de VRAM). No modifica la curva V/F.</sys:String>
     <sys:String x:Key="Str_Gpu_044">Requiere administrador</sys:String>
     <sys:String x:Key="Str_Gpu_045">Seguridad del ventilador</sys:String>
     <sys:String x:Key="Str_Gpu_046">NVAPI no dispone de curvas nativas: GearShift evalúa la temperatura cada 3 segundos y fija el nivel del ventilador.</sys:String>
@@ -719,5 +719,5 @@
     <sys:String x:Key="Str_Gpu_155">Descarta los ajustes por punto y vuelve a la curva de fábrica; conserva el desplazamiento global y el límite de voltaje.</sys:String>
     <sys:String x:Key="Str_Gpu_156">VOLTAJE DEL RIEL</sys:String>
     <sys:String x:Key="Str_Gpu_157">Desplazamiento del riel de voltaje (mV). Es independiente de la curva V/F; para undervolt de la curva usa «Limitar voltaje de la curva».</sys:String>
-    <sys:String x:Key="Str_Gpu_158">El voltaje del riel es independiente de la curva V/F. Para undervolt de la curva, activa «Limitar voltaje de la curva» en la tarjeta Curva tensión / frecuencia.</sys:String>
+    <sys:String x:Key="Str_Gpu_158">El overclock de VRAM es independiente de la curva V/F y de los relojes del núcleo. Aplica solo el desplazamiento de memoria.</sys:String>
 </ResourceDictionary>

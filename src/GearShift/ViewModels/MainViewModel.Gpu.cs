@@ -822,6 +822,29 @@ public sealed partial class MainViewModel
         _settingsService.ScheduleSave();
     }
 
+    /// <summary>La curva del ventilador usa una cantidad fija de puntos; nunca más, nunca menos.</summary>
+    private const int FixedFanPointCount = 6;
+
+    /// <summary>Garantiza exactamente <see cref="FixedFanPointCount"/> puntos de ventilador, ordenados y monótonos.</summary>
+    private void EnsureFixedFanPoints()
+    {
+        while (GpuFanPoints.Count < FixedFanPointCount)
+        {
+            var last = GpuFanPoints[^1];
+            GpuFanPoints.Add(new GpuFanPoint(Math.Min(100, last.TemperatureC + 10), Math.Min(100, last.FanPercent + 10)));
+        }
+        while (GpuFanPoints.Count > FixedFanPointCount)
+            GpuFanPoints.RemoveAt(GpuFanPoints.Count - 1);
+        var ordered = GpuFanPoints.OrderBy(p => p.TemperatureC).ThenBy(p => p.FanPercent).ToList();
+        GpuFanPoints.Clear();
+        foreach (var p in ordered) GpuFanPoints.Add(p);
+        for (var i = 1; i < GpuFanPoints.Count; i++)
+            if (GpuFanPoints[i].FanPercent < GpuFanPoints[i - 1].FanPercent)
+                GpuFanPoints[i].FanPercent = GpuFanPoints[i - 1].FanPercent;
+        SyncFanPoints();
+        _settingsService.ScheduleSave();
+    }
+
     /// <summary>Cambia el punto V/F seleccionado desde el editor numérico.</summary>
     public void UpdateGpuVfTarget(int index, int targetMhz)
     {

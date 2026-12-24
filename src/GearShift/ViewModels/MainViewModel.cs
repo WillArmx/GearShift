@@ -349,6 +349,8 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
         _gpuVfMaxVoltageMv = Settings.GpuVfMaxVoltageMv;
         foreach (var point in Settings.GpuFanPoints)
             GpuFanPoints.Add(new GpuFanPoint(point.TemperatureC, point.FanPercent));
+        // Cantidad fija de puntos de la curva del ventilador: nunca más, nunca menos.
+        EnsureFixedFanPoints();
         foreach (var rule in Settings.ProcessRules) ProcessRules.Add(rule);
         foreach (var profile in Settings.GpuProfiles) GpuProfiles.Add(profile);
         InitializeGameProfiles();

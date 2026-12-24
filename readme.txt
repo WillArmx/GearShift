@@ -1,4 +1,4 @@
-﻿GearShift 2.7.0 - Optimizador, limpieza y control de GPU para Windows 10/11
+﻿GearShift 2.7.1 - Optimizador, limpieza y control de GPU para Windows 10/11
 ========================================================================
 
 QUE HACE

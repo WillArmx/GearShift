@@ -309,7 +309,7 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Curva del ventilador: gráfico y edición numérica siempre visibles a la vez. -->
+                <!-- Curva del ventilador: puntos fijos (Temp °C → Ventilador %), curva limitada y segura. -->
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12">
                     <StackPanel>
                         <Grid>
@@ -371,7 +371,7 @@
 
                         <StackPanel Margin="0,12,0,0"
                                     Visibility="{Binding GpuFanCurveEditorVisible}">
-                            <!-- Gráfico de curva del ventilador -->
+                            <!-- Gráfico de curva del ventilador: 6 puntos fijos, sin añadir ni eliminar. -->
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
@@ -390,7 +390,7 @@
                                     <controls:CurveGraph x:Name="FanGraph" Height="240" Margin="0,3,0,0"
                                                          XMin="30" XMax="100" YMin="0" YMax="100"
                                                          XStep="10" YStep="20" XTitle="°C" YTitle="%"
-                                                         AllowAddRemove="True" MaxPoints="7"
+                                                         AllowAddRemove="False" MaxPoints="6"
                                                          ShowArea="True" ExtendEndsToEdges="True"/>
                                     <TextBlock Text="{DynamicResource Str_Gpu_023}"
                                                Style="{StaticResource MutedText}" FontSize="11.5" HorizontalAlignment="Center" Margin="0,4,0,0"/>
@@ -411,19 +411,10 @@
                                 </StackPanel>
                             </Grid>
 
-                            <!-- Edición precisa de puntos -->
+                            <!-- Edición precisa de los puntos fijos -->
                             <Border Background="{DynamicResource Surface2Brush}" CornerRadius="12" Padding="12" Margin="0,10,0,0">
                                 <StackPanel>
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock Text="{DynamicResource Str_Gpu_025}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                        <Button Grid.Column="1" Content="{DynamicResource Str_Gpu_063}" Click="AddFanPoint_Click"
-                                                Style="{StaticResource GpuChipButton}" Padding="9,5"
-                                                ToolTip="{DynamicResource Str_Gpu_092}"/>
-                                    </Grid>
+                                    <TextBlock Text="{DynamicResource Str_Gpu_025}" FontSize="16" FontWeight="SemiBold"/>
                                     <TextBlock Text="{DynamicResource Str_Gpu_026}"
                                                Style="{StaticResource MutedText}" FontSize="12" Margin="0,4,0,7"/>
                                     <CheckBox Content="{DynamicResource Str_Gpu_064}"
@@ -440,7 +431,6 @@
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="32"/>
                                             </Grid.ColumnDefinitions>
                                             <TextBlock Text="{DynamicResource Str_Gpu_027}" Style="{StaticResource GpuTableHeaderCell}"/>
                                             <TextBlock Grid.Column="1" Text="{DynamicResource Str_Gpu_028}" Style="{StaticResource GpuTableHeaderCell}"/>
@@ -459,7 +449,6 @@
                                                             <Grid.ColumnDefinitions>
                                                                 <ColumnDefinition Width="*"/>
                                                                 <ColumnDefinition Width="*"/>
-                                                                <ColumnDefinition Width="32"/>
                                                             </Grid.ColumnDefinitions>
                                                             <TextBox Style="{StaticResource CompactNumberBox}" Margin="3,1"
                                                                      Text="{Binding TemperatureC, UpdateSourceTrigger=LostFocus}"
@@ -475,10 +464,6 @@
                                                                      GotFocus="FanPointEditor_GotFocus"
                                                                      AutomationProperties.Name="{DynamicResource Str_Gpu_118}"
                                                                      ToolTip="{DynamicResource Str_Gpu_095}"/>
-                                                            <Button Grid.Column="2" Content="×" Width="26" Height="28" MinHeight="28" Padding="0"
-                                                                    Style="{StaticResource GpuChipButton}" Click="RemoveFanPoint_Click"
-                                                                    AutomationProperties.Name="{DynamicResource Str_Gpu_119}"
-                                                                    ToolTip="{DynamicResource Str_Gpu_096}"/>
                                                         </Grid>
                                                     </Border>
                                                 </DataTemplate>
@@ -745,36 +730,15 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Relojes y voltaje del riel: independientes de las curvas. -->
+                <!-- Memoria (VRAM): el único reloj independiente que queda fuera de la curva V/F. -->
                 <Border Style="{StaticResource Card}" Margin="0,0,0,12">
                     <StackPanel>
                         <TextBlock Text="{DynamicResource Str_Gpu_042}" Style="{StaticResource SectionTitle}"/>
                         <TextBlock Text="{DynamicResource Str_Gpu_043}"
                                    Style="{StaticResource MutedText}" FontSize="12.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
 
-                        <!-- Núcleo -->
+                        <!-- Memoria (VRAM overclock) -->
                         <Grid Margin="0,13,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="118"/>
-                                <ColumnDefinition Width="84"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="{DynamicResource Str_Gpu_006}" Style="{StaticResource MetricLabel}" VerticalAlignment="Center"/>
-                            <TextBox x:Name="VfCoreBox" Grid.Column="1" Style="{StaticResource CompactNumberBox}" Margin="0,0,8,0"
-                                     Text="{Binding GpuCoreOffsetMhz, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                                     PreviewTextInput="NumericOnly_PreviewTextInput"
-                                     PreviewKeyDown="NumberBox_PreviewKeyDown"
-                                     ToolTip="{DynamicResource Str_Gpu_126}"
-                                     AutomationProperties.Name="{DynamicResource Str_Gpu_126}"/>
-                            <Slider x:Name="VfCoreSlider" Grid.Column="2" Style="{StaticResource GpuSlider}"
-                                    Minimum="-300" Maximum="300" TickFrequency="50" IsSnapToTickEnabled="True"
-                                    Value="{Binding GpuCoreOffsetMhz, Mode=TwoWay}"
-                                    ToolTip="{DynamicResource Str_Gpu_126}"
-                                    AutomationProperties.Name="{DynamicResource Str_Gpu_127}"/>
-                        </Grid>
-
-                        <!-- Memoria -->
-                        <Grid Margin="0,6,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="118"/>
                                 <ColumnDefinition Width="84"/>
@@ -792,27 +756,6 @@
                                     Value="{Binding GpuMemoryOffsetMhz, Mode=TwoWay}"
                                     ToolTip="{DynamicResource Str_Gpu_130}"
                                     AutomationProperties.Name="{DynamicResource Str_Gpu_131}"/>
-                        </Grid>
-
-                        <!-- Voltaje del riel (independiente de la curva V/F) -->
-                        <Grid Margin="0,6,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="118"/>
-                                <ColumnDefinition Width="84"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="{DynamicResource Str_Gpu_156}" Style="{StaticResource MetricLabel}" VerticalAlignment="Center"/>
-                            <TextBox x:Name="VfVoltageBox" Grid.Column="1" Style="{StaticResource CompactNumberBox}" Margin="0,0,8,0"
-                                     Text="{Binding GpuVoltageOffsetMv, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                                     PreviewTextInput="NumericOnly_PreviewTextInput"
-                                     PreviewKeyDown="NumberBox_PreviewKeyDown"
-                                     ToolTip="{DynamicResource Str_Gpu_157}"
-                                     AutomationProperties.Name="{DynamicResource Str_Gpu_128}"/>
-                            <Slider x:Name="VfVoltageSlider" Grid.Column="2" Style="{StaticResource GpuSlider}"
-                                    Minimum="-200" Maximum="100" TickFrequency="25" IsSnapToTickEnabled="True"
-                                    Value="{Binding GpuVoltageOffsetMv, Mode=TwoWay}"
-                                    ToolTip="{DynamicResource Str_Gpu_157}"
-                                    AutomationProperties.Name="{DynamicResource Str_Gpu_129}"/>
                         </Grid>
 
                         <TextBlock Text="{DynamicResource Str_Gpu_158}" Style="{StaticResource MutedText}" FontSize="11.5"
