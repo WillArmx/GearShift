@@ -1,0 +1,25 @@
+# Build and publish output (generated locally; not source)
+bin/
+obj/
+publish/
+src/GearShift/Setup/Output/
+TestResults/
+out/
+.artifacts/
+
+# IDE, agent and user-specific files
+.vs/
+.pi/
+.freebuff/
+session-*.md
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Diagnostics and temporary packages
+*.log
+*.pdb
+*.nupkg
+
+release-candidate/

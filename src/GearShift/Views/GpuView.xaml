@@ -1,0 +1,941 @@
+<UserControl x:Class="GearShift.Views.GpuView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:GearShift.Views.Controls"
+             Background="{DynamicResource BgBrush}">
+    <Grid Background="{DynamicResource BgBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Style="{StaticResource SubTabStrip}">
+            <StackPanel Orientation="Horizontal">
+                <RadioButton x:Name="TabTelemetryVf" Content="{DynamicResource Str_Gpu_059}" IsChecked="True"
+                             Style="{StaticResource SubTabRadio}" Checked="GpuSubTab_Changed"/>
+                <RadioButton x:Name="TabNvDrs" Content="{DynamicResource Str_Gpu_060}"
+                             Style="{StaticResource SubTabRadio}" Checked="GpuSubTab_Changed"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Pestaña principal: estado global fijo arriba y tarjetas desplazables debajo. -->
+        <Grid x:Name="GpuMainPanel" Grid.Row="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- Última confirmación y último resultado de cualquier tarjeta GPU (ventilador, V/F o relojes). -->
+            <Border Grid.Row="0" Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource HairlineBrush}"
+                    BorderThickness="1" CornerRadius="10" Padding="12,8" Margin="0,0,0,10">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Width="20" Height="20" CornerRadius="10" Background="{DynamicResource AccentSoftBrush}" Margin="0,1,9,0" VerticalAlignment="Top">
+                        <TextBlock Text="{DynamicResource Str_Gpu_020}" Foreground="{DynamicResource AccentTextBrush}" FontSize="12" FontWeight="Bold"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Text="{Binding GpuSaveConfirmationText}" Foreground="{DynamicResource SuccessBrush}"
+                                   FontSize="12.5" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,2">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding GpuSaveConfirmationText}" Value="">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <TextBlock Text="{Binding GpuResultText}" Style="{StaticResource MutedText}" FontSize="12" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+        <ScrollViewer x:Name="GpuMainScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <!-- Monitor en vivo: dos indicadores, historial real y métricas de un vistazo. -->
+                <Border Style="{StaticResource Card}" Padding="18" Margin="0,0,0,12">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid Width="44" Height="44" VerticalAlignment="Top">
+                                <Border Background="{DynamicResource SuccessBrush}" Opacity="0.12" CornerRadius="13"/>
+                                <Path Data="M5,3 H19 V21 H5 Z M8,7 H16 V17 H8 Z M2,7 H5 M2,12 H5 M2,17 H5 M19,7 H22 M19,12 H22 M19,17 H22"
+                                      Width="25" Height="25" Stretch="Uniform" Stroke="{DynamicResource SuccessBrush}"
+                                      StrokeThickness="1.4" StrokeLineJoin="Round" StrokeStartLineCap="Round"
+                                      StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Grid>
+                            <StackPanel Grid.Column="1" Margin="12,0,16,0" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding GpuNameText}" FontSize="20" FontWeight="SemiBold"
+                                           TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                                           AutomationProperties.Name="{DynamicResource Str_Gpu_110}"/>
+                                <TextBlock Style="{StaticResource MutedText}" FontSize="12.5" Margin="0,5,0,0">
+                                    <Run Text="{Binding GpuDriverText, Mode=OneWay}"/><Run Text="  ·  "/><Run Text="{Binding GpuAvailabilityText, Mode=OneWay}"/>
+                                </TextBlock>
+                                <ComboBox ItemsSource="{Binding GpuNames}"
+                                          SelectedIndex="{Binding GpuSelectedIndex, Mode=TwoWay}"
+                                          Visibility="{Binding GpuSelectorVisible}" Margin="0,8,0,0"
+                                          MaxWidth="220" HorizontalAlignment="Left"
+                                          AutomationProperties.Name="{DynamicResource Str_Gpu_111}"
+                                          ToolTip="{DynamicResource Str_Gpu_083}"/>
+                            </StackPanel>
+                            <Button Grid.Column="2" Click="Refresh_Click" Style="{StaticResource GpuChipButton}"
+                                    VerticalAlignment="Center" Padding="12,7"
+                                    ToolTip="{DynamicResource Str_Gpu_084}" AutomationProperties.Name="{DynamicResource Str_Gpu_112}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="M3,6 A5,5 0 1 1 3.5,11 M3,2.5 V6 H6.5" Width="14" Height="14"
+                                          Stroke="{DynamicResource MutedBrush}" StrokeThickness="1.5"
+                                          StrokeStartLineCap="Round" StrokeLineJoin="Round" Margin="0,0,7,0"/>
+                                    <TextBlock Text="{DynamicResource Str_Gpu_001}" FontSize="12"/>
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+
+                        <Border Style="{StaticResource InfoBar}" Visibility="{Binding GpuReadOnlyNoticeVisibility}"
+                                Margin="0,12,0,0" Padding="12,9">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{DynamicResource Str_Gpu_ReadOnlyBanner}" Style="{StaticResource MutedText}"
+                                           FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                                <StackPanel Grid.Column="1" Margin="0,0,18,0" VerticalAlignment="Center">
+                                    <TextBlock Text="{DynamicResource Str_Gpu_LoadLabel}" Style="{StaticResource MetricLabel}" FontSize="10"/>
+                                    <TextBlock Text="{Binding GpuLoadText}" FontSize="14" FontWeight="SemiBold" Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                    <TextBlock Text="{DynamicResource Str_Gpu_VramLabel}" Style="{StaticResource MetricLabel}" FontSize="10"/>
+                                    <TextBlock Text="{Binding GpuVramText}" FontSize="14" FontWeight="SemiBold" Margin="0,2,0,0"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <Grid Margin="0,14,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <controls:GpuRadialGauge Width="136"
+                                    Title="{DynamicResource Str_Gpu_004}" Unit="°C" Maximum="100"
+                                    Value="{Binding GpuStatus.TemperatureC}"
+                                    ValueText="{Binding GpuTemperatureValueText}"
+                                    Detail="{Binding GpuTemperatureStatusText}"
+                                    IsActive="{Binding GpuStatus.IsAvailable}"
+                                    GaugeBrush="{DynamicResource SuccessBrush}"
+                                    WarningAt="83" CriticalAt="90"
+                                    ToolTip="{DynamicResource Str_Gpu_085}"/>
+                                <controls:GpuRadialGauge Width="136"
+                                    Title="{DynamicResource Str_Gpu_005}" Unit="%" Maximum="100"
+                                    Value="{Binding GpuStatus.FanPercent}"
+                                    ValueText="{Binding GpuFanPercentText}"
+                                    Detail="{Binding GpuFanRpmText}"
+                                    IsActive="{Binding GpuStatus.IsAvailable}"
+                                    GaugeBrush="{DynamicResource FanAutoBlueBrush}"
+                                    ToolTip="{DynamicResource Str_Gpu_086}"/>
+                            </StackPanel>
+
+                            <Border Grid.Column="1" Background="{DynamicResource Surface2Brush}"
+                                    CornerRadius="12" Padding="12,10" Margin="14,0,0,0" VerticalAlignment="Stretch">
+                                <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{DynamicResource Str_Gpu_002}" Style="{StaticResource MetricLabel}" FontSize="11"/>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                            <Ellipse Width="6" Height="6" Fill="{DynamicResource SuccessBrush}" VerticalAlignment="Center">
+                                                <Ellipse.Style>
+                                                    <Style TargetType="Ellipse">
+                                                        <Setter Property="Opacity" Value="0.35"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding GpuStatus.IsAvailable}" Value="True">
+                                                                <Setter Property="Opacity" Value="1"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Ellipse.Style>
+                                            </Ellipse>
+                                            <TextBlock Text="{DynamicResource Str_Gpu_003}" Style="{StaticResource MutedText}" FontSize="11"
+                                                       Margin="6,0,0,0" TextWrapping="NoWrap"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <controls:GpuLiveChart x:Name="GpuHistory" Height="108" Margin="0,3,0,0"
+                                                           ToolTip="{DynamicResource Str_Gpu_087}"/>
+                                    <Grid Margin="0,3,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Border Width="14" Height="2" Background="{DynamicResource SuccessBrush}" VerticalAlignment="Center"/>
+                                            <TextBlock Text="{DynamicResource Str_Gpu_004}" Style="{StaticResource MutedText}" FontSize="11" Margin="6,0,0,0"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                            <Border Width="14" Height="2" Background="{DynamicResource FanAutoBlueBrush}" VerticalAlignment="Center"/>
+                                            <TextBlock Text="{DynamicResource Str_Gpu_005}" Style="{StaticResource MutedText}" FontSize="11" Margin="6,0,0,0"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <Grid Margin="0,14,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="11,9" Margin="0,0,8,0">
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource Str_Gpu_006}" Style="{StaticResource MetricLabel}" FontSize="11"/>
+                                    <TextBlock Text="{Binding GpuCoreClockText}" FontSize="18" FontWeight="SemiBold" Margin="0,5,0,0" TextWrapping="NoWrap"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="1" Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="11,9" Margin="0,0,8,0">
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource Str_Gpu_007}" Style="{StaticResource MetricLabel}" FontSize="11"/>
+                                    <TextBlock Text="{Binding GpuMemoryClockText}" FontSize="18" FontWeight="SemiBold" Margin="0,5,0,0" TextWrapping="NoWrap"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="2" Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="11,9" Margin="0,0,8,0">
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource Str_Gpu_008}" Style="{StaticResource MetricLabel}" FontSize="11"/>
+                                    <TextBlock Text="{Binding GpuVoltageText}" FontSize="18" FontWeight="SemiBold" Margin="0,5,0,0" TextWrapping="NoWrap"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="3" Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="11,9">
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource Str_Gpu_009}" Style="{StaticResource MetricLabel}" FontSize="11"/>
+                                    <TextBlock Text="{Binding GpuModeText}" FontSize="18" FontWeight="SemiBold" Margin="0,5,0,0"
+                                               TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                        <TextBlock Text="{Binding GpuFaultText}" Foreground="{DynamicResource DangerBrush}"
+                                   FontSize="13" TextWrapping="Wrap" Margin="0,10,0,0"
+                                   Visibility="{Binding GpuFaultVisibility}"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Perfiles: guardan la curva y los relojes juntos para cambiar de ajuste con un clic. -->
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource Str_Gpu_010}" Style="{StaticResource SectionTitle}"/>
+                        <TextBlock Text="{DynamicResource Str_Gpu_011}"
+                                   Style="{StaticResource MutedText}" FontSize="12.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
+
+                        <Grid Margin="0,11,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid>
+                                <ComboBox ItemsSource="{Binding GpuProfiles}" SelectedItem="{Binding SelectedGpuProfile, Mode=TwoWay}"
+                                          DisplayMemberPath="Name" MinHeight="34" VerticalContentAlignment="Center"
+                                          AutomationProperties.Name="{DynamicResource Str_Gpu_113}"/>
+                                <TextBlock Text="{DynamicResource Str_Gpu_012}" Margin="13,0,0,0" VerticalAlignment="Center"
+                                           IsHitTestVisible="False" Foreground="{DynamicResource MutedBrush}"
+                                           FontSize="12.5" TextTrimming="CharacterEllipsis">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HasGpuProfiles}" Value="False">
+                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+                            <Button Grid.Column="1" Click="ApplyProfile_Click" Style="{StaticResource GpuAccentButton}"
+                                    Margin="8,0,0,0" IsEnabled="{Binding HasSelectedGpuProfile}"
+                                    ToolTip="{DynamicResource Str_Gpu_088}"
+                                    AutomationProperties.Name="{DynamicResource Str_Gpu_013}">
+                                <TextBlock Text="{DynamicResource Str_Gpu_013}" Foreground="White"/>
+                            </Button>
+                            <Button Grid.Column="2" Content="{DynamicResource Str_Gpu_061}" Click="DeleteProfile_Click"
+                                    Style="{StaticResource GpuChipButton}" Margin="6,0,0,0"
+                                    IsEnabled="{Binding HasSelectedGpuProfile}"
+                                    ToolTip="{DynamicResource Str_Gpu_089}"/>
+                        </Grid>
+                        <TextBlock Text="{Binding SelectedGpuProfileDetail}" Style="{StaticResource MutedText}"
+                                   FontSize="12" Margin="0,7,0,0" TextWrapping="Wrap"/>
+
+                        <TextBlock Text="{DynamicResource Str_Gpu_014}" Style="{StaticResource FieldLabel}" Margin="0,12,0,4"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <Grid>
+                                <TextBox Text="{Binding GpuProfileName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                         MinHeight="34" VerticalContentAlignment="Center" MaxLength="32" Padding="10,0"
+                                         ToolTip="{DynamicResource Str_Gpu_090}"
+                                         AutomationProperties.Name="{DynamicResource Str_Gpu_114}"/>
+                                <TextBlock Text="{DynamicResource Str_Gpu_015}" Margin="11,0,0,0"
+                                           VerticalAlignment="Center" IsHitTestVisible="False"
+                                           Foreground="{DynamicResource MutedBrush}" FontSize="12.5"
+                                           TextTrimming="CharacterEllipsis">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding GpuProfileName}" Value="">
+                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+                            <Button Grid.Column="1" Content="{DynamicResource Str_Gpu_062}" Click="SaveProfile_Click"
+                                    Style="{StaticResource GpuChipButton}" Margin="8,0,0,0"
+                                    IsEnabled="{Binding CanSaveGpuProfile}"
+                                    ToolTip="{DynamicResource Str_Gpu_091}"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Curva del ventilador: gráfico y edición numérica siempre visibles a la vez. -->
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Margin="0,0,16,0">
+                                <TextBlock Text="{DynamicResource Str_Gpu_016}" Style="{StaticResource SectionTitle}"/>
+                                <TextBlock Text="{DynamicResource Str_Gpu_017}"
+                                           Style="{StaticResource MutedText}" FontSize="12.5" Margin="0,4,0,0"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" HorizontalAlignment="Right" Orientation="Horizontal">
+                                <TextBlock Text="{DynamicResource Str_Gpu_018}" VerticalAlignment="Center" Margin="0,0,7,0">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource ModeAutoLabel}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsChecked, ElementName=FanToggle}" Value="False">
+                                                    <Setter Property="Foreground" Value="{DynamicResource FanAutoBlueBrush}"/>
+                                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <CheckBox x:Name="FanToggle" Style="{StaticResource FanModeToggle}"
+                                          AutomationProperties.Name="{DynamicResource Str_Gpu_115}"
+                                          IsChecked="{Binding GpuFanCurveEnabled, Mode=TwoWay}"
+                                          IsEnabled="{Binding GpuFanControlAvailable}"/>
+                                <TextBlock Text="{DynamicResource Str_Gpu_019}" VerticalAlignment="Center" Margin="7,0,0,0">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource ModeManualLabel}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsChecked, ElementName=FanToggle}" Value="True">
+                                                    <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>
+                                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                        </Grid>
+
+                        <Border Background="{DynamicResource Surface2Brush}" CornerRadius="9" Padding="10,8" Margin="0,10,0,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Width="20" Height="20" CornerRadius="10" Background="{DynamicResource AccentSoftBrush}" Margin="0,0,9,0">
+                                    <TextBlock Text="{DynamicResource Str_Gpu_020}" Foreground="{DynamicResource AccentTextBrush}" FontSize="12" FontWeight="Bold"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <TextBlock Grid.Column="1" Text="{Binding GpuFanCapabilityText}"
+                                           Style="{StaticResource MutedText}" FontSize="12.5" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+
+                        <StackPanel Margin="0,12,0,0"
+                                    Visibility="{Binding GpuFanCurveEditorVisible}">
+                            <!-- Gráfico de curva del ventilador -->
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{DynamicResource Str_Gpu_021}" Style="{StaticResource MetricLabel}" FontSize="11"/>
+                                        <TextBlock Grid.Column="1" Text="{DynamicResource Str_Gpu_022}" Style="{StaticResource MutedText}"
+                                                   FontSize="11" TextWrapping="NoWrap"/>
+                                    </Grid>
+                                    <controls:CurveGraph x:Name="FanGraph" Height="240" Margin="0,3,0,0"
+                                                         XMin="30" XMax="100" YMin="0" YMax="100"
+                                                         XStep="10" YStep="20" XTitle="°C" YTitle="%"
+                                                         AllowAddRemove="True" MaxPoints="7"
+                                                         ShowArea="True" ExtendEndsToEdges="True"/>
+                                    <TextBlock Text="{DynamicResource Str_Gpu_023}"
+                                               Style="{StaticResource MutedText}" FontSize="11.5" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                                    <TextBlock Text="{DynamicResource Str_Gpu_024}"
+                                               Style="{StaticResource MutedText}" FontSize="11.5" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <!-- Indicador del mínimo aplicado -->
+                                <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center" MinWidth="150">
+                                    <Border Background="{DynamicResource Surface3Brush}" CornerRadius="8" Padding="10">
+                                        <StackPanel>
+                                            <TextBlock Text="{DynamicResource Str_Gpu_064}" FontSize="12.5" FontWeight="SemiBold"
+                                                       TextWrapping="Wrap" Margin="0,0,0,6"/>
+                                            <TextBlock Text="{Binding GpuFanFloorText}"
+                                                       Style="{StaticResource MutedText}" FontSize="11"
+                                                       TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </Grid>
+
+                            <!-- Edición precisa de puntos -->
+                            <Border Background="{DynamicResource Surface2Brush}" CornerRadius="12" Padding="12" Margin="0,10,0,0">
+                                <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{DynamicResource Str_Gpu_025}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                        <Button Grid.Column="1" Content="{DynamicResource Str_Gpu_063}" Click="AddFanPoint_Click"
+                                                Style="{StaticResource GpuChipButton}" Padding="9,5"
+                                                ToolTip="{DynamicResource Str_Gpu_092}"/>
+                                    </Grid>
+                                    <TextBlock Text="{DynamicResource Str_Gpu_026}"
+                                               Style="{StaticResource MutedText}" FontSize="12" Margin="0,4,0,7"/>
+                                    <CheckBox Content="{DynamicResource Str_Gpu_064}"
+                                              IsChecked="{Binding GpuFanMinimumFloor, Mode=TwoWay}"
+                                              FontSize="12.5" VerticalContentAlignment="Center"
+                                              Margin="0,0,0,3"
+                                              AutomationProperties.Name="{DynamicResource Str_Gpu_116}"
+                                              ToolTip="{DynamicResource Str_Gpu_093}"/>
+                                    <TextBlock Text="{Binding GpuFanFloorText}"
+                                               Style="{StaticResource MutedText}" FontSize="11.5"
+                                               TextWrapping="Wrap" Margin="0,0,0,9"/>
+                                    <Border Style="{StaticResource GpuTableHeader}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="32"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{DynamicResource Str_Gpu_027}" Style="{StaticResource GpuTableHeaderCell}"/>
+                                            <TextBlock Grid.Column="1" Text="{DynamicResource Str_Gpu_028}" Style="{StaticResource GpuTableHeaderCell}"/>
+                                        </Grid>
+                                    </Border>
+                                    <ScrollViewer MaxHeight="226" VerticalScrollBarVisibility="Auto"
+                                                  HorizontalScrollBarVisibility="Disabled">
+                                        <ItemsControl x:Name="FanPointEditor" ItemsSource="{Binding GpuFanPoints}" Margin="0,2,0,0">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate><StackPanel/></ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Style="{StaticResource GpuTableRow}">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*"/>
+                                                                <ColumnDefinition Width="*"/>
+                                                                <ColumnDefinition Width="32"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBox Style="{StaticResource CompactNumberBox}" Margin="3,1"
+                                                                     Text="{Binding TemperatureC, UpdateSourceTrigger=LostFocus}"
+                                                                     PreviewTextInput="NumericOnly_PreviewTextInput"
+                                                                     PreviewKeyDown="NumberBox_PreviewKeyDown"
+                                                                     GotFocus="FanPointEditor_GotFocus"
+                                                                     AutomationProperties.Name="{DynamicResource Str_Gpu_117}"
+                                                                     ToolTip="{DynamicResource Str_Gpu_094}"/>
+                                                            <TextBox Grid.Column="1" Style="{StaticResource CompactNumberBox}" Margin="3,1"
+                                                                     Text="{Binding FanPercent, UpdateSourceTrigger=LostFocus}"
+                                                                     PreviewTextInput="NumericOnly_PreviewTextInput"
+                                                                     PreviewKeyDown="NumberBox_PreviewKeyDown"
+                                                                     GotFocus="FanPointEditor_GotFocus"
+                                                                     AutomationProperties.Name="{DynamicResource Str_Gpu_118}"
+                                                                     ToolTip="{DynamicResource Str_Gpu_095}"/>
+                                                            <Button Grid.Column="2" Content="×" Width="26" Height="28" MinHeight="28" Padding="0"
+                                                                    Style="{StaticResource GpuChipButton}" Click="RemoveFanPoint_Click"
+                                                                    AutomationProperties.Name="{DynamicResource Str_Gpu_119}"
+                                                                    ToolTip="{DynamicResource Str_Gpu_096}"/>
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                    <WrapPanel Margin="0,10,0,0">
+                                        <Button x:Name="FanApplyButton" Click="ApplyFan_Click" Style="{StaticResource GpuAccentButton}"
+                                                Margin="0,0,8,0">
+                                            <TextBlock Text="{DynamicResource Str_Gpu_029}" Foreground="White"/>
+                                        </Button>
+                                        <Button x:Name="FanRevertButton" Content="{DynamicResource Str_Gpu_065}" Click="RevertFan_Click"
+                                                Style="{StaticResource GpuChipButton}" Margin="0,0,0,0"
+                                                ToolTip="{DynamicResource Str_Gpu_097}"/>
+                                        <TextBlock Text="{Binding GpuCurveStateText}" Style="{StaticResource MutedText}" FontSize="11.5"
+                                                   TextAlignment="Center" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                        <TextBlock Text="{DynamicResource Str_Gpu_030}"
+                                   Style="{StaticResource MutedText}" FontSize="11.5"
+                                   TextAlignment="Center" Margin="0,10,0,0"
+                                   Visibility="{Binding GpuFanCurveAutoVisible}"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Curva V/F: solo tensión/frecuencia. Los relojes y el voltaje del riel van en su propia tarjeta. -->
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource Str_Gpu_031}" Style="{StaticResource SectionTitle}"/>
+                                <TextBlock Text="{DynamicResource Str_Gpu_032}"
+                                           Style="{StaticResource MutedText}" FontSize="12.5" Margin="0,4,0,0"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" HorizontalAlignment="Right" Orientation="Horizontal">
+                                <TextBlock Text="{DynamicResource Str_Gpu_018}" VerticalAlignment="Center" Margin="0,0,7,0">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource ModeAutoLabel}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsChecked, ElementName=VfToggle}" Value="False">
+                                                    <Setter Property="Foreground" Value="{DynamicResource FanAutoBlueBrush}"/>
+                                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <CheckBox x:Name="VfToggle" Style="{StaticResource FanModeToggle}"
+                                          AutomationProperties.Name="{DynamicResource Str_Gpu_120}"
+                                          IsChecked="{Binding GpuVfEnabled, Mode=TwoWay}"/>
+                                <TextBlock Text="{DynamicResource Str_Gpu_019}" VerticalAlignment="Center" Margin="7,0,0,0">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource ModeManualLabel}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsChecked, ElementName=VfToggle}" Value="True">
+                                                    <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>
+                                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.55*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{DynamicResource Str_Gpu_033}" Style="{StaticResource MetricLabel}" FontSize="11.5"/>
+                                    <TextBlock Grid.Column="1" Text="{DynamicResource Str_Gpu_034}" Style="{StaticResource MutedText}"
+                                               FontSize="11.5" TextWrapping="NoWrap"/>
+                                </Grid>
+                                <controls:CurveGraph x:Name="VfGraph" Height="330" Margin="0,4,0,0"
+                                                     XMin="400" XMax="1300" YMin="400" YMax="3000"
+                                                     XStep="100" YStep="200"
+                                                     XTitle="mV" YTitle="MHz"
+                                                     LockX="True" AllowAddRemove="False" MaxPoints="64"
+                                                     ShowArea="True" ExtendEndsToEdges="True"/>
+                                <TextBlock Text="{DynamicResource Str_Gpu_035}"
+                                           Style="{StaticResource MutedText}" FontSize="11.5"
+                                           TextAlignment="Center" Margin="0,5,0,0"/>
+                                <TextBlock x:Name="VfStepHint" Style="{StaticResource MutedText}" FontSize="11.5"
+                                           TextAlignment="Center" Margin="0,2,0,0" Visibility="Collapsed"/>
+                                <!-- Leyenda de la curva V/F -->
+                                <Border Margin="0,6,0,0" Padding="8" Background="{DynamicResource Surface3Brush}" CornerRadius="6">
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                        <Border Width="16" Height="2" Background="{DynamicResource CurveBaseBrush}" CornerRadius="1" Margin="0,0,6,0"/>
+                                        <TextBlock Text="{DynamicResource Str_Gpu_152}" Style="{StaticResource MutedText}" FontSize="11" Margin="0,0,16,0"/>
+                                        <Border Width="16" Height="2" Background="{DynamicResource CurveLineBrush}" CornerRadius="1" Margin="0,0,6,0"/>
+                                        <TextBlock Text="{DynamicResource Str_Gpu_153}" Style="{StaticResource MutedText}" FontSize="11"/>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Margin="0,0,0,0">
+                                <Border Background="{DynamicResource Surface2Brush}" CornerRadius="12" Padding="13"
+                                        Visibility="{Binding GpuVfCurveVisible}">
+                                    <StackPanel>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{DynamicResource Str_Gpu_036}" Style="{StaticResource SectionTitle}" FontSize="15"/>
+                                            <Button Grid.Column="1" x:Name="VfAutoPointsButton" Content="{DynamicResource Str_Gpu_154}"
+                                                    Click="ResetVfPoints_Click" Style="{StaticResource GpuChipButton}"
+                                                    Padding="10,5" ToolTip="{DynamicResource Str_Gpu_155}"
+                                                    AutomationProperties.Name="{DynamicResource Str_Gpu_154}"/>
+                                        </Grid>
+
+                                        <Grid Margin="0,10,0,4">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <CheckBox x:Name="VfMaxVoltageToggle" Content="{DynamicResource Str_Gpu_132}"
+                                                      FontSize="12.5" VerticalAlignment="Center"
+                                                      Checked="VfMaxVoltageToggle_Changed"
+                                                      Unchecked="VfMaxVoltageToggle_Changed"
+                                                      ToolTip="{DynamicResource Str_Gpu_133}"
+                                                      AutomationProperties.Name="{DynamicResource Str_Gpu_132}"/>
+                                            <ComboBox x:Name="VfMaxVoltageCombo" Grid.Column="1" Width="98" Margin="8,0,0,0"
+                                                      SelectionChanged="VfMaxVoltageCombo_SelectionChanged"
+                                                      ToolTip="{DynamicResource Str_Gpu_134}"
+                                                      AutomationProperties.Name="{DynamicResource Str_Gpu_139}"/>
+                                        </Grid>
+                                        <TextBlock x:Name="VfMaxVoltageHint" Style="{StaticResource MutedText}"
+                                                   FontSize="11.5" TextWrapping="Wrap" Margin="0,0,0,7"/>
+
+                                        <Border Style="{StaticResource GpuTableHeader}" Margin="0,0,0,2">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="66"/>
+                                                    <ColumnDefinition Width="70"/>
+                                                    <ColumnDefinition Width="70"/>
+                                                    <ColumnDefinition Width="42"/>
+                                                    <ColumnDefinition Width="30"/>
+                                                    <ColumnDefinition Width="30"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="{DynamicResource Str_Gpu_038}" Style="{StaticResource GpuTableHeaderCell}"/>
+                                                <TextBlock Grid.Column="1" Text="{DynamicResource Str_Gpu_150}" Style="{StaticResource GpuTableHeaderCell}" ToolTip="{DynamicResource Str_Gpu_151}"/>
+                                                <TextBlock Grid.Column="2" Text="{DynamicResource Str_Gpu_039}" Style="{StaticResource GpuTableHeaderCell}" ToolTip="{DynamicResource Str_Gpu_101}"/>
+                                                <TextBlock Grid.Column="3" Text="Δ" Style="{StaticResource GpuTableHeaderCell}"/>
+                                                <TextBlock Grid.Column="4" Text="−" Style="{StaticResource GpuTableHeaderCell}" FontSize="11"/>
+                                                <TextBlock Grid.Column="5" Text="+" Style="{StaticResource GpuTableHeaderCell}" FontSize="11"/>
+                                            </Grid>
+                                        </Border>
+
+                                        <ScrollViewer MaxHeight="292" VerticalScrollBarVisibility="Auto"
+                                                      HorizontalScrollBarVisibility="Disabled">
+                                            <ItemsControl x:Name="VfPointEditor" Margin="0,3,0,0">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate><StackPanel/></ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border>
+                                                            <Border.Style>
+                                                                <Style TargetType="Border" BasedOn="{StaticResource GpuTableRow}">
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsAboveLimit}" Value="True">
+                                                                            <Setter Property="Opacity" Value="0.42"/>
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Border.Style>
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="66"/>
+                                                                    <ColumnDefinition Width="70"/>
+                                                                    <ColumnDefinition Width="70"/>
+                                                                    <ColumnDefinition Width="42"/>
+                                                                    <ColumnDefinition Width="30"/>
+                                                                    <ColumnDefinition Width="30"/>
+                                                                </Grid.ColumnDefinitions>
+                                                                <TextBlock Text="{Binding VoltageMv}" Style="{StaticResource MetricLabel}"
+                                                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                           ToolTip="{DynamicResource Str_Gpu_100}"/>
+                                                                <TextBlock Grid.Column="1" Style="{StaticResource MetricLabel}"
+                                                                         Width="62" HorizontalAlignment="Center"
+                                                                         Text="{Binding BaseFrequencyMhz, StringFormat={}{0} MHz}"
+                                                                         ToolTip="{DynamicResource Str_Gpu_151}"/>
+                                                                <TextBlock Grid.Column="2" Style="{StaticResource MetricLabel}"
+                                                                         Width="62" HorizontalAlignment="Center"
+                                                                         Text="{Binding EffectiveFrequencyMhz}"
+                                                                         ToolTip="{DynamicResource Str_Gpu_101}"/>
+                                                                <TextBlock Grid.Column="3" Text="{Binding EffectiveDeltaMhz, StringFormat={}{0:+0;-0;0}}"
+                                                                           Style="{StaticResource MutedText}" FontSize="11.5"
+                                                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                           ToolTip="{DynamicResource Str_Gpu_102}"/>
+                                                                <Button Grid.Column="4" Content="−" Width="26" Height="28" MinHeight="28"
+                                                                        Padding="0" Tag="-1" Click="AdjustVfFrequency_Click"
+                                                                        Style="{StaticResource GpuChipButton}"
+                                                                        AutomationProperties.Name="{DynamicResource Str_Gpu_121}"
+                                                                        ToolTip="{DynamicResource Str_Gpu_103}"/>
+                                                                <Button Grid.Column="5" Content="+" Width="26" Height="28" MinHeight="28"
+                                                                        Padding="0" Tag="1" Click="AdjustVfFrequency_Click"
+                                                                        Style="{StaticResource GpuChipButton}"
+                                                                        AutomationProperties.Name="{DynamicResource Str_Gpu_122}"
+                                                                        ToolTip="{DynamicResource Str_Gpu_104}"/>
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </ScrollViewer>
+
+                                        <Grid Margin="0,9,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="62"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{DynamicResource Str_Gpu_040}" Style="{StaticResource MetricLabel}" VerticalAlignment="Center"/>
+                                            <TextBox x:Name="VfFrequencyBox" Grid.Column="1" Style="{StaticResource CompactNumberBox}"
+                                                     Text="{Binding GpuVfFrequencyOffsetMhz, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                                     PreviewTextInput="NumericOnly_PreviewTextInput"
+                                                     AutomationProperties.Name="{DynamicResource Str_Gpu_123}"/>
+                                            <Slider x:Name="VfFrequencySlider" Grid.Column="2" Style="{StaticResource GpuSlider}"
+                                                    Minimum="-300" Maximum="300" TickFrequency="50" IsSnapToTickEnabled="True"
+                                                    Margin="9,0,0,0" Value="{Binding GpuVfFrequencyOffsetMhz, Mode=TwoWay}"
+                                                    ValueChanged="VfGlobalSlider_ValueChanged"
+                                                    AutomationProperties.Name="{DynamicResource Str_Gpu_124}"/>
+                                        </Grid>
+
+                                        <WrapPanel Margin="0,11,0,0">
+                                            <Button x:Name="VfApplyButton" Click="ApplyVf_Click" Style="{StaticResource GpuAccentButton}"
+                                                    Margin="0,0,8,8" ToolTip="{DynamicResource Str_Gpu_105}"
+                                                    AutomationProperties.Name="{DynamicResource Str_Gpu_041}">
+                                                <TextBlock Text="{DynamicResource Str_Gpu_041}" Foreground="White"/>
+                                            </Button>
+                                            <Button x:Name="VfReloadButton" Content="{DynamicResource Str_Gpu_067}" Click="ReloadVfCurve_Click"
+                                                    Style="{StaticResource GpuChipButton}" Margin="0,0,8,8"
+                                                    ToolTip="{DynamicResource Str_Gpu_107}"
+                                                    AutomationProperties.Name="{DynamicResource Str_Gpu_125}"/>
+                                            <Button x:Name="VfRevertButton" Content="{DynamicResource Str_Gpu_143}" Click="RevertVf_Click"
+                                                    Style="{StaticResource GpuChipButton}" Margin="0,0,0,8"
+                                                    ToolTip="{DynamicResource Str_Gpu_144}"
+                                                    AutomationProperties.Name="{DynamicResource Str_Gpu_143}"/>
+                                        </WrapPanel>
+                                    </StackPanel>
+                                </Border>
+
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock Text="{Binding GpuVfStatusText}" Style="{StaticResource MutedText}" FontSize="12"
+                                   TextWrapping="Wrap" Margin="0,10,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Relojes y voltaje del riel: independientes de las curvas. -->
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource Str_Gpu_042}" Style="{StaticResource SectionTitle}"/>
+                        <TextBlock Text="{DynamicResource Str_Gpu_043}"
+                                   Style="{StaticResource MutedText}" FontSize="12.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
+
+                        <!-- Núcleo -->
+                        <Grid Margin="0,13,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="118"/>
+                                <ColumnDefinition Width="84"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{DynamicResource Str_Gpu_006}" Style="{StaticResource MetricLabel}" VerticalAlignment="Center"/>
+                            <TextBox x:Name="VfCoreBox" Grid.Column="1" Style="{StaticResource CompactNumberBox}" Margin="0,0,8,0"
+                                     Text="{Binding GpuCoreOffsetMhz, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                     PreviewTextInput="NumericOnly_PreviewTextInput"
+                                     PreviewKeyDown="NumberBox_PreviewKeyDown"
+                                     ToolTip="{DynamicResource Str_Gpu_126}"
+                                     AutomationProperties.Name="{DynamicResource Str_Gpu_126}"/>
+                            <Slider x:Name="VfCoreSlider" Grid.Column="2" Style="{StaticResource GpuSlider}"
+                                    Minimum="-300" Maximum="300" TickFrequency="50" IsSnapToTickEnabled="True"
+                                    Value="{Binding GpuCoreOffsetMhz, Mode=TwoWay}"
+                                    ToolTip="{DynamicResource Str_Gpu_126}"
+                                    AutomationProperties.Name="{DynamicResource Str_Gpu_127}"/>
+                        </Grid>
+
+                        <!-- Memoria -->
+                        <Grid Margin="0,6,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="118"/>
+                                <ColumnDefinition Width="84"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{DynamicResource Str_Gpu_007}" Style="{StaticResource MetricLabel}" VerticalAlignment="Center"/>
+                            <TextBox x:Name="VfMemoryBox" Grid.Column="1" Style="{StaticResource CompactNumberBox}" Margin="0,0,8,0"
+                                     Text="{Binding GpuMemoryOffsetMhz, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                     PreviewTextInput="NumericOnly_PreviewTextInput"
+                                     PreviewKeyDown="NumberBox_PreviewKeyDown"
+                                     ToolTip="{DynamicResource Str_Gpu_130}"
+                                     AutomationProperties.Name="{DynamicResource Str_Gpu_130}"/>
+                            <Slider x:Name="VfMemorySlider" Grid.Column="2" Style="{StaticResource GpuSlider}"
+                                    Minimum="-1000" Maximum="1500" TickFrequency="50" IsSnapToTickEnabled="True"
+                                    Value="{Binding GpuMemoryOffsetMhz, Mode=TwoWay}"
+                                    ToolTip="{DynamicResource Str_Gpu_130}"
+                                    AutomationProperties.Name="{DynamicResource Str_Gpu_131}"/>
+                        </Grid>
+
+                        <!-- Voltaje del riel (independiente de la curva V/F) -->
+                        <Grid Margin="0,6,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="118"/>
+                                <ColumnDefinition Width="84"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{DynamicResource Str_Gpu_156}" Style="{StaticResource MetricLabel}" VerticalAlignment="Center"/>
+                            <TextBox x:Name="VfVoltageBox" Grid.Column="1" Style="{StaticResource CompactNumberBox}" Margin="0,0,8,0"
+                                     Text="{Binding GpuVoltageOffsetMv, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                     PreviewTextInput="NumericOnly_PreviewTextInput"
+                                     PreviewKeyDown="NumberBox_PreviewKeyDown"
+                                     ToolTip="{DynamicResource Str_Gpu_157}"
+                                     AutomationProperties.Name="{DynamicResource Str_Gpu_128}"/>
+                            <Slider x:Name="VfVoltageSlider" Grid.Column="2" Style="{StaticResource GpuSlider}"
+                                    Minimum="-200" Maximum="100" TickFrequency="25" IsSnapToTickEnabled="True"
+                                    Value="{Binding GpuVoltageOffsetMv, Mode=TwoWay}"
+                                    ToolTip="{DynamicResource Str_Gpu_157}"
+                                    AutomationProperties.Name="{DynamicResource Str_Gpu_129}"/>
+                        </Grid>
+
+                        <TextBlock Text="{DynamicResource Str_Gpu_158}" Style="{StaticResource MutedText}" FontSize="11.5"
+                                   TextWrapping="Wrap" Margin="0,10,0,0"/>
+
+                        <WrapPanel Margin="0,11,0,0">
+                            <Button x:Name="ClockApplyButton" Click="ApplyClock_Click"
+                                    Style="{StaticResource GpuAccentButton}" Margin="0,0,8,0"
+                                    ToolTip="{DynamicResource Str_Gpu_108}"
+                                    AutomationProperties.Name="{DynamicResource Str_Gpu_068}">
+                                <TextBlock Text="{DynamicResource Str_Gpu_068}" Foreground="White"/>
+                            </Button>
+                            <Button x:Name="ClockRevertButton" Content="{DynamicResource Str_Gpu_069}" Click="RevertClock_Click"
+                                    Style="{StaticResource GpuChipButton}"
+                                    ToolTip="{DynamicResource Str_Gpu_109}"/>
+                            <TextBlock Text="{DynamicResource Str_Gpu_044}" Style="{StaticResource MutedText}" FontSize="11.5"
+                                       VerticalAlignment="Center" Margin="10,0,0,0"/>
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Información de seguridad -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource Str_Gpu_045}" Style="{StaticResource SectionTitle}"/>
+                        <TextBlock Style="{StaticResource MutedText}" FontSize="13" TextWrapping="Wrap" Margin="0,7,0,0"
+                                   Text="{DynamicResource Str_Gpu_046}"/>
+                        <TextBlock Style="{StaticResource MutedText}" FontSize="13" TextWrapping="Wrap" Margin="0,9,0,0"
+                                   Text="{DynamicResource Str_Gpu_047}"/>
+                        <TextBlock Style="{StaticResource MutedText}" FontSize="13" TextWrapping="Wrap" Margin="0,9,0,0"
+                                   Text="{DynamicResource Str_Gpu_048}"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+        </Grid>
+
+        <!-- Subpestaña 2: Driver y NvAPI_DRS -->
+        <ScrollViewer x:Name="GpuDrsPanel" Grid.Row="1" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+            <StackPanel MaxWidth="820" HorizontalAlignment="Left">
+                <Border Style="{StaticResource Card}" Padding="18" Margin="0,0,0,12">
+                    <StackPanel>
+                        <Grid>
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource Str_Gpu_049}" Style="{StaticResource MetricLabel}"/>
+                                <TextBlock Text="{Binding NvDrsSettings.StatusMessage}" Style="{StaticResource MutedText}" FontSize="12" Margin="0,4,0,0"/>
+                            </StackPanel>
+                            <Button Content="{DynamicResource Str_Gpu_070}" Click="LoadDrs_Click" Style="{StaticResource ToolbarButton}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                        </Grid>
+
+                        <Border Height="1" Background="{DynamicResource HairlineBrush}" Margin="0,14"/>
+
+                        <StackPanel IsEnabled="{Binding NvDrsSettings.Available}">
+                        <CheckBox Content="{DynamicResource Str_Gpu_071}"
+                                  IsChecked="{Binding NvDrsSettings.RebarEnabled, Mode=TwoWay}" Margin="0,0,0,4"/>
+                        <TextBlock Text="{DynamicResource Str_Gpu_050}"
+                                   Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,0,0,12" TextWrapping="Wrap"/>
+
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="220"/>
+                                <ColumnDefinition Width="220"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{DynamicResource Str_Gpu_051}" VerticalAlignment="Center" FontSize="12.5"/>
+                            <ComboBox Grid.Column="1" SelectedIndex="{Binding NvDrsSettings.LowLatencyMode, Mode=TwoWay}">
+                                <ComboBoxItem Content="{DynamicResource Str_Gpu_072}"/>
+                                <ComboBoxItem Content="{DynamicResource Str_Gpu_073}"/>
+                                <ComboBoxItem Content="{DynamicResource Str_Gpu_074}"/>
+                            </ComboBox>
+                        </Grid>
+                        <TextBlock Text="{DynamicResource Str_Gpu_052}"
+                                   Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,-4,0,10" TextWrapping="Wrap"/>
+
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="220"/>
+                                <ColumnDefinition Width="220"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{DynamicResource Str_Gpu_053}" VerticalAlignment="Center" FontSize="12.5"/>
+                            <TextBox Grid.Column="1" Text="{Binding NvDrsSettings.FrameRateLimitFps, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                        </Grid>
+                        <TextBlock Text="{DynamicResource Str_Gpu_054}"
+                                   Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,-4,0,10" TextWrapping="Wrap"/>
+
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="220"/>
+                                <ColumnDefinition Width="220"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{DynamicResource Str_Gpu_055}" VerticalAlignment="Center" FontSize="12.5"/>
+                            <ComboBox Grid.Column="1" SelectedIndex="{Binding NvDrsSettings.ShaderCachePreset, Mode=TwoWay}">
+                                <ComboBoxItem Content="{DynamicResource Str_Gpu_075}"/>
+                                <ComboBoxItem Content="{DynamicResource Str_Gpu_076}"/>
+                                <ComboBoxItem Content="{DynamicResource Str_Gpu_077}"/>
+                            </ComboBox>
+                        </Grid>
+
+                        <Grid Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="220"/>
+                                <ColumnDefinition Width="220"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{DynamicResource Str_Gpu_056}" VerticalAlignment="Center" FontSize="12.5"/>
+                            <ComboBox Grid.Column="1" SelectedIndex="{Binding NvDrsSettings.PowerMode, Mode=TwoWay}">
+                                <ComboBoxItem Content="{DynamicResource Str_Gpu_078}"/>
+                                <ComboBoxItem Content="{DynamicResource Str_Gpu_079}"/>
+                            </ComboBox>
+                        </Grid>
+                        <TextBlock Text="{DynamicResource Str_Gpu_057}"
+                                   Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,-4,0,12" TextWrapping="Wrap"/>
+
+                        <TextBlock Text="{DynamicResource Str_Gpu_058}"
+                                   Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,0,0,12" TextWrapping="Wrap"/>
+
+                        <WrapPanel>
+                            <Button Content="{DynamicResource Str_Gpu_080}" Click="ApplyDrs_Click" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"/>
+                            <Button Content="{DynamicResource Str_Gpu_081}" Click="RestorePrevDrs_Click" Style="{StaticResource ToolbarButton}" Margin="0,0,8,0"/>
+                            <Button Content="{DynamicResource Str_Gpu_082}" Click="RestoreDrs_Click" Style="{StaticResource SubtleDangerButton}"/>
+                        </WrapPanel>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

@@ -1,0 +1,1670 @@
+ORIGEN	SOURCE
+Qué limpiar	What to clean
+Solo cachés y temporales. Tus documentos y sesiones abiertas se conservan.	Caches and temporary files only. Your documents and open sessions are preserved.
+Limpieza programada	Scheduled cleanup
+El motor la ejecuta incluso con esta ventana cerrada.	The engine runs it even when this window is closed.
+Frecuencia (horas)	Frequency (hours)
+Análisis de espacio	Space analysis
+RECUPERABLE	RECOVERABLE
+Aún no hay un análisis	No analysis yet
+Pulsa Analizar para calcular el espacio recuperable con la selección actual.	Click Analyze to calculate the recoverable space with the current selection.
+Todo limpio	All clean
+No hay elementos que limpiar con la selección actual.	There are no items to clean with the current selection.
+Los navegadores y apps de la lista se omiten si están abiertos. Cierra la app y vuelve a analizar para incluirlos. Las cachés de shaders se reconstruyen al abrir el juego o la app.	Listed browsers and apps are skipped while open. Close the app and analyze again to include them. Shader caches are rebuilt when you open the game or app.
+Última limpieza	Last cleanup
+Qué no toca	What it leaves alone
+No borra descargas, documentos, escritorio ni la carpeta personal de OneDrive. No vacía la caché de Windows Update ni componentes del sistema que puedan impedir una actualización.	Does not delete downloads, documents, the desktop, or your personal OneDrive folder. It does not empty the Windows Update cache or system components that could prevent an update.
+Se recomienda una frecuencia de 12 a 24 horas. Analizar antes de limpiar muestra el espacio real recuperable en cada categoría.	A frequency of 12 to 24 hours is recommended. Analyzing before cleaning shows the real recoverable space in each category.
+Temporales del sistema y del usuario	System and user temporary files
+Caché de navegadores cerrados	Cache of closed browsers
+Miniaturas e iconos obsoletos	Stale thumbnails and icons
+Volcados de fallos y reportes WER	Crash dumps and WER reports
+Caché de shaders de GPU	GPU shader cache
+Caché de apps cerradas	Cache of closed apps
+Vaciar papelera de reciclaje	Empty Recycle Bin
+Vaciar caché DNS	Flush DNS cache
+Analizar	Analyze
+Limpiar ahora	Clean now
+Activar limpieza programada	Enable scheduled cleanup
+Guardar configuración	Save settings
+Edge, Chrome, Brave, Firefox y Opera. Se omiten si están abiertos.	Edge, Chrome, Brave, Firefox, and Opera. Skipped while open.
+Cachés D3D, NVIDIA, AMD e Intel; se reconstruyen al abrir el juego o la app.	D3D, NVIDIA, AMD, and Intel caches; rebuilt when you open the game or app.
+Discord, Teams clásico y Spotify. Se omiten si están abiertos.	Discord, classic Teams, and Spotify. Skipped while open.
+CPU DEL SISTEMA	SYSTEM CPU
+MEMORIA EN USO	MEMORY IN USE
+PROCESOS VISIBLES	VISIBLE PROCESSES
+Buscar un proceso	Search for a process
+Procesos críticos y juegos detectados protegidos	Critical processes and detected games are protected
+Guardada	Saved
+PROCESO SELECCIONADO	SELECTED PROCESS
+PID 	PID 
+ MB · 	 MB · 
+Prioridad	Priority
+Núcleos permitidos	Allowed cores
+Selecciona un proceso para cargar sus núcleos.	Select a process to load its cores.
+TOPOLOGÍA CPU (CPU SETS)	CPU TOPOLOGY (CPU SETS)
+REGLAS PERMANENTES	PERSISTENT RULES
+Prioridad y núcleos aplicados al abrir el programa.	Priority and cores applied when the program opens.
+Aún no hay reglas guardadas.	No saved rules yet.
+Suspender congela el proceso temporalmente. El Modo Turbo ajusta el proceso en primer plano.	Suspend freezes the process temporarily. Turbo Mode tunes the foreground process.
+MODO TURBO Y TOPOLOGÍA	TURBO MODE AND TOPOLOGY
+Prioriza automáticamente el juego o la aplicación activa asignándole mayor prioridad de CPU y E/S.	Automatically prioritizes the active game or application by giving it higher CPU and I/O priority.
+REVLIMITER DINÁMICO	DYNAMIC REVLIMITER
+Limita automáticamente procesos en segundo plano que acaparan procesador, protegiendo tu juego, la ventana activa y los servicios críticos.	Automatically throttles background processes that hog the CPU, protecting your game, the active window, and critical services.
+Procesos y Topología CPU	Processes & CPU Topology
+Turbo y RevLimiter	Turbo & RevLimiter
+Arranque	Startup
+Modo Turbo	Turbo Mode
+Actualizar	Refresh
+Mostrar procesos del sistema	Show system processes
+Suspender	Suspend
+Reanudar	Resume
+Vaciar RAM	Free RAM
+Abrir ubicación	Open location
+Aplicar	Apply
+Aplicar afinidad	Apply affinity
+CCD0 (X3D)	CCD0 (X3D)
+P-Cores	P-Cores
+E-Cores	E-Cores
+Sin SMT	No SMT
+Todos	All
+Finalizar proceso y secundarios	End process and children
+Activar Modo Turbo automático en juegos y primer plano	Enable automatic Turbo Mode for games and foreground apps
+Contener procesos secundarios que saturen la CPU (≥28%)	Throttle child processes that saturate the CPU (≥28%)
+Filtrar por nombre de proceso (Ctrl+F)	Filter by process name (Ctrl+F)
+Hay una regla permanente para este programa	There is a persistent rule for this program
+Congela el proceso hasta que lo reanudes	Freezes the process until you resume it
+Devuelve el proceso suspendido a la normalidad	Resumes the suspended process
+Solo en procesadores AMD con doble CCD	Only on AMD processors with dual CCD
+Solo en procesadores híbridos (P-Cores + E-Cores)	Only on hybrid processors (P-Cores + E-Cores)
+Asigna un hilo por núcleo físico cuando hay SMT/HT	Assigns one thread per physical core when SMT/HT is present
+Usa la prioridad elegida arriba y los núcleos marcados	Uses the priority selected above and the checked cores
+Quitar la regla. Los procesos abiertos conservan su prioridad.	Remove the rule. Open processes keep their priority.
+PROCESO	PROCESS
+PID	PID
+RAM	RAM
+CPU	CPU
+REGLA	RULE
+ESTADO	STATUS
+Quitar regla	Remove rule
+Las desinstalaciones no tienen reversión automática. Los perfiles solo marcan elementos; no ejecutan cambios.	Uninstalls have no automatic rollback. Profiles only select items; they do not apply changes.
+Mínimo	Minimal
+Uso casual	Casual use
+Moderado	Moderate
+Gaming	Gaming
+Todo	Everything
+Entusiastas	Enthusiasts
+Buscar aplicaciones, paquetes o servicios	Search apps, packages, or services
+COMPONENTE	COMPONENT
+RIESGO	RISK
+No hay aplicaciones coincidentes	No matching apps
+Prueba otro término o limpia el campo de búsqueda.	Try another term or clear the search box.
+Ninguno	None
+Restauración	Restore
+Restaurar búsqueda	Restore search
+Ejecutar desinstalación	Run uninstall
+Conserva herramientas habituales, Xbox y OneDrive.	Keeps common tools, Xbox, and OneDrive.
+Amplía la limpieza, preservando Xbox, Gaming Services y OneDrive.	Extends cleanup while preserving Xbox, Gaming Services, and OneDrive.
+Incluye Xbox, Gaming Services, servicios Xbox Live y OneDrive.	Includes Xbox, Gaming Services, Xbox Live services, and OneDrive.
+Buscar aplicación, paquete o servicio (Ctrl+F)	Search app, package, or service (Ctrl+F)
+Buscar aplicaciones	Search apps
+Lista de operaciones Debloat	Debloat operations list
+NO VERIFICADO	UNVERIFIED
+Disponible	Available
+Ausente	Missing
+Historial reciente de temperatura y ventilador	Recent temperature and fan history
+ACTIVIDAD EN VIVO	LIVE ACTIVITY
+NVAPI · 3 s	NVAPI · 3 s
+Temperatura	Temperature
+Ventilador	Fan
+NÚCLEO	CORE
+MEMORIA	MEMORY
+VOLTAJE	VOLTAGE
+CONTROL	CONTROL
+Perfiles de GPU	GPU profiles
+Guarda la curva del ventilador y los relojes juntos para cambiar de ajuste con un clic. El motor vuelve a aplicar los ajustes al iniciar Windows.	Saves the fan curve and clocks together so you can switch settings in one click. The engine re-applies the settings when Windows starts.
+Sin perfiles guardados	No saved profiles
+Aplicar perfil	Apply profile
+Nombre del nuevo perfil	New profile name
+Nombre del perfil, p. ej. «Silencioso»	Profile name, e.g. “Silent”
+Curva de ventilador	Fan curve
+Control térmico por software · hasta 16 puntos	Software thermal control · up to 16 points
+Auto	Auto
+Manual	Manual
+i	i
+RESPUESTA DEL VENTILADOR	FAN RESPONSE
+- -  Referencia NVAPI	- -  NVAPI reference
+Arrastra para ajustar  ·  Doble clic añade  ·  Clic derecho elimina	Drag to adjust  ·  Double-click to add  ·  Right-click to remove
+Puntos: tu curva  ·  Línea: curva aplicada	Dots: your curve  ·  Line: applied curve
+Edición precisa	Precise editing
+Introduce valores exactos o edita el punto seleccionado. La curva no baja el ventilador cuando sube la temperatura: los puntos que bajen se corrigen al aplicar.	Enter exact values or edit the selected point. The curve never lowers the fan as temperature rises: downward points are corrected on apply.
+Temp. (°C)	Temp. (°C)
+Ventilador (%)	Fan (%)
+Aplicar ventilador	Apply fan
+Control automático del ventilador (gestionado por el controlador/firmware).	Automatic fan control (managed by the driver/firmware).
+Curva tensión / frecuencia	Voltage / frequency curve
+Voltajes reales de la GPU · 2–8 puntos · ajuste vertical	Real GPU voltages · 2–8 points · vertical adjustment
+CURVA V/F	V/F CURVE
+Referencia NVAPI	NVAPI reference
+Arrastra verticalmente o usa los botones ±50 MHz. El voltaje de cada punto es fijo.	Drag vertically or use the ±50 MHz buttons. Each point's voltage is fixed.
+Puntos de control	Control points
+Puntos	Points
+mV	mV
+MHz	MHz
+Desplazamiento global	Global offset
+Aplicar curva V/F	Apply V/F curve
+Relojes y voltaje	Clocks and voltage
+Se aplican por separado; no modifican ninguna curva.	Applied separately; they do not modify any curve.
+Requiere administrador	Requires administrator
+Seguridad del ventilador	Fan safety
+NVAPI no dispone de curvas nativas: GearShift evalúa la temperatura cada 3 segundos y fija el nivel del ventilador.	NVAPI has no native curves: GearShift reads the temperature every 3 seconds and sets the fan level.
+Con el mínimo activo, la curva pide al menos un 30 % desde 55 °C; se puede desactivar y la gráfica muestra el resultado. A 83 °C o más se fuerza el 100 %. A 90 °C se detiene la curva y se devuelve el control automático al controlador para proteger la GPU.	With the minimum enabled, the curve asks for at least 30 % from 55 °C; you can turn it off and the chart shows the result. At 83 °C or higher, 100 % is forced. At 90 °C the curve stops and control returns to the driver's automatic mode to protect the GPU.
+Con el programa cerrado, el motor en segundo plano sigue evaluando la curva del ventilador y reaplica relojes, voltaje y curva V/F al iniciar Windows. Si el motor no puede escribir (por ejemplo, sin administrador), la GPU conserva el último estado confirmado.	With the app closed, the background engine keeps evaluating the fan curve and re-applies clocks, voltage, and the V/F curve when Windows starts. If the engine cannot write (for example, without administrator rights), the GPU keeps the last confirmed state.
+PERFIL GLOBAL NVIDIA (NVAPI_DRS)	NVIDIA GLOBAL PROFILE (NVAPI_DRS)
+ReBAR puede no cambiar nada o dar menos FPS en juegos antiguos. Si empeora, revierte.	ReBAR may change nothing or lower FPS in old games. If it gets worse, revert it.
+Modo de Baja Latencia:	Low Latency Mode:
+Ultra deja una cola de un frame: puede bajar los FPS si el juego está limitado por CPU. «Activado» es la opción segura.	Ultra keeps a one-frame queue: it can lower FPS if the game is CPU-bound. “On” is the safe choice.
+Frame Rate Limiter V3 (FPS, 0=libre):	Frame Rate Limiter V3 (FPS, 0=unlimited):
+0 deja los FPS libres. Si pones un límite, usa la frecuencia de tu monitor (por ejemplo 144). Un límite bajo reduce los FPS a propósito.	0 leaves FPS unlimited. If you set a limit, use your monitor's refresh rate (for example 144). A low limit intentionally reduces FPS.
+Tamaño de Shader Cache:	Shader Cache Size:
+Administración de energía:	Power management:
+«Preferir rendimiento máximo» sube relojes, calor y consumo. En portátiles puede provocar throttling térmico y bajar los FPS; úsalo solo si las temperaturas son buenas.	“Prefer maximum performance” raises clocks, heat, and power draw. On laptops it can cause thermal throttling and lower FPS; use it only if temperatures are good.
+Moderado · Modifica el perfil global del controlador NVIDIA (se guarda respaldo antes de aplicar). «Restaurar a fábrica» reinicia también perfiles por juego.	Moderate · Modifies the NVIDIA driver global profile (a backup is saved before applying). “Restore all to factory” also resets per-game profiles.
+Telemetría, Ventilador y V/F	Telemetry, Fan & V/F
+Perfil del controlador (NvAPI_DRS)	Driver profile (NvAPI_DRS)
+Quitar	Remove
+Guardar actual	Save current
++ Añadir punto	+ Add point
+Mínimo del 30 % desde 55 °C	30 % minimum from 55 °C
+Revertir ventilador	Revert fan
+Revertir curva	Revert curve
+Cargar curva	Load curve
+Aplicar relojes	Apply clocks
+Restaurar relojes	Restore clocks
+Leer perfil DRS	Read DRS profile
+Forzar Resizable BAR (ReBAR) en perfil global	Force Resizable BAR (ReBAR) in global profile
+Desactivado (Off)	Off
+Activado (On)	On
+Ultra (mínima cola de frames)	Ultra (lowest frame queue)
+Predeterminado del driver	Driver default
+10 GB	10 GB
+Ilimitado	Unlimited
+Normal (recomendado)	Normal (recommended)
+Preferir rendimiento máximo (más calor)	Prefer maximum performance (more heat)
+Aplicar al driver NVIDIA	Apply to NVIDIA driver
+Restaurar respaldo previo	Restore previous backup
+Restaurar todo a fábrica	Restore all to factory
+Selecciona la GPU NVIDIA a configurar. Restaura los valores predeterminados antes de cambiar una GPU con ajustes activos.	Select the NVIDIA GPU to configure. Restore the defaults before switching away from a GPU with active settings.
+Actualizar telemetría (F5)	Refresh telemetry (F5)
+Temperatura actual de la GPU; los umbrales de protección son 83 °C y 90 °C	Current GPU temperature; protection thresholds are 83 °C and 90 °C
+Nivel y velocidad actual del ventilador	Current fan level and speed
+Historial de las últimas 60 lecturas reales; se actualiza cada 3 segundos	History of the last 60 real readings; updated every 3 seconds
+Aplica la curva y los relojes guardados en el perfil	Applies the curve and clocks saved in the profile
+Quita el perfil de la lista; los ajustes activos no cambian	Removes the profile from the list; active settings are unchanged
+Nombre del perfil, por ejemplo «Silencioso» o «Rendimiento»	Profile name, for example “Silent” or “Performance”
+Guarda la curva y los relojes que ves ahora con ese nombre	Saves the curve and clocks you see now under that name
+Añade un punto de control a la curva del ventilador	Adds a control point to the fan curve
+Evita el throttling térmico. Puedes desactivarlo para usar solo tu curva.	Prevents thermal throttling. You can disable it to use only your curve.
+Temperatura en °C	Temperature in °C
+Nivel del ventilador en porcentaje	Fan level as a percentage
+Eliminar este punto	Delete this point
+Devuelve solo el ventilador al control automático	Returns only the fan to automatic control
+Recupera la curva de fábrica conservando estos voltajes	Restores the factory curve while keeping these voltages
+ redistribuye los puntos uniformemente sobre los voltajes reales	redistributes the points evenly across the real voltages
+Voltaje real detectado en la GPU	Real voltage detected on the GPU
+Frecuencia objetivo del punto	Target frequency for the point
+Diferencia respecto a la curva de fábrica	Difference from the factory curve
+Reducir 50 MHz	Decrease 50 MHz
+Aumentar 50 MHz	Increase 50 MHz
+Guarda y aplica únicamente la curva V/F	Saves and applies only the V/F curve
+Restaura solo la curva V/F; no modifica ventilador ni relojes	Restores only the V/F curve; does not modify fan or clocks
+Lee de nuevo la curva V/F real de la GPU	Re-reads the real V/F curve from the GPU
+Guarda y aplica únicamente relojes, memoria y voltaje	Saves and applies only clocks, memory, and voltage
+Restaura solo relojes, memoria y voltaje; no modifica las curvas	Restores only clocks, memory, and voltage; does not modify curves
+GPU detectada	Detected GPU
+Seleccionar GPU	Select GPU
+Actualizar telemetría de la GPU	Refresh GPU telemetry
+Perfil de GPU	GPU profile
+Nombre del perfil	Profile name
+Modo del ventilador	Fan mode
+Mínimo del 30 % desde 55 °C en la curva del ventilador	30 % minimum from 55 °C on the fan curve
+Temperatura del punto en grados Celsius	Point temperature in degrees Celsius
+Ventilador del punto en porcentaje	Point fan speed in percent
+Eliminar punto de ventilador	Remove fan point
+Modo de la curva V/F	V/F curve mode
+Reducir 50 megahercios	Decrease 50 megahertz
+Aumentar 50 megahercios	Increase 50 megahertz
+Desplazamiento global de la curva V/F	V/F curve global offset
+Desplazamiento global de frecuencia	Global frequency offset
+Cargar curva V/F desde la GPU	Load V/F curve from GPU
+Desplazamiento del reloj de núcleo	Core clock offset
+Deslizador del reloj de núcleo	Core clock slider
+Desplazamiento global de voltaje	Global voltage offset
+Deslizador de voltaje global	Global voltage slider
+Desplazamiento global de memoria	Global memory offset
+Deslizador de memoria global	Global memory slider
+PANEL GENERAL	OVERVIEW
+Estado del equipo	System status
+Supervisa los recursos, analiza tu hardware y optimiza en un clic.	Monitor resources, analyze your hardware, and optimize in one click.
+Carga actual del procesador	Current processor load
+CONFIGURACIÓN	CONFIGURATION
+Estado verificado en este equipo	Status verified on this PC
+AUTOMATIZACIÓN	AUTOMATION
+Diagnóstico inteligente del equipo	Smart PC diagnostic
+Herramientas principales	Main tools
+Una entrada clara para cada flujo de trabajo.	A clear entry point for every workflow.
+Optimizar Windows	Optimize Windows
+Privacidad, rendimiento, red y gaming.	Privacy, performance, network, and gaming.
+Revisar aplicaciones	Review apps
+Selecciona componentes opcionales antes de desinstalar.	Select optional components before uninstalling.
+Revertir cambios	Revert changes
+Restaura únicamente los cambios con respaldo.	Restores only changes with a backup.
+Registro de actividad	Activity log
+Consulta las acciones y avisos de esta sesión.	Check this session's actions and warnings.
+Mantenimiento	Maintenance
+Protege el equipo antes de aplicar cambios importantes.	Protect your PC before applying major changes.
+Revierte los ajustes con respaldo, la GPU y el inicio, y detiene el motor.	Reverts backed-up tweaks, GPU, and startup, and stops the engine.
+Este equipo	This PC
+Sistema	System
+  ·  build 	  ·  build 
+Soporte	Support
+Procesador	Processor
+Gráficos	Graphics
+Red	Network
+Actividad reciente	Recent activity
+Las acciones que ejecutes aparecerán aquí.	Actions you run will appear here.
+MONITOR EN VIVO (CPU · GPU · LATENCIA · RAM)	LIVE MONITOR (CPU · GPU · LATENCY · RAM)
+GPU (NVAPI)	GPU (NVAPI)
+DPC / ISR	DPC / ISR
+STANDBY / LIBRE	STANDBY / FREE
+COMPARATIVA ANTES / DESPUÉS (MÉTRICAS REALES)	BEFORE / AFTER COMPARISON (REAL METRICS)
+Nota de reproducibilidad: cierra descargas o apps pesadas en segundo plano y espera estabilidad térmica antes de comparar Antes vs. Después. FPS, 1%/0.1% lows y frametimes requieren un proveedor externo (ETW/PresentMon) y no se estiman aquí.	Reproducibility note: close downloads or heavy background apps and wait for thermal stability before comparing Before vs. After. FPS, 1%/0.1% lows, and frametimes require an external provider (ETW/PresentMon) and are not estimated here.
+Resumen y Autopilot	Overview & Autopilot
+Telemetría y Benchmark A/B	Telemetry & A/B Benchmark
+Limpiar RAM	Clean RAM
+Explorar tweaks	Browse tweaks
+Aplicar recomendado	Apply recommended
+Analizar equipo	Analyze PC
+Crear punto de restauración	Create restore point
+Limpiar temporales	Clean temporary files
+Deshacer todo	Undo all
+Abrir registro	Open log
+Actualizar muestra	Refresh sample
+1. Capturar Antes (8s)	1. Capture Before (8s)
+2. Capturar Después (8s)	2. Capture After (8s)
+Medir precisión del reloj	Measure clock precision
+GPU y reglas en pausa	GPU and rules paused
+GPU y reglas activas	GPU and rules active
+LATENCIA DEL SISTEMA (DPC / ISR)	SYSTEM LATENCY (DPC / ISR)
+Mide el tiempo que los controladores retienen el procesador. Valores bajos evitan micro-tirones en audio, ratón y juegos.	Measures how long drivers hold the processor. Low values prevent micro-stutter in audio, mouse input, and games.
+PRECISIÓN DEL TEMPORIZADOR DE WINDOWS	WINDOWS TIMER PRECISION
+Comprueba la resolución actual del reloj del sistema y el tiempo real de respuesta al despertar.	Checks the current system clock resolution and the real wake-up response time.
+Aísla GPU, USB xHCI (ratón/teclado) y Red en núcleos separados para evitar competencia de interrupciones. Requiere reiniciar.	Isolates GPU, USB xHCI (mouse/keyboard), and Network on separate cores to avoid interrupt contention. Requires restart.
+No se han listado dispositivos todavía. Pulsa «Reescanear PCIe» para detectarlos.	No devices listed yet. Click “Rescan PCIe” to detect them.
+Núcleo lógico dedicado (0..N):	Dedicated logical core (0..N):
+Alinea las colas Receive Side Scaling (RSS) de tu adaptador de red con núcleos dedicados para reducir latencia de paquetes.	Aligns your network adapter's Receive Side Scaling (RSS) queues with dedicated cores to reduce packet latency.
+No se detectaron adaptadores compatibles con RSS o aún no se han escaneado.	No RSS-compatible adapters detected, or they have not been scanned yet.
+Núcleo base:	Base core:
+Colas RSS:	RSS queues:
+Monitor DPC / ISR	DPC / ISR Monitor
+Interrupt Affinity y MSI-X	Interrupt Affinity & MSI-X
+Red y Colas RSS	Network & RSS Queues
+Muestrear ahora	Sample now
+Medir precisión	Measure precision
+Optimizar GPU / USB / Red	Optimize GPU / USB / Network
+Restaurar todos	Restore all
+Reescanear PCIe	Rescan PCIe
+Activar MSI/MSI-X	Enable MSI/MSI-X
+Aplicar al dispositivo seleccionado	Apply to selected device
+Restaurar a automático	Restore to automatic
+Alinear RSS óptimo	Align optimal RSS
+Alinear RSS del adaptador	Align adapter RSS
+Restaurar RSS previo	Restore previous RSS
+Filtrar por texto	Filter by text
+Sin actividad todavía	No activity yet
+Ningún evento coincide	No events match
+Cambia el nivel o limpia el filtro de texto.	Change the level or clear the text filter.
+Avisos	Warnings
+Errores	Errors
+Seguir el final	Auto-scroll
+Copiar las líneas visibles al portapapeles	Copy visible lines to the clipboard
+Guardar las líneas visibles en un archivo de texto	Save visible lines to a text file
+Abre crash.log si se registró algún fallo	Opens crash.log if a failure was recorded
+Filtrar eventos por texto (Ctrl+F)	Filter events by text (Ctrl+F)
+Desplaza la lista al último evento cuando llega uno nuevo	Scrolls the list to the latest event when a new one arrives
+Buscar en el registro	Search in log
+Eventos del registro	Log events
+GearShift	GearShift
+Inicio	Home
+Resumen del equipo y accesos rápidos.	PC overview and quick access.
+Ayuda y atajos (F1)	Help and shortcuts (F1)
+Minimizar	Minimize
+Maximizar	Maximize
+Cerrar	Close
+Ajustes aplicados / total detectado	Applied tweaks / total detected
+Estado de los permisos de administrador	Administrator permission status
+Ctrl+1…9 y Ctrl+0 secciones · Ctrl+F buscar · F5 actualizar	Ctrl+1…9 and Ctrl+0 sections · Ctrl+F search · F5 refresh
+Secciones de la aplicación	Application sections
+Ayuda y atajos	Help and shortcuts
+Maximizar o restaurar	Maximize or restore
+Resumen de ajustes	Tweak summary
+Ayuda de atajos	Shortcut help
+Sin privilegios	Not elevated
+Administrador	Administrator
+Vigilante de memoria en espera (Standby)	Standby memory watcher
+Libera memoria en caché cuando la RAM libre baja, sin tocar tus juegos ni apps abiertas. Se ejecuta en segundo plano con el motor activo.	Frees cached memory when free RAM gets low, without touching your games or open apps. Runs in the background while the engine is active.
+Standby ≥ (MB):	Standby ≥ (MB):
+RAM libre ≤ (MB):	Free RAM ≤ (MB):
+Intervalo (s):	Interval (s):
+Estado de almacenamiento y DirectStorage	Storage status and DirectStorage
+RAM y vigilante Standby	RAM & Standby watcher
+Limpiador y DirectStorage	Cleaner & DirectStorage
+Activar vigilancia automática	Enable automatic watching
+Purgar Standby ahora	Purge Standby now
+Energía de núcleos y composición DWM	Core power and DWM composition
+Moderado · Core Parking evita aparcar núcleos (sube el consumo en reposo). MPO apagado arregla parpadeos o pantalla negra con varios monitores, pero puede bajar el rendimiento; no sube los FPS. Requiere reiniciar.	Moderate · Core Parking stops cores from parking (raises idle power). Disabling MPO fixes flicker or black screens with multiple monitors, but can reduce performance; it does not raise FPS. Requires restart.
+Exclusiones reversibles en Windows Defender (carpetas de juegos)	Reversible Windows Defender exclusions (game folders)
+Evita análisis en tiempo real mientras cargas texturas o compilas shaders.	Avoids real-time scanning while loading textures or compiling shaders.
+Aún no hay bibliotecas cargadas	No libraries loaded yet
+Pulsa «Escanear bibliotecas» para buscar carpetas de Steam, Epic, Xbox, Battle.net y Riot.	Click “Scan libraries” to look for Steam, Epic, Xbox, Battle.net, and Riot folders.
+Tweaks y Energía	Tweaks & Power
+Debloat y Defender	Debloat & Defender
+Respaldo y Revertir	Backup & Revert
+Core Parking 100%	Core Parking 100%
+Core Parking 50%	Core Parking 50%
+Restaurar Parking	Restore Parking
+Escanear bibliotecas	Scan libraries
+Excluir	Exclude
+Quitar exclusión	Remove exclusion
+MEMORIA DISPONIBLE	AVAILABLE MEMORY
+Presión 	Pressure 
+ MB	 MB
+Historial de uso	Usage history
+Últimas lecturas · actualización automática	Recent readings · automatic refresh
+Resultado de la última limpieza	Last cleanup result
+La limpieza completa protege los juegos detectados y sus procesos descendientes, nunca toca la ventana en uso ni procesos del shell/audio, y solo vacía apps de 128 MB o más sin ventana visible. Con un juego abierto se omite por completo para evitar tirones; sin juego también purga Standby, pero deja intacta la caché de archivos del sistema.	Full cleanup protects detected games and their child processes, never touches the active window or shell/audio processes, and only trims apps of 128 MB or more with no visible window. With a game open it is skipped entirely to avoid stutter; without a game it also purges Standby but leaves the system file cache intact.
+Procesos que más RAM usan	Top RAM-using processes
+Top 5 · cada 15 s	Top 5 · every 15 s
+Limpieza automática	Automatic cleanup
+La ejecuta el motor independiente, incluso con esta ventana cerrada.	Run by the standalone engine, even when this window is closed.
+Memoria disponible mínima (MB)	Minimum available memory (MB)
+Memoria en uso máxima (%)	Maximum memory in use (%)
+Intervalo mínimo (segundos)	Minimum interval (seconds)
+Para evitar tirones, la limpieza automática no actúa con más de 4 GB libres ni por debajo del 70 % de uso; el intervalo mínimo es de 120 s y durante un juego se omite.	To avoid stutter, automatic cleanup does not run with more than 4 GB free or below 70 % usage; the minimum interval is 120 s and it is skipped during a game.
+Cómo se comporta	How it behaves
+La limpieza automática espera a que la CPU total baje del 82% y solo actúa si se supera el umbral de uso o baja la memoria disponible mínima.	Automatic cleanup waits for total CPU to drop below 82% and only runs if the usage threshold is exceeded or available memory falls below the minimum.
+La purga de Standby del vigilante (parte inferior) es una alternativa conservadora: libera memoria en caché sin vaciar las apps abiertas y se omite si hay un juego en ejecución.	The watcher's Standby purge (below) is a conservative alternative: it frees cached memory without trimming open apps and is skipped while a game is running.
+Limpiar memoria ahora	Clean memory now
+Activar limpieza automática	Enable automatic cleanup
+Buscar un cambio aplicado	Search for an applied change
+CAMBIO REVERSIBLE	REVERSIBLE CHANGE
+Reversible	Reversible
+Nada que revertir	Nothing to revert
+Prueba otro término o actualiza los estados del sistema.	Try another term or refresh system states.
+RECUPERACIÓN	RECOVERY
+cambios con restauración disponible	changes with restore data available
+Qué se puede recuperar	What can be restored
+Registro de Windows	Windows Registry
+Valores y claves originales guardados antes del cambio.	Original values and keys saved before the change.
+Servicios y energía	Services and power
+Tipos de inicio y plan de energía cuando existe respaldo.	Startup types and power plan when a backup exists.
+Servicios Debloat compatibles	Compatible Debloat services
+Restablece la configuración guardada; las apps desinstaladas requieren reinstalación.	Restores saved settings; uninstalled apps must be reinstalled.
+La lista solo incluye cambios con un respaldo original verificable.	The list only includes changes with a verifiable original backup.
+Marcar todos	Select all
+Restaurar seleccionados	Restore selected
+Buscar ajuste, servicio o descripción (Ctrl+F)	Search tweak, service, or description (Ctrl+F)
+Buscar cambios aplicados	Search applied changes
+Lista de cambios reversibles	List of reversible changes
+Tipografía Inter · SIL Open Font License.	Inter typeface · SIL Open Font License.
+Sigue activo al cerrar esta ventana; usa Detener motor para finalizarlo. Revisa RAM y limpieza cada 5 s y las curvas de GPU cada 3 s, recarga la configuración guardada y espera a que la CPU baje del 82% antes de limpiar RAM. Al iniciar Windows reaplica los relojes, el voltaje y la curva V/F confirmados, y mantiene la curva del ventilador. El Modo Turbo detecta el juego en ejecución y ajusta su prioridad; los cambios se restauran al desactivarlo o al detener el motor.	Keeps running after closing this window; use Stop engine to end it. Checks RAM and cleanup every 5 s and GPU curves every 3 s, reloads saved settings, and waits for CPU to drop below 82% before cleaning RAM. On Windows startup it re-applies confirmed clocks, voltage, and the V/F curve, and keeps the fan curve. Turbo Mode detects the running game and adjusts its priority; changes are restored when you disable it or stop the engine.
+Preferencias y Perfiles JSON	Preferences & JSON Profiles
+Registro de Sesión	Session Log
+Exportar perfil JSON	Export JSON profile
+Sigue el tema claro u oscuro de Windows	Follows the Windows light or dark theme
+Al desactivarlo se mantiene el acento de GearShift.	When disabled, GearShift's own accent is kept.
+La licencia viaja dentro del ejecutable, sin archivos adicionales	The license is embedded in the executable, with no extra files
+Ejecutable personalizado	Custom executable
+Atajos de teclado	Keyboard shortcuts
+Todo se puede manejar sin ratón.	Everything can be done without a mouse.
+Sobre GearShift	About GearShift
+Cerrar la ayuda	Close help
+Atajos y ayuda	Shortcuts and help
+PROGRAMAS DE INICIO	STARTUP PROGRAMS
+Estimación por memoria del proceso, no la puntuación de Windows.	Estimate based on process memory, not the Windows score.
+Desactivar no borra nada: la entrada sigue aquí y puede reactivarse, o restaurarse entera. El cambio se aplica al próximo inicio de sesión.	Disabling does not delete anything: the entry stays here and can be re-enabled or fully restored. The change applies at the next sign-in.
+PROGRAMA	PROGRAM
+IMPACTO	IMPACT
+No se encontraron programas de inicio	No startup programs found
+Pulsa Actualizar para volver a leer las claves Run y las carpetas de inicio.	Click Refresh to re-read the Run keys and startup folders.
+Restaurar todo	Restore all
+Devuelve a su estado original todas las entradas que GearShift haya cambiado.	Returns every entry changed by GearShift to its original state.
+Desactivar	Disable
+Activar	Enable
+PERFIL DE SELECCIÓN	SELECTION PROFILE
+Buscar por nombre, descripción o notas	Search by name, description, or notes
+AJUSTE	TWEAK
+Recomendado	Recommended
+Avanzado	Advanced
+  ·  Seguro	  ·  Safe
+Requiere reinicio	Requires restart
+Ningún ajuste coincide	No tweaks match
+Prueba con otra categoría, otro nivel de riesgo o limpia la búsqueda.	Try another category, another risk level, or clear the search.
+Básico	Basic
+Portátil	Laptop
+Reiniciar Explorador	Restart Explorer
+Punto de restauración	Restore point
+Restaurar filtros	Reset filters
+Marcar visibles	Select visible
+Desmarcar	Deselect
+Recomendados	Recommended
+Limpiar	Clear
+Aplicar seleccionados	Apply selected
+Ajustes seguros recomendados.	Recommended safe tweaks.
+Optimizado para equipos con batería.	Optimized for battery-powered devices.
+Prioriza juegos y latencia.	Prioritizes games and latency.
+Incluye ajustes avanzados.	Includes advanced tweaks.
+Cierra y vuelve a abrir el Explorador para aplicar cambios de apariencia	Closes and reopens Explorer to apply appearance changes
+Busca por nombre, descripción o notas (Ctrl+F)	Search by name, description, or notes (Ctrl+F)
+Filtrar por categoría	Filter by category
+Filtrar por nivel de riesgo	Filter by risk level
+Ajuste seguro recomendado	Recommended safe tweak
+Selecciona todos los ajustes del filtro actual	Selects all tweaks in the current filter
+Quita la selección de los ajustes visibles	Clears the selection of visible tweaks
+Marca solo los ajustes seguros recomendados del filtro actual	Selects only recommended safe tweaks in the current filter
+Quita toda la selección	Clears the entire selection
+Buscar tweaks	Search tweaks
+Lista de ajustes	Tweak list
+No aplicado	Not applied
+Aplicado	Applied
+ Adaptadores: {0}.	 Adapters: {0}.
+ · CPU AboveNormal, E/S alta, sin EcoQoS	 · CPU AboveNormal, high I/O, no EcoQoS
+0x26 (38) · Estándar	0x26 (38) · Standard
+0x2A (42) · Competitivo / Híbrido	0x2A (42) · Competitive / Hybrid
+1 adaptador detectado	1 adapter detected
+1 núcleo	1 core
+AVISO	WARNING
+Abrir el registro de actividad	Open activity log
+Aceptar	OK
+Activa el modo Manual para editar la curva V/F.	Enable Manual mode to edit the V/F curve.
+Activa la curva V/F para leerla desde la GPU.	Enable the V/F curve to read it from the GPU.
+Activo	Active
+Activo: desde 55 °C el ventilador no baja del 30 %. La línea de la gráfica muestra la curva aplicada.	On: from 55 °C the fan does not drop below 30 %. The chart line shows the applied curve.
+Actualizar la regla de este proceso	Update rule for this process
+Actualizar los datos de la sección	Refresh section data
+Advertencia: versión de Windows no reconocida como Windows 10/11; algunos ajustes pueden no aplicar.	Warning: Windows version not recognized as Windows 10/11; some tweaks may not apply.
+Afinidad aplicada.	Affinity applied.
+Ahora	Now
+Ahorro de energía desactivado en {0} periférico(s) USB/HID (requiere reconexión o reinicio).	USB/HID power saving disabled on {0} device(s) (requires reconnecting or restarting).
+Ajuste aplicado.	Tweak applied.
+Ajuste retirado '{0}' restaurado desde respaldo.	Retired tweak '{0}' restored from backup.
+Ajustes	Settings
+Ajustes globales NVIDIA aplicados y respaldados vía NvAPI_DRS.	NVIDIA global settings applied and backed up via NvAPI_DRS.
+Ajustes: {0} restaurados, {1} con error.	Tweaks: {0} restored, {1} failed.
+Ajustes: {0} restaurados.	Tweaks: {0} restored.
+Algunos ajustes no fueron aceptados por esta versión del driver; los compatibles se guardaron.	Some settings were not accepted by this driver version; compatible ones were saved.
+Alineando colas RSS de adaptadores de red...	Aligning RSS queues on network adapters...
+Alta	High
+Alto riesgo (requiere MSI en NVMe)	High risk (requires MSI on NVMe)
+Alto · {0} MB	High · {0} MB
+Analiza tu equipo para obtener una recomendación adaptada a tu hardware.	Analyze your PC to get a recommendation tailored to your hardware.
+Analizando archivos y cachés...	Analyzing files and caches...
+Analizando y limpiando procesos secundarios...	Analyzing and cleaning background processes...
+Anterior	Previous
+Antes: DPC {0:F2}% (P99 {1:F2}%) · Timer {2:F2} ms (P99 {3:F2} ms) · Standby {4:N0} MB.	Before: DPC {0:F2}% (P99 {1:F2}%) · Timer {2:F2} ms (P99 {3:F2} ms) · Standby {4:N0} MB.
+Análisis completado: {0} recuperables.	Analysis complete: {0} recoverable.
+Aplicación completada. OK: {0}, errores: {1}.	Apply complete. OK: {0}, errors: {1}.
+Aplicando curva V/F...	Applying V/F curve...
+Aplicando el perfil «{0}»...	Applying profile «{0}»...
+Aplicando la curva del ventilador...	Applying fan curve...
+Aplicando relojes y voltaje...	Applying clocks and voltage...
+Aplicar optimización recomendada	Apply recommended optimization
+Archivo de texto (*.txt)|*.txt|Todos los archivos (*.*)|*.*	Text file (*.txt)|*.txt|All files (*.*)|*.*
+Archivos temporales	Temporary files
+Automático	Automatic
+Automático (Windows)	Automatic (Windows)
+Automático · control del controlador	Automatic · driver control
+Automático · la GPU conserva su curva de fábrica.	Automatic · the GPU keeps its factory curve.
+Autopilot	Autopilot
+Baja latencia TCP/IP aplicada y verificada en {0} interfaz(es).	Low-latency TCP/IP applied and verified on {0} interface(s).
+Bajo · {0} MB	Low · {0} MB
+Buscar en la sección actual	Search within current section
+CCD1 (Frecuencia)	CCD1 (Frequency)
+Caché DNS	DNS cache
+Caché DNS vaciada.	DNS cache flushed.
+Caché de Brave	Brave cache
+Caché de Chrome	Chrome cache
+Caché de Discord	Discord cache
+Caché de Edge	Edge cache
+Caché de Firefox	Firefox cache
+Caché de Opera	Opera cache
+Caché de Spotify	Spotify cache
+Caché de Teams (clásico)	Teams cache (classic)
+Caché de shaders	Shader cache
+Cambiar de sección	Switch section
+Cambio de GPU bloqueado mientras hay una configuración activa. Restaura antes de cambiar.	GPU change blocked while a configuration is active. Restore before switching.
+Cancelar	Cancel
+Captura «Antes» y luego «Después» (8 s cada uno) con el sistema estable para medir cambios reales en DPC, Standby, RAM libre y precisión del temporizador.	Capture "Before" then "After" (8 s each) with a stable system to measure real changes in DPC, Standby, free RAM, and timer resolution.
+Capturando sesión «Antes» durante 8 segundos...	Capturing "Before" session for 8 seconds...
+Capturando sesión «Después» durante 8 segundos...	Capturing "After" session for 8 seconds...
+Carga alta en CPU (revisa procesos en segundo plano, Turbo o afinidad).	High CPU load (check background processes, Turbo, or affinity).
+Carga alta en GPU (escenario limitado por GPU).	High GPU load (GPU-bound scenario).
+Carga de interrupciones estable.	Interrupt load is stable.
+Carpeta de inicio	Startup folder
+Carpeta de inicio · equipo	Startup folder · machine
+Claro	Light
+Color de acento actual: {0}	Current accent color: {0}
+Configuración TCP/IP restaurada en {0} interfaz(es).	TCP/IP settings restored on {0} interface(s).
+Configuración TCP/IP restaurada en {0} interfaz(es); {1} ya no existen en este equipo.	TCP/IP settings restored on {0} interface(s); {1} no longer exist on this PC.
+Configuración guardada.	Settings saved.
+Confirmar cambios	Confirm changes
+Confirmar desinstalación Debloat	Confirm Debloat uninstall
+Confirmar limpieza	Confirm cleanup
+Confirmar reversión	Confirm revert
+Consultando perfil global NVIDIA vía NvAPI_DRS...	Reading NVIDIA global profile via NvAPI_DRS...
+Control de ventilador exclusivo de NVIDIA NVAPI.	NVIDIA NVAPI-only fan control.
+Controlador de GPU no disponible	GPU driver unavailable
+Controlador {0}	Driver {0}
+Core Parking (mínimo núcleos activos AC) fijado en {0}%.	Core Parking (minimum active cores AC) set to {0}%.
+Core Parking AC actual: {0}% núcleos activos	Current Core Parking AC: {0}% active cores
+Core Parking AC restaurado a su valor original ({0}%).	Core Parking AC restored to its original value ({0}%).
+Core Parking disponible	Core Parking available
+Core Parking no disponible en el plan de energía actual	Core Parking not available in the current power plan
+Crítica	Critical
+Curva V/F activa en segundo plano. Pulsa «Cargar curva» para editarla.	V/F curve active in background. Click "Load curve" to edit it.
+Curva V/F aplicada y guardada	V/F curve applied and saved
+Curva V/F aplicada y verificada.	V/F curve applied and verified.
+Curva V/F aplicada y verificada: {0} punto(s) modificados.	V/F curve applied and verified: {0} point(s) modified.
+Curva V/F aplicada: {0} punto(s) quedaron en la frecuencia válida más cercana que permite el controlador.	V/F curve applied: {0} point(s) landed on the nearest valid frequency supported by the driver.
+Curva V/F devuelta al automático. La configuración se conserva para reactivarla.	V/F curve returned to automatic. The configuration is kept so you can re-enable it.
+Curva V/F restaurada al estado guardado.	V/F curve restored to saved state.
+Curva V/F restaurada.	V/F curve restored.
+Curva V/F revertida	V/F curve reverted
+Curva V/F revertida. El ventilador y los relojes no se han modificado.	V/F curve reverted. The fan and clocks were not modified.
+Curva activa mantenida por el motor: {0} puntos. Edita y pulsa «Aplicar curva V/F».	Active curve kept by the engine: {0} points. Edit and click "Apply V/F curve".
+Curva activa: se evaluará en cada actualización de telemetría.	Curve active: will be evaluated on every telemetry update.
+Curva activa: {0}% a {1} °C.	Active curve: {0}% at {1} °C.
+Curva de ventilador guardada	Fan curve saved
+Curva del ventilador aplicada y guardada	Fan curve applied and saved
+Curva del ventilador revertida	Fan curve reverted
+Curva desactivada.	Curve disabled.
+Curva guardada reaplicada. {0}	Saved curve reapplied. {0}
+Curva leída: {0} puntos. Ajusta y pulsa «Aplicar curva V/F».	Curve read: {0} points. Adjust and click "Apply V/F curve".
+Curva lista · pulsa «Aplicar curva V/F» para guardarla.	Curve ready · click "Apply V/F curve" to save it.
+Curva lista: {0} puntos. Arrastra un punto o usa el editor preciso; se guarda al aplicar.	Curve ready: {0} points. Drag a point or use the precise editor; saved on apply.
+DPC actualizado. El escaneo PCIe/RSS se pospone: hay un juego abierto.	DPC updated. PCIe/RSS scan postponed: a game is running.
+DPC actualizado. El escaneo PCIe/RSS se pospuso por seguridad.	DPC updated. PCIe/RSS scan was postponed for safety.
+DPC: {0:F2}% · ISR: {1:F2}% · {2:N0} DPC/s — {3}	DPC: {0:F2}% · ISR: {1:F2}% · {2:N0} DPC/s — {3}
+Debloat {0}: {1} operaciones seleccionadas. Revisa la lista antes de ejecutar.	Debloat {0}: {1} operations selected. Review the list before running.
+Delivery Optimization limitado (modo 0).	Delivery Optimization limited (mode 0).
+Delta real (Después vs Antes): DPC {0:+0.00;-0.00;0.00}% · Timer prom. {1:+0.00;-0.00;0.00} ms (P99 {2:+0.00;-0.00;0.00} ms) · Standby {3:+#,0;-#,0;0} MB	Real delta (After vs Before): DPC {0:+0.00;-0.00;0.00}% · Avg. Timer {1:+0.00;-0.00;0.00} ms (P99 {2:+0.00;-0.00;0.00} ms) · Standby {3:+#,0;-#,0;0} MB
+Desactivado	Disabled
+Desactivado. El cambio se aplica al próximo inicio de sesión.	Disabled. The change applies at the next sign-in.
+Desactivado: se aplica tu curva sin cambios. Con la GPU muy caliente el controlador puede bajar relojes.	Off: your curve is applied unchanged. With a very hot GPU the driver may reduce clocks.
+Deshacer completado	Undo complete
+Deshacer completo.	Undo complete.
+Deshacer completo: ajustes, inicio y GPU restaurados, motor detenido.	Undo complete: tweaks, startup, and GPU restored, engine stopped.
+Deshacer incompleto	Undo incomplete
+Deshacer incompleto: revisa el registro.	Undo incomplete: check the log.
+Deshacer incompleto: revisa qué parte falló en el resultado.	Undo incomplete: check which part failed in the result.
+Deshacer incompleto: {0}	Undo incomplete: {0}
+Deshacer todos los cambios	Undo all changes
+Deshaciendo todos los cambios...	Undoing all changes...
+Despertar Thread.Sleep(1): prom. {0:F2} ms · P99 {1:F2} ms · Máx {2:F2} ms · Jitter {3:F2} ms — {4}	Thread.Sleep(1) wake-up: avg. {0:F2} ms · P99 {1:F2} ms · Max {2:F2} ms · Jitter {3:F2} ms — {4}
+Despertar estándar (~15.6 ms): resolución por defecto del reloj o ahorro de energía activo.	Standard wake-up (~15.6 ms): default clock resolution or power saving active.
+Despertar moderado (~2 ms): depende del planificador y C-states.	Moderate wake-up (~2 ms): depends on scheduler and C-states.
+Despertar rápido (~1 ms): planificador con baja latencia.	Fast wake-up (~1 ms): low-latency scheduler.
+Desplazamientos aplicados y verificados: núcleo {0:+0;-0;0} MHz, memoria {1:+0;-0;0} MHz, voltaje no configurable en esta GPU.	Offsets applied and verified: core {0:+0;-0;0} MHz, memory {1:+0;-0;0} MHz, voltage not configurable on this GPU.
+Desplazamientos aplicados y verificados: núcleo {0:+0;-0;0} MHz, memoria {1:+0;-0;0} MHz, voltaje {2:+0;-0;0} mV (techo del riel).	Offsets applied and verified: core {0:+0;-0;0} MHz, memory {1:+0;-0;0} MHz, voltage {2:+0;-0;0} mV (rail ceiling).
+Después	After
+Después: DPC {0:F2}% (P99 {1:F2}%) · Timer {2:F2} ms (P99 {3:F2} ms) · Standby {4:N0} MB.	After: DPC {0:F2}% (P99 {1:F2}%) · Timer {2:F2} ms (P99 {3:F2} ms) · Standby {4:N0} MB.
+Detectado · no reversible	Detected · not reversible
+Detectado · restauración disponible	Detected · restore available
+Detectado · sin respaldo	Detected · no backup
+Detectando estado real de ajustes...	Detecting actual tweak state...
+Detectando estado real de los ajustes en segundo plano...	Detecting actual tweak state in background...
+Detenida por seguridad · pulsa Aplicar curva para reanudar	Stopped for safety · click Apply curve to resume
+Devolviendo el ventilador al modo automático...	Returning fan to automatic mode...
+Devolviendo la curva V/F al modo automático...	Returning V/F curve to automatic mode...
+Diagnóstico completado: puntuación {0}.	Diagnostic complete: score {0}.
+Diagnóstico pospuesto: hay un juego abierto.	Diagnostic postponed: a game is running.
+Diagnóstico pospuesto: no se pudo verificar la protección de procesos.	Diagnostic postponed: could not verify process protection.
+DirectStorage + BypassIO activos en {0} ({1})	DirectStorage + BypassIO active on {0} ({1})
+Distribución DPC por núcleo de NVIDIA activada. Requiere reinicio.	NVIDIA per-core DPC distribution enabled. Requires restart.
+Dual CCD ({0}× L3)	Dual CCD ({0}× L3)
+ERROR	ERROR
+Efectos visuales aplicados conservando el aspecto. Se mantiene: {0}. Solo se quitaron el desplazamiento suave, la animación interna de controles, las animaciones de la barra de tareas y el guardado de miniaturas; el perfil queda como Personalizar.	Visual effects applied while preserving the look. Kept: {0}. Only smooth scrolling, in-window control animation, taskbar animations, and thumbnail caching were disabled; the profile is saved as Custom.
+Ejecutando diagnóstico Autopilot del hardware...	Running hardware Autopilot diagnostic...
+El arranque automático no está disponible en modo portátil.	Automatic startup is not available in portable mode.
+El control manual del ventilador está bloqueado en este portátil.	Manual fan control is locked on this laptop.
+El control manual del ventilador está bloqueado en portátiles: la refrigeración pertenece al sistema térmico OEM compartido CPU/GPU.	Manual fan control is locked on laptops: cooling belongs to the shared OEM CPU/GPU thermal system.
+El controlador ajusta a pasos de {0} MHz.	The driver adjusts in steps of {0} MHz.
+El controlador de NVIDIA no respondió. Las operaciones GPU se han detenido para proteger la interfaz; reinicia GearShift para reintentar.	The NVIDIA driver did not respond. GPU operations have been stopped to protect the UI; restart GearShift to try again.
+El controlador exige un giro mínimo del {0}%. Por debajo de 55 °C se usa tu curva tal cual. El mínimo del 30 % desde 55 °C es opcional y se ve en la gráfica.	The driver requires a minimum speed of {0}%. Below 55 °C your curve is used as-is. The 30 % minimum from 55 °C is optional and shown on the chart.
+El controlador no expone rieles de voltaje configurables ({0}). No se ha aplicado ningún cambio.	The driver does not expose configurable voltage rails ({0}). No change was applied.
+El controlador no expone voltaje configurable. Se han restaurado los relojes.	The driver does not expose configurable voltage. Clocks have been restored.
+El controlador no respondió al aplicar la curva V/F.	The driver did not respond while applying the V/F curve.
+El controlador no respondió al aplicar la curva del ventilador.	The driver did not respond while applying the fan curve.
+El controlador no respondió al aplicar relojes/voltaje.	The driver did not respond while applying clocks/voltage.
+El controlador no respondió al escribir la curva V/F.	The driver did not respond while writing the V/F curve.
+El controlador no respondió al leer la curva V/F.	The driver did not respond while reading the V/F curve.
+El controlador no respondió al leer la curva V/F. Se reintentará al reactivar.	The driver did not respond while reading the V/F curve. It will retry when you re-enable it.
+El controlador no respondió al reaplicar la curva V/F guardada.	The driver did not respond while reapplying the saved V/F curve.
+El controlador no respondió al restaurar el ventilador.	The driver did not respond while restoring the fan.
+El controlador no respondió al restaurar la curva V/F.	The driver did not respond while restoring the V/F curve.
+El controlador no respondió al restaurar los relojes.	The driver did not respond while restoring the clocks.
+El controlador no respondió al restaurar los valores GPU.	The driver did not respond while restoring the GPU values.
+El controlador no respondió; la curva V/F puede seguir aplicada.	The driver did not respond; the V/F curve may still be applied.
+El controlador no respondió; se reintentará en el próximo ciclo.	The driver did not respond; it will retry on the next cycle.
+El controlador tardó demasiado; no se pudo confirmar el modo automático.	The driver took too long; automatic mode could not be confirmed.
+El límite de FPS debe ser 0 (libre) o estar entre 30 y 1000. No se aplicó ningún cambio.	The FPS limit must be 0 (unlimited) or between 30 and 1000. No change was applied.
+El motor aplica el Modo Turbo.	The engine handles Turbo Mode.
+El motor sigue activo.	The engine is still running.
+El proceso superó el límite de {0} segundos.	The process exceeded the {0}-second limit.
+El respaldo RSS no es válido; no se cambió nada: {0}	The RSS backup is not valid; nothing was changed: {0}
+El respaldo TCP/IP existente está vacío; no se cambió nada.	The existing TCP/IP backup is empty; nothing was changed.
+El respaldo TCP/IP existente no es válido; no se cambió nada: {0}	The existing TCP/IP backup is not valid; nothing was changed: {0}
+El respaldo de IRQ no es válido: {0}	The IRQ backup is not valid: {0}
+El respaldo de IRQ no es válido; no se cambió nada: {0}	The IRQ backup is not valid; nothing was changed: {0}
+El respaldo de NVIDIA está dañado; no se aplicó nada.	The NVIDIA backup is damaged; nothing was applied.
+El respaldo de NVIDIA no es válido; no se aplicó nada: {0}	The NVIDIA backup is not valid; nothing was applied: {0}
+El respaldo de NvAPI_DRS está dañado.	The NvAPI_DRS backup is damaged.
+El respaldo de TCP/IP está vacío.	The TCP/IP backup is empty.
+El respaldo de energía USB/HID está vacío.	The USB/HID power backup is empty.
+El respaldo de energía USB/HID no es válido; no se cambió nada: {0}	The USB/HID power backup is not valid; nothing was changed: {0}
+El respaldo de {0} está incompleto.	The backup for {0} is incomplete.
+El respaldo de {0} no es válido: {1}	The backup for {0} is not valid: {1}
+El respaldo de {0} no es válido; no se cambió nada.	The backup for {0} is not valid; nothing was changed.
+El servicio Windows Search no está instalado en este equipo.	The Windows Search service is not installed on this PC.
+El voltaje de cada punto es fijo.	The voltage of each point is fixed.
+Elevada	High
+Elevada (revisa drivers de red, audio o USB)	High (check network, audio, or USB drivers)
+Elige otra prioridad o marca menos núcleos: esta regla no cambiaría nada.	Choose another priority or select fewer cores: this rule would not change anything.
+Energía USB/HID restaurada en {0} dispositivo(s).	USB/HID power restored on {0} device(s).
+Equipo detectado: {0}. Perfil sugerido: {1}.	System detected: {0}. Suggested profile: {1}.
+Equipo · 32 bits	Machine · 32-bit
+Error al aplicar baja latencia TCP/IP: {0}	Error applying TCP/IP low latency: {0}
+Error al aplicar la curva V/F: {0}	Error applying V/F curve: {0}
+Error al aplicar los ajustes de GPU: {0}	Error applying GPU settings: {0}
+Error al configurar periféricos USB/HID: {0}	Error configuring USB/HID peripherals: {0}
+Error al guardar perfil DRS (código {0}).	Error saving DRS profile (code {0}).
+Error al iniciar el motor: 	Error starting engine: 
+Error al leer la curva V/F: {0}	Error reading V/F curve: {0}
+Error al restaurar DRS ({0}).	Error restoring DRS ({0}).
+Error al restaurar IRQ: {0}	Error restoring IRQ: {0}
+Error al restaurar TCP/IP: {0}	Error restoring TCP/IP: {0}
+Error al restaurar el ventilador: {0}	Error restoring fan: {0}
+Error al restaurar energía USB/HID: {0}	Error restoring USB/HID power: {0}
+Error al restaurar la GPU: {0}	Error restoring GPU: {0}
+Error al restaurar la curva V/F: {0}	Error restoring V/F curve: {0}
+Error al restaurar los relojes: {0}	Error restoring clocks: {0}
+Error en Interrupt Policy: {0}	Error in Interrupt Policy: {0}
+Error inesperado: {0}	Unexpected error: {0}
+Escaneo completado: {0} ajustes aplicados; todos verificados.	Scan complete: {0} tweaks applied; all verified.
+Escaneo completado: {0} aplicados; {1} no se pudieron verificar.	Scan complete: {0} applied; {1} could not be verified.
+Escaneo completado: {0} {1} y {2} {3}.	Scan complete: {0} {1} and {2} {3}.
+Escaneo de Defender/almacenamiento pospuesto: hay un juego abierto.	Defender/storage scan postponed: a game is running.
+Escaneo pospuesto: no se pudo verificar la protección de procesos.	Scan postponed: could not verify process protection.
+Escribe un nombre para guardar el perfil.	Enter a name to save the profile.
+Escritorio	Desktop
+Espera a que termine la tarea en curso para limpiar los temporales.	Wait for the current task to finish before cleaning temporary files.
+Esperando telemetría de NVAPI…	Waiting for NVAPI telemetry…
+Esta GPU puede parar el ventilador en reposo: por debajo de 55 °C se usa tu curva tal cual. El mínimo del 30 % desde 55 °C es opcional y se ve en la gráfica.	This GPU can stop the fan at idle: below 55 °C your curve is used as-is. The 30 % minimum from 55 °C is optional and shown on the chart.
+Esta regla no cambiaría nada: elige otra prioridad o marca menos núcleos.	This rule would not change anything: choose another priority or select fewer cores.
+Estable	Stable
+Estado detectado	State detected
+Estado original de MSI Mode restaurado en {0} GPU(s). Requiere reinicio.	Original MSI Mode state restored on {0} GPU(s). Requires restart.
+Este ajuste no es reversible automáticamente.	This tweak is not automatically reversible.
+Este plan de energía no expone Core Parking; no se aplicó ningún cambio.	This power plan does not expose Core Parking; no change was applied.
+Esto restaurará a valores de fábrica TODOS los perfiles del Panel de Control de NVIDIA, incluidos perfiles por juego.\n\n¿Continuar?	This will restore ALL NVIDIA Control Panel profiles, including per-game profiles, to factory defaults.\n\nContinue?
+Exclusión añadida en Defender: {0}	Defender exclusion added: {0}
+Exclusión retirada de Defender: {0}	Defender exclusion removed: {0}
+Funciones DRS no disponibles en este driver.	DRS functions not available in this driver.
+GPU NVIDIA #{0}	NVIDIA GPU #{0}
+GPU no detectada	GPU not detected
+GPU seleccionada: {0} ({1} de {2}).	GPU selected: {0} ({1} of {2}).
+GPU: no se pudo restaurar. Revisa el registro.	GPU: could not restore. Check the log.
+GPU: no se restauró; no hay una línea base válida.	GPU: not restored; no valid baseline.
+GPU: sin cambios que restaurar.	GPU: no changes to restore.
+GPU: valores guardados restaurados.	GPU: saved values restored.
+GearShift - Punto de restauración	GearShift - Restore Point
+GpuEnergyDrv deshabilitado. Requiere reinicio.	GpuEnergyDrv disabled. Requires restart.
+GpuEnergyDrv no está presente en este equipo.	GpuEnergyDrv is not present on this PC.
+Guardar registro de actividad	Save activity log
+Guardar regla para este proceso	Save rule for this process
+HAGS habilitado. Requiere reinicio.	HAGS enabled. Requires restart.
+Hay otra escritura del ventilador en curso; inténtalo de nuevo.	Another fan write is in progress; try again.
+Hibernación desactivada y hiberfil.sys liberado.	Hibernation disabled and hiberfil.sys freed.
+Holgada	Relaxed
+Híbrido ({0}P + {1}E)	Hybrid ({0}P + {1}E)
+INFO	INFO
+Indexación detenida y servicio en Manual.	Indexing stopped and service set to Manual.
+Indica un núcleo válido entre 0 y {0}.	Enter a valid core between 0 and {0}.
+Información	Information
+Iniciando el motor en segundo plano...	Starting engine in background...
+Inicio rápido desactivado. Se aplicará en el próximo apagado.	Fast Startup disabled. It applies on the next shutdown.
+Integridad de memoria desactivada. Reinicia Windows para aplicarlo.	Memory integrity disabled. Restart Windows to apply it.
+Interrupt Policy actualizado para {0} (reinicia para aplicar cambios de IRQ).	Interrupt Policy updated for {0} (restart to apply IRQ changes).
+La GPU no expone control manual del ventilador.	The GPU does not expose manual fan control.
+La GPU no tiene valores aplicados ni línea base guardada.	The GPU has no applied values or saved baseline.
+La carpeta elegida no existe.	The selected folder does not exist.
+La carpeta elegida ya es la carpeta de datos actual.	The selected folder is already the current data folder.
+La curva V/F ya está en su estado original.	The V/F curve is already in its original state.
+La curva guardada no coincide con esta GPU.	The saved curve does not match this GPU.
+La curva guardada no se pudo reaplicar; se muestra la curva actual.	The saved curve could not be reapplied; the current curve is shown.
+La curva se detuvo por temperatura crítica. Reactívala desde GearShift para reanudarla.	The curve stopped due to critical temperature. Re-enable it from GearShift to resume.
+La tarea no se pudo completar: {0}	The task could not be completed: {0}
+Las funciones NvAPI_DRS no están disponibles en este controlador.	NvAPI_DRS functions are not available in this driver.
+Latencia DPC/ISR algo alta ({0:F2}%): revisa drivers o Interrupt Affinity.	DPC/ISR latency somewhat high ({0:F2}%): check drivers or Interrupt Affinity.
+Latencia DPC/ISR elevada (revisa drivers, red o Interrupt Affinity).	High DPC/ISR latency (check drivers, network, or Interrupt Affinity).
+Leyendo la curva V/F de la GPU...	Reading the V/F curve from the GPU...
+Leídos {0} programas. El impacto usa la memoria de cada proceso en este momento.	Read {0} programs. Impact uses each process's current memory.
+Licencia · Inter (SIL Open Font License)	License · Inter (SIL Open Font License)
+Limpiando archivos temporales...	Cleaning temporary files...
+Limpiando archivos y caché...	Cleaning files and cache...
+Limpiar la búsqueda activa	Clear active search
+Limpieza completada.	Cleanup complete.
+Limpieza completada: {0} elementos ({1}).	Cleanup complete: {0} items ({1}).
+Limpieza omitida	Cleanup skipped
+Limpieza omitida: hay un juego abierto.	Cleanup skipped: a game is running.
+Limpieza omitida: hay un juego abierto. Se reanudará cuando termine.	Cleanup skipped: a game is running. It will resume when the game exits.
+Limpieza omitida: no se pudo validar la protección de procesos.	Cleanup skipped: could not validate process protection.
+Limpieza omitida: no se pudo verificar la protección de procesos.	Cleanup skipped: could not verify process protection.
+Listo para capturar una sesión de referencia (Antes vs. Después).	Ready to capture a baseline session (Before vs. After).
+Los paquetes se retiraron, pero no se pudieron escribir todas las directivas. Se restauró el estado anterior de las directivas; vuelve a aplicar para completar el bloqueo.	Packages were removed, but not all policies could be written. The previous policy state was restored; apply again to finish blocking.
+Los procesos del sistema y los críticos no admiten reglas.	System and critical processes do not support rules.
+Los relojes y el voltaje ya están en sus valores de fábrica.	Clocks and voltage are already at factory values.
+Los valores se restauraron, pero no se pudieron guardar (código {0}).	Values were restored, but could not be saved (code {0}).
+MPO desactivado. Es un arreglo para parpadeos o pantalla negra con varios monitores; puede bajar el rendimiento y no sube los FPS. Reinicia para aplicar.	MPO disabled. This is a workaround for flicker or black screens with multiple monitors; it can lower performance and does not raise FPS. Restart to apply.
+MPO restaurado al valor que tenía el equipo (reinicia para aplicar).	MPO restored to the value the PC had (restart to apply).
+MPO: Activo (predeterminado)	MPO: On (default)
+MPO: Desactivado (reinicio)	MPO: Disabled (restart)
+MSI Mode activado en {0} GPU(s) PCIe. Requiere reinicio.	MSI Mode enabled on {0} PCIe GPU(s). Requires restart.
+MSI e Interrupt Policy restaurados desde respaldo en {0} (reinicia para aplicar).	MSI and Interrupt Policy restored from backup on {0} (restart to apply).
+MSI-X / IRQ / RSS: {0} restaurados, {1} con error.	MSI-X / IRQ / RSS: {0} restored, {1} failed.
+MSI/MSI-X (límite {0})	MSI/MSI-X (limit {0})
+MSI/MSI-X activo	MSI/MSI-X active
+MSI/MSI-X y afinidad optimizados en {0} dispositivos fuera del núcleo 0. Reinicia para aplicar.	MSI/MSI-X and affinity optimized on {0} devices outside core 0. Restart to apply.
+MSI/MSI-X y afinidad optimizados en {0} dispositivos fuera del núcleo 0; {1} sin soporte MSI omitidos. Reinicia para aplicar.	MSI/MSI-X and affinity optimized on {0} devices outside core 0; {1} without MSI support skipped. Restart to apply.
+Manual (NVAPI Client)	Manual (NVAPI Client)
+Manual (NVAPI)	Manual (NVAPI)
+Manual · curva activa	Manual · curve active
+Medición del temporizador completada.	Timer measurement complete.
+Medio · {0} MB	Medium · {0} MB
+Mejora respuesta, RAM y fluidez cuidando la batería.	Improves responsiveness, RAM, and smoothness while preserving battery life.
+Memoria liberada: {0} MB. {1}. {2}.	Memory freed: {0} MB. {1}. {2}.
+Memoria {0} MHz	Memory {0} MHz
+Midiendo precisión real del temporizador...	Measuring actual timer precision...
+Minimizar la ventana	Minimize window
+Moderada	Moderate
+Moderada (carga normal de drivers)	Moderate (normal driver load)
+Moderado (probar estabilidad)	Moderate (test stability)
+Moderado (requiere reiniciar)	Moderate (requires restart)
+Modo manual sin curva leída. Pulsa «Cargar curva» para empezar.	Manual mode without a loaded curve. Click "Load curve" to start.
+Motor activo	Engine running
+Motor activo en segundo plano; puedes cerrar la ventana.	Engine running in background; you can close the window.
+Motor detectado en segundo plano.	Engine detected in background.
+Motor detenido	Engine stopped
+Motor detenido.	Engine stopped.
+Motor detenido. Consulta el registro del motor.	Engine stopped. Check the engine log.
+Motor en segundo plano detenido.	Background engine stopped.
+Motor independiente iniciado; seguirá activo al cerrar la ventana.	Standalone engine started; it will keep running after you close the window.
+Motor liberado.	Engine released.
+Motor no disponible en modo portátil: no se ejecuta motor residente.	Engine unavailable in portable mode: no resident engine is run.
+Motor residente no disponible en modo portátil.	Resident engine not available in portable mode.
+Motor residente no disponible en modo portátil: no se instalan tareas programadas ni procesos en segundo plano.	Resident engine not available in portable mode: no scheduled tasks or background processes are installed.
+Motor ya no está activo.	Engine is no longer running.
+Motor: detenido.	Engine: stopped.
+Motor: no se pudo detener.	Engine: could not stop.
+N/D	N/A
+NVAPI aceptó la curva pero el controlador no la aplicó. Se ha restaurado la curva anterior.	NVAPI accepted the curve but the driver did not apply it. The previous curve has been restored.
+NVAPI aceptó los relojes pero el controlador no los aplicó. Se han restaurado los valores anteriores.	NVAPI accepted the clocks but the driver did not apply them. Previous values have been restored.
+NVAPI activa · administrador	NVAPI active · administrator
+NVAPI activa · se requiere administrador para aplicar	NVAPI active · administrator required to apply
+NVAPI conectada	NVAPI connected
+NVAPI devolvió {0} ({1}).	NVAPI returned {0} ({1}).
+NVAPI listo: {0} ({1} de {2}).	NVAPI ready: {0} ({1} of {2}).
+NVAPI no disponible: {0}	NVAPI unavailable: {0}
+NVAPI no inicializada	NVAPI not initialized
+NVAPI sin inicializar.	NVAPI not initialized.
+NVAPI tardó demasiado en inicializarse.	NVAPI took too long to initialize.
+NVAPI tardó demasiado en responder la primera lectura.	NVAPI took too long to respond to the first read.
+NVAPI tardó demasiado en responder; se detuvieron las lecturas.	NVAPI took too long to respond; readings were stopped.
+NVMe detectado ({0}) · BypassIO no se pudo comprobar	NVMe detected ({0}) · BypassIO could not be checked
+NVMe detectado ({0}) · Windows 10 (DirectStorage sin BypassIO)	NVMe detected ({0}) · Windows 10 (DirectStorage without BypassIO)
+NVMe detectado ({0}), pero BypassIO está limitado o bloqueado por un filtro o driver	NVMe detected ({0}), but BypassIO is limited or blocked by a filter or driver
+Ningún punto de la curva coincide con la GPU detectada.	No point on the curve matches the detected GPU.
+No	No
+No compatible	Unsupported
+No detectada	Not detected
+No disponible	Unavailable
+No existe respaldo previo de TCP/IP.	There is no previous TCP/IP backup.
+No existe respaldo previo de energía USB/HID.	There is no previous USB/HID power backup.
+No hay cambios de inicio que restaurar.	There are no startup changes to restore.
+No hay cambios que deshacer.	There are no changes to undo.
+No hay cambios reversibles seleccionados.	No reversible changes selected.
+No hay eventos que guardar con el filtro actual.	There are no events to save with the current filter.
+No hay operaciones Debloat seleccionadas.	No Debloat operations selected.
+No hay puntos modificados en la curva V/F.	There are no modified points in the V/F curve.
+No hay respaldo RSS previo para '{0}'.	There is no previous RSS backup for '{0}'.
+No hay respaldo previo de Core Parking.	There is no previous Core Parking backup.
+No hay respaldo previo de NvAPI_DRS creado por GearShift.	There is no previous NvAPI_DRS backup created by GearShift.
+No hay respaldos de IRQ/MSI-X guardados para restaurar.	There are no saved IRQ/MSI-X backups to restore.
+No hay tweaks seleccionados para aplicar.	No tweaks selected to apply.
+No hay un respaldo de GearShift para este dispositivo; no se cambió nada.	There is no GearShift backup for this device; nothing was changed.
+No hay una curva V/F guardada.	There is no saved V/F curve.
+No hay una línea base válida para esta GPU: los ajustes aplicados no se pueden restaurar. No se borrará el estado persistente ni se afirmará que se restauró.	There is no valid baseline for this GPU: applied settings cannot be restored. Persistent state will not be erased and restoration will not be claimed.
+No hay una línea base válida para restaurar los relojes.	There is no valid baseline to restore clocks.
+No se confirmó el estado de las tareas de {0}.	The state of the {0} tasks was not confirmed.
+No se confirmó la aplicación de los cambios.	Applying the changes was not confirmed.
+No se confirmó la restauración de MSI Mode.	Restoring MSI Mode was not confirmed.
+No se confirmó la restauración de las tareas de {0}.	Restoring the {0} tasks was not confirmed.
+No se confirmó la restauración.	Restoration was not confirmed.
+No se detectaron GPU NVIDIA ({0}).	No NVIDIA GPUs detected ({0}).
+No se detectaron adaptadores de red compatibles con RSS.	No RSS-compatible network adapters detected.
+No se detectaron dispositivos GPU, USB/xHCI o Red para optimizar.	No GPU, USB/xHCI, or network devices detected to optimize.
+No se detectaron periféricos USB/HID compatibles.	No compatible USB/HID peripherals detected.
+No se detectó software ni telemetría de NVIDIA en este equipo.	No NVIDIA software or telemetry detected on this PC.
+No se detectó un controlador de GPU NVIDIA (nvlddmkm) en este equipo.	No NVIDIA GPU driver (nvlddmkm) detected on this PC.
+No se ejecutó: hay otra tarea en curso.	Not started: another task is running.
+No se encontraron interfaces de red físicas activas.	No active physical network interfaces found.
+No se encontraron los servicios de descubrimiento en este equipo.	Discovery services were not found on this PC.
+No se encontraron los servicios objetivo en este equipo.	Target services were not found on this PC.
+No se encontraron programas de inicio.	No startup programs found.
+No se encontraron respaldos de GearShift en esa carpeta.	No GearShift backups were found in that folder.
+No se encontraron servicios Xbox instalados en este equipo.	No Xbox services installed on this PC.
+No se encontró esa entrada. Pulsa Actualizar y vuelve a intentarlo.	That entry was not found. Click Refresh and try again.
+No se encontró respaldo previo de telemetría NVIDIA.	No previous NVIDIA telemetry backup found.
+No se encontró respaldo previo de {0}.	No previous backup found for {0}.
+No se encontró respaldo previo.	No previous backup found.
+No se encontró un respaldo válido de Windows Search.	No valid Windows Search backup found.
+No se encontró un respaldo válido de los servicios.	No valid services backup found.
+No se encontró un respaldo válido para este ajuste.	No valid backup found for this tweak.
+No se encontró {0}.	{0} was not found.
+No se pudieron actualizar los parámetros de energía USB/HID.	Could not update USB/HID power parameters.
+No se pudieron ajustar los servicios ni completar la restauración: {0}	Could not adjust services or complete restoration: {0}
+No se pudieron ajustar los servicios. Se recuperaron los valores de registro; reinicia para completar la restauración. {0}	Could not adjust services. Registry values were restored; restart to complete restoration. {0}
+No se pudieron ajustar los servicios. Se recuperó la configuración anterior: {0}	Could not adjust services. The previous configuration was restored: {0}
+No se pudieron aplicar los relojes ({0}). Comprueba que GearShift se ejecuta como administrador y que no hay otra herramienta de OC activa.	Could not apply clocks ({0}). Check that GearShift is running as administrator and no other OC tool is active.
+No se pudieron deshabilitar todas las tareas de {0} y la restauración quedó incompleta: {1}	Could not disable all {0} tasks and restoration was incomplete: {1}
+No se pudieron deshabilitar todas las tareas de {0}. Se restauró el estado anterior: {1}	Could not disable all {0} tasks. The previous state was restored: {1}
+No se pudieron detener todos los servicios Xbox: {0}	Could not stop all Xbox services: {0}
+No se pudieron escribir las claves de telemetría NVIDIA.	Could not write the NVIDIA telemetry keys.
+No se pudieron importar los respaldos: {0}	Could not import backups: {0}
+No se pudieron leer los Pstates20 ({0}).	Could not read Pstates20 ({0}).
+No se pudieron leer los parámetros de los periféricos USB/HID.	Could not read USB/HID peripheral parameters.
+No se pudieron limpiar los temporales.	Could not clean temporary files.
+No se pudieron poner en Manual: {0}	Could not set to Manual: {0}
+No se pudieron restaurar los relojes ({0}).	Could not restore clocks ({0}).
+No se pudieron restaurar los relojes.	Could not restore the clocks.
+No se pudieron retirar los paquetes de Widgets. Se restauraron las directivas: {0}	Could not remove the Widgets packages. The policies were restored: {0}
+No se pudo abrir crash.log: {0}	Could not open crash.log: {0}
+No se pudo abrir el enlace: {0}	Could not open the link: {0}
+No se pudo abrir el estado de inicio de Windows.	Could not open the Windows startup state.
+No se pudo abrir el perfil global de NVIDIA.	Could not open the NVIDIA global profile.
+No se pudo abrir el registro del motor: {0}	Could not open the engine log: {0}
+No se pudo abrir la carpeta de datos: {0}	Could not open the data folder: {0}
+No se pudo abrir la clave DWM.	Could not open the DWM key.
+No se pudo abrir la clave MSI del dispositivo.	Could not open the device MSI key.
+No se pudo abrir la clave de afinidad del dispositivo.	Could not open the device affinity key.
+No se pudo abrir la configuración TCP de las interfaces activas. Ejecuta GearShift como administrador.	Could not open the TCP settings for the active interfaces. Run GearShift as administrator.
+No se pudo abrir la interfaz {0}.	Could not open interface {0}.
+No se pudo abrir la ubicación del proceso.	Could not open the process location.
+No se pudo abrir sesión DRS.	Could not open a DRS session.
+No se pudo abrir sesión NvAPI_DRS.	Could not open an NvAPI_DRS session.
+No se pudo activar GlobalTimerResolutionRequests.	Could not enable GlobalTimerResolutionRequests.
+No se pudo activar HAGS.	Could not enable HAGS.
+No se pudo activar RmGpsPsEnablePerCpuCoreDpc.	Could not enable RmGpsPsEnablePerCpuCoreDpc.
+No se pudo actualizar Core Parking con powercfg.	Could not update Core Parking with powercfg.
+No se pudo alinear RSS en los adaptadores detectados (puede requerir permisos de administrador o soporte del driver).	Could not align RSS on the detected adapters (may require administrator permissions or driver support).
+No se pudo analizar el espacio recuperable.	Could not analyze recoverable space.
+No se pudo aplicar Set-NetAdapterRss.	Could not run Set-NetAdapterRss.
+No se pudo aplicar el ajuste USB/HID y la reversión quedó incompleta. El respaldo se conserva. {0}	Could not apply the USB/HID tweak and rollback was incomplete. The backup is kept. {0}
+No se pudo aplicar el ajuste USB/HID; se recuperaron los valores anteriores. {0}	Could not apply the USB/HID tweak; previous values were restored. {0}
+No se pudo aplicar el voltaje ({0}). Se han restaurado los valores anteriores.	Could not apply voltage ({0}). Previous values have been restored.
+No se pudo aplicar la configuración TCP y la reversión quedó incompleta. El respaldo se conserva. {0}	Could not apply TCP settings and rollback was incomplete. The backup is kept. {0}
+No se pudo aplicar la configuración TCP. Se recuperaron los valores anteriores. {0}	Could not apply TCP settings. Previous values were restored. {0}
+No se pudo aplicar la curva del ventilador.	Could not apply the fan curve.
+No se pudo aplicar la curva del ventilador: {0}	Could not apply the fan curve: {0}
+No se pudo aplicar la política de interrupciones; se recuperó el estado anterior. {0}	Could not apply the interrupt policy; the previous state was restored. {0}
+No se pudo aplicar la política y la reversión quedó incompleta. El respaldo se conserva. {0} / {1}	Could not apply the policy and rollback was incomplete. The backup is kept. {0} / {1}
+No se pudo cambiar Delivery Optimization.	Could not change Delivery Optimization.
+No se pudo cambiar el estado: {0}	Could not change the state: {0}
+No se pudo cambiar el plan de energía: {0}	Could not change the power plan: {0}
+No se pudo cambiar la afinidad.	Could not change affinity.
+No se pudo cambiar la prioridad.	Could not change priority.
+No se pudo cargar el perfil DRS (código {0}).	Could not load the DRS profile (code {0}).
+No se pudo cargar la licencia de la tipografía.	Could not load the font license.
+No se pudo completar el diagnóstico. Inténtalo de nuevo cuando no haya un juego abierto.	Could not complete the diagnostic. Try again when no game is running.
+No se pudo completar el escaneo PCIe/RSS.	Could not complete the PCIe/RSS scan.
+No se pudo completar la limpieza de memoria.	Could not complete memory cleanup.
+No se pudo completar la limpieza.	Could not complete cleanup.
+No se pudo configurar el arranque automático del motor.	Could not configure automatic engine startup.
+No se pudo configurar el arranque automático: {0}	Could not configure automatic startup: {0}
+No se pudo confirmar el modo automático: {0}	Could not confirm automatic mode: {0}
+No se pudo confirmar la activación de MSI Mode.	Could not confirm MSI Mode activation.
+No se pudo confirmar la restauración de la curva V/F: {0}	Could not confirm V/F curve restoration: {0}
+No se pudo controlar el ventilador: la GPU/controlador no expone ningún método compatible.	Could not control the fan: the GPU/driver does not expose a compatible method.
+No se pudo copiar el registro: {0}	Could not copy the log: {0}
+No se pudo crear el punto de restauración: {0}	Could not create the restore point: {0}
+No se pudo crear sesión DRS.	Could not create a DRS session.
+No se pudo desactivar el inicio rápido.	Could not disable Fast Startup.
+No se pudo desactivar integridad de memoria. Puede estar bloqueada por directiva o UEFI.	Could not disable memory integrity. It may be locked by policy or UEFI.
+No se pudo desactivar la hibernación: {0}	Could not disable hibernation: {0}
+No se pudo desactivar {0} en corriente alterna: {1}	Could not disable {0} on AC power: {1}
+No se pudo deshabilitar GpuEnergyDrv.	Could not disable GpuEnergyDrv.
+No se pudo deshabilitar NvTelemetryContainer: {0}	Could not disable NvTelemetryContainer: {0}
+No se pudo deshabilitar {0}; se intentó restaurar la configuración anterior.	Could not disable {0}; attempting to restore the previous configuration failed.
+No se pudo detectar el plan de energía activo para {0}.	Could not detect the active power plan for {0}.
+No se pudo detener el motor.	Could not stop the engine.
+No se pudo devolver el ventilador al automático: {0}	Could not return the fan to automatic: {0}
+No se pudo escribir SvcHostSplitThresholdInKB.	Could not write SvcHostSplitThresholdInKB.
+No se pudo escribir Win32PrioritySeparation.	Could not write Win32PrioritySeparation.
+No se pudo escribir el valor {0}.	Could not write value {0}.
+No se pudo escribir la configuración de DirectX.	Could not write the DirectX settings.
+No se pudo escribir la curva V/F ({0}). Comprueba que no hay otra herramienta de OC controlando la GPU.	Could not write the V/F curve ({0}). Check that no other OC tool is controlling the GPU.
+No se pudo escribir la máscara de efectos visuales.	Could not write the visual effects mask.
+No se pudo establecer la directiva para bloquear la sincronización de OneDrive.	Could not set the policy to block OneDrive sync.
+No se pudo finalizar el proceso.	Could not terminate the process.
+No se pudo guardar el estado original; no se cambió nada.	Could not save the original state; nothing was changed.
+No se pudo guardar el plan de energía actual.	Could not save the current power plan.
+No se pudo guardar el registro: {0}	Could not save the log: {0}
+No se pudo guardar el respaldo RSS; no se cambió nada: {0}	Could not save the RSS backup; nothing was changed: {0}
+No se pudo guardar el respaldo de Core Parking, así que no se cambió nada: {0}	Could not save the Core Parking backup, so nothing was changed: {0}
+No se pudo guardar el respaldo de Delivery Optimization.	Could not save the Delivery Optimization backup.
+No se pudo guardar el respaldo de GlobalTimerResolutionRequests.	Could not save the GlobalTimerResolutionRequests backup.
+No se pudo guardar el respaldo de GpuEnergyDrv.	Could not save the GpuEnergyDrv backup.
+No se pudo guardar el respaldo de HAGS.	Could not save the HAGS backup.
+No se pudo guardar el respaldo de IRQ; no se cambió nada: {0}	Could not save the IRQ backup; nothing was changed: {0}
+No se pudo guardar el respaldo de MPO; no se cambió nada.	Could not save the MPO backup; nothing was changed.
+No se pudo guardar el respaldo de NVIDIA; no se aplicó nada: {0}	Could not save the NVIDIA backup; nothing was applied: {0}
+No se pudo guardar el respaldo de RmGpsPsEnablePerCpuCoreDpc.	Could not save the RmGpsPsEnablePerCpuCoreDpc backup.
+No se pudo guardar el respaldo de SvcHostSplitThresholdInKB.	Could not save the SvcHostSplitThresholdInKB backup.
+No se pudo guardar el respaldo de Win32PrioritySeparation.	Could not save the Win32PrioritySeparation backup.
+No se pudo guardar el respaldo de Windows Search.	Could not save the Windows Search backup.
+No se pudo guardar el respaldo de energía USB/HID; no se cambió nada: {0}	Could not save the USB/HID power backup; nothing was changed: {0}
+No se pudo guardar el respaldo de inicio rápido.	Could not save the Fast Startup backup.
+No se pudo guardar el respaldo de integridad de memoria.	Could not save the memory integrity backup.
+No se pudo guardar el respaldo de la configuración de DirectX.	Could not save the DirectX settings backup.
+No se pudo guardar el respaldo de la configuración de OneDrive. No se hicieron cambios.	Could not save the OneDrive configuration backup. No changes were made.
+No se pudo guardar el respaldo de la máscara de efectos. No se aplicaron cambios.	Could not save the effects mask backup. No changes were applied.
+No se pudo guardar el respaldo de las directivas de Widgets. No se hicieron cambios.	Could not save the Widgets policies backup. No changes were made.
+No se pudo guardar el respaldo de {0}: {1}	Could not save the backup for {0}: {1}
+No se pudo guardar el respaldo del estado de hibernación.	Could not save the hibernation state backup.
+No se pudo guardar el respaldo del servicio {0}.	Could not save the backup for service {0}.
+No se pudo guardar el respaldo del servicio {0}. No se hicieron cambios.	Could not save the backup for service {0}. No changes were made.
+No se pudo guardar el respaldo. No se aplicaron cambios.	Could not save the backup. No changes were applied.
+No se pudo guardar o validar el respaldo V/F. No se aplicó ningún cambio.	Could not save or validate the V/F backup. No change was applied.
+No se pudo guardar o validar el respaldo de relojes. No se aplicó ningún cambio.	Could not save or validate the clocks backup. No change was applied.
+No se pudo guardar o validar el respaldo del ventilador. No se aplicó ningún cambio.	Could not save or validate the fan backup. No change was applied.
+No se pudo inicializar NVAPI ({0}).	Could not initialize NVAPI ({0}).
+No se pudo iniciar el motor independiente. Revisa el registro del motor.	Could not start the standalone engine. Check the engine log.
+No se pudo iniciar el motor: otra instancia ya controla el semáforo.	Could not start the engine: another instance already controls the semaphore.
+No se pudo iniciar el proceso.	Could not start the process.
+No se pudo leer el estado actual de {0} en el plan activo.	Could not read the current state of {0} in the active plan.
+No se pudo leer el estado de Defender y almacenamiento.	Could not read the Defender and storage status.
+No se pudo leer el estado guardado: {0}	Could not read the saved state: {0}
+No se pudo leer el perfil global de NVIDIA.	Could not read the NVIDIA global profile.
+No se pudo leer el respaldo de MPO. No se cambió nada.	Could not read the MPO backup. Nothing was changed.
+No se pudo leer el respaldo de {0}: {1}	Could not read the backup for {0}: {1}
+No se pudo leer la configuración actual para crear el respaldo; no se aplicó nada.	Could not read the current settings to create the backup; nothing was applied.
+No se pudo leer la curva V/F. {0}	Could not read the V/F curve. {0}
+No se pudo leer la información del proceso.	Could not read the process information.
+No se pudo leer la lista: {0}	Could not read the list: {0}
+No se pudo leer la temperatura; la curva no se ha aplicado.	Could not read the temperature; the curve was not applied.
+No se pudo modificar Windows Defender.	Could not modify Windows Defender.
+No se pudo mostrar la licencia: {0}	Could not display the license: {0}
+No se pudo purgar Standby (requiere permisos de administrador).	Could not purge Standby (requires administrator permissions).
+No se pudo purgar Standby. Ejecuta GearShift como administrador.	Could not purge Standby. Run GearShift as administrator.
+No se pudo purgar la lista Standby.	Could not purge the Standby list.
+No se pudo quitar el inicio automático o la integración de OneDrive en el Explorador.	Could not remove OneDrive autostart or Explorer integration.
+No se pudo reaplicar la curva guardada. {0}	Could not reapply the saved curve. {0}
+No se pudo recuperar el plan de energía anterior.	Could not restore the previous power plan.
+No se pudo recuperar la configuración anterior de efectos visuales.	Could not restore the previous visual effects configuration.
+No se pudo recuperar la configuración anterior.	Could not restore the previous configuration.
+No se pudo reiniciar el Explorador; ábrelo desde el Administrador de tareas.	Could not restart Explorer; open it from Task Manager.
+No se pudo resolver NvAPI_DRS_RestoreAllDefaults.	Could not resolve NvAPI_DRS_RestoreAllDefaults.
+No se pudo respaldar el servicio NvTelemetryContainer.	Could not back up the NvTelemetryContainer service.
+No se pudo respaldar el servicio {0}.	Could not back up service {0}.
+No se pudo respaldar la configuración de telemetría NVIDIA.	Could not back up the NVIDIA telemetry settings.
+No se pudo restaurar Core Parking con powercfg.	Could not restore Core Parking with powercfg.
+No se pudo restaurar RSS.	Could not restore RSS.
+No se pudo restaurar el ajuste retirado '{0}': {1}	Could not restore retired tweak '{0}': {1}
+No se pudo restaurar el permiso de ubicación anterior: {0}	Could not restore the previous location permission: {0}
+No se pudo restaurar el permiso de ubicación aplicado por una versión anterior.	Could not restore the location permission applied by a previous version.
+No se pudo restaurar el ventilador.	Could not restore the fan.
+No se pudo restaurar el voltaje ({0}).	Could not restore voltage ({0}).
+No se pudo restaurar la curva V/F.	Could not restore the V/F curve.
+No se pudo restaurar {0}: {1}	Could not restore {0}: {1}
+No se pudo revisar la tarea programada del motor.	Could not check the engine scheduled task.
+No se pudo seleccionar esa GPU. Actualiza la lista e inténtalo de nuevo.	Could not select that GPU. Refresh the list and try again.
+No se pudo vaciar el working set del proceso.	Could not clear the process working set.
+No se pudo vaciar la caché DNS.	Could not flush the DNS cache.
+No se pudo vaciar la papelera (HRESULT 0x{0:X8}).	Could not empty the Recycle Bin (HRESULT 0x{0:X8}).
+No se pudo vaciar la papelera: {0}	Could not empty the Recycle Bin: {0}
+No se pudo verificar	Could not verify
+No se puede reanudar este proceso.	This process cannot be resumed.
+No se puede suspender este proceso (protegido o del sistema).	This process cannot be suspended (protected or system process).
+No se pueden crear reglas para procesos del sistema o críticos.	Rules cannot be created for system or critical processes.
+No se restauraron todos los valores GPU: {0}	Not all GPU values were restored: {0}
+No soportado	Not supported
+Nunca	Never
+Núcleo {0} MHz	Core {0} MHz
+Ocurrió un error inesperado. Los cambios ya aplicados no se pierden.\n\n{0}	An unexpected error occurred. Changes already applied are not lost.\n\n{0}
+Optimizaciones para juegos en ventana activadas. Reinicia el juego.	Windowed game optimizations enabled. Restart the game.
+Optimización completada con avisos	Optimization completed with warnings
+Optimizado para portátiles: mejora respuesta, RAM y juegos sin forzar el plan Alto rendimiento ni sacrificar batería.	Optimized for laptops: improves responsiveness, RAM, and gaming without forcing High Performance plan or sacrificing battery life.
+Optimizados {0} dispositivos ({1} con error, {2} omitidos). Reinicia para aplicar los cambios.	Optimized {0} devices ({1} failed, {2} skipped). Restart to apply the changes.
+Optimizando MSI/MSI-X y afinidad IRQ de GPU, USB/xHCI y Red...	Optimizing MSI/MSI-X and IRQ affinity for GPU, USB/xHCI, and network...
+Oscuro	Dark
+Papelera de reciclaje	Recycle Bin
+Papelera de reciclaje: {0} elementos ({1}).	Recycle Bin: {0} items ({1}).
+Para entusiastas: selecciona todas las operaciones Debloat, incluidos Xbox/Gaming Services, servicios Xbox y OneDrive. Puede afectar Game Pass, sincronización y funciones integradas.	For enthusiasts: selects all Debloat operations, including Xbox/Gaming Services, Xbox services, and OneDrive. May affect Game Pass, sync, and built-in features.
+Para gaming: amplía la limpieza de apps de consumo y colaboración, pero conserva Xbox, Gaming Services, accesorios y OneDrive.	For gaming: expands cleanup of consumer and collaboration apps, but keeps Xbox, Gaming Services, accessories, and OneDrive.
+Para uso casual: retira promociones, Widgets y utilidades opcionales poco habituales. Conserva herramientas cotidianas, Xbox y OneDrive.	For casual use: removes promotions, Widgets, and unusual optional utilities. Keeps everyday tools, Xbox, and OneDrive.
+Pendiente de escaneo	Pending scan
+Pendiente de escaneo...	Pending scan...
+Perfil '{0}': {1} tweaks seleccionados. {2}	Profile '{0}': {1} tweaks selected. {2}
+Perfil Debloat '{0}': {1} operaciones seleccionadas. {2}	Debloat profile '{0}': {1} operations selected. {2}
+Perfil GearShift (*.json)|*.json	GearShift profile (*.json)|*.json
+Perfil exportado en {0}	Profile exported to {0}
+Perfil global NVIDIA cargado vía NvAPI_DRS.	NVIDIA global profile loaded via NvAPI_DRS.
+Perfil recomendado: {0} · {1}	Recommended profile: {0} · {1}
+Perfil {0}: {1} tweaks seleccionados. Revisa la lista y confirma Aplicar.	Profile {0}: {1} tweaks selected. Review the list and confirm Apply.
+Perfil «{0}» aplicado.	Profile «{0}» applied.
+Perfil «{0}» eliminado. Los ajustes activos no cambian.	Profile «{0}» removed. Active settings do not change.
+Perfil «{0}» guardado: {1}.	Profile «{0}» saved: {1}.
+Permiso de ubicación restaurado: el tweak retirado ya no afecta al sistema.	Location permission restored: the retired tweak no longer affects the system.
+Plan de alto rendimiento activado.	High Performance plan enabled.
+Portátil Optimizado	Laptop Optimized
+Preparando la curva V/F...	Preparing V/F curve...
+Principal	Primary
+Prioridad aplicada.	Priority applied.
+Prioridad {0}	Priority {0}
+Prioriza juegos, baja latencia y respuesta del sistema según tu hardware.	Prioritizes games, low latency, and system responsiveness according to your hardware.
+Prioriza juegos: Modo Juego, captura en segundo plano, ajustes de CPU, memoria y latencia. HAGS y la desactivación de compresión de memoria quedan fuera de la selección automática porque dependen del equipo y pueden causar tirones; actívalos a mano si los necesitas. Los ajustes avanzados no se marcan solos.	Prioritizes games: Game Mode, background capture, CPU, memory, and latency tweaks. HAGS and disabling memory compression are excluded from automatic selection because they depend on the PC and can cause stutter; enable them manually if needed. Advanced tweaks are not selected automatically.
+Proceso finalizado.	Process terminated.
+Proceso reanudado.	Process resumed.
+Proceso suspendido.	Process suspended.
+Programas de inicio: no se pudieron restaurar.	Startup programs: could not be restored.
+Programas de inicio: {0} restaurados.	Startup programs: {0} restored.
+Propiedades originales restauradas: {0}	Original properties restored: {0}
+Pulsa Actualizar para leer los programas de inicio.	Click Refresh to read startup programs.
+Pulsa Analizar para previsualizar qué se puede liberar.	Click Analyze to preview what can be freed.
+Pulsa actualizar o inicia un muestreo.	Click refresh or start a sample.
+Pulsa «Cargar curva» para leer la curva real de la GPU.	Click "Load curve" to read the GPU's actual curve.
+Pulsa «Medir precisión» para consultar la resolución del reloj del sistema y la latencia de despertar de Thread.Sleep(1).	Click "Measure precision" to query system clock resolution and Thread.Sleep(1) wake-up latency.
+Punto de restauración creado.	Restore point created.
+Purga cancelada: hay un juego abierto.	Purge cancelled: a game is running.
+Purga cancelada: no se pudo verificar la protección.	Purge cancelled: could not verify protection.
+Purgando la lista Standby...	Purging the Standby list...
+Quitar perfil	Remove profile
+RAM libre baja con Standby alta (puede provocar paginación o micro-tirones).	Low free RAM with high Standby (can cause paging or micro-stutter).
+RSS activo · {0} colas (CPU {1}–{2})	RSS active · {0} queues (CPU {1}–{2})
+RSS alineado en {0} adaptador(es) a CPU {1}–{2} ({3} colas).	RSS aligned on {0} adapter(s) to CPU {1}–{2} ({3} queues).
+RSS de '{0}' alineado a CPU {1}–{2} ({3} colas).	RSS for '{0}' aligned to CPU {1}–{2} ({3} queues).
+RSS de '{0}' restaurado a su configuración previa.	RSS for '{0}' restored to its previous configuration.
+RSS desactivado o no compatible	RSS disabled or not supported
+Registro	Log
+Registro actualizado manualmente.	Log updated manually.
+Registro copiado al portapapeles.	Log copied to the clipboard.
+Registro de la sesión vaciado.	Session log cleared.
+Registro guardado en {0}.	Log saved to {0}.
+Regla de {0} eliminada.	Rule for {0} removed.
+Regla guardada, pero no se pudo aplicar a este proceso ahora.	Rule saved, but it could not be applied to this process now.
+Regla guardada: se aplicará cada vez que {0} se abra.	Rule saved: it will be applied every time {0} opens.
+Regla «{0}» guardada para {1} (el proceso actual rechazó cambio directo).	Rule «{0}» saved for {1} (the current process rejected the direct change).
+Reiniciando el Explorador...	Restarting Explorer...
+Relojes y voltaje aplicados	Clocks and voltage applied
+Relojes y voltaje restaurados al estado guardado.	Clocks and voltage restored to saved state.
+Relojes y voltaje revertidos	Clocks and voltage reverted
+Resolución de temporizador global activada. Requiere reinicio.	Global timer resolution enabled. Requires restart.
+Resolución del sistema (NtQueryTimerResolution): {0:F2} ms (rango {1:F2}–{2:F2} ms) · 	System resolution (NtQueryTimerResolution): {0:F2} ms (range {1:F2}–{2:F2} ms) · 
+Respaldos importados: {0}. Ya existían: {1}. Inválidos: {2}.	Backups imported: {0}. Already existed: {1}. Invalid: {2}.
+Restaura los valores predeterminados antes de cambiar de GPU. Así el motor no puede redirigir una configuración activa a otro adaptador.	Restore default values before changing GPU. This prevents the engine from redirecting an active configuration to another adapter.
+Restaurada la política IRQ/MSI-X de {0} dispositivos. Reinicia para aplicar.	IRQ/MSI-X policy restored for {0} devices. Restart to apply.
+Restaurados {0} dispositivos IRQ/MSI-X ({1} con error).	Restored {0} IRQ/MSI-X devices ({1} failed).
+Restaurando el ventilador...	Restoring fan...
+Restaurando la curva V/F...	Restoring V/F curve...
+Restaurando políticas IRQ/MSI-X desde respaldo...	Restoring IRQ/MSI-X policies from backup...
+Restaurando relojes y voltaje...	Restoring clocks and voltage...
+Restaurando valores predeterminados de la GPU...	Restoring GPU default values...
+Restaurar perfiles NVIDIA	Restore NVIDIA profiles
+Restaurar programas de inicio	Restore startup programs
+RevLimiter activo en el motor en segundo plano.	RevLimiter active in background engine.
+RevLimiter contuvo a {0} ({1:F0}% CPU).	RevLimiter throttled {0} ({1:F0}% CPU).
+RevLimiter desactivado.	RevLimiter disabled.
+RevLimiter detenido (motor detenido).	RevLimiter stopped (engine stopped).
+RevLimiter en espera.	RevLimiter idle.
+Reversión completada. OK: {0}, errores: {1}.	Revert complete. OK: {0}, errors: {1}.
+SMT/HT activo	SMT/HT enabled
+Se aplicaron {0} ajustes correctamente y {1} no pudieron aplicarse. Revisa el registro para más detalles.	Applied {0} tweaks successfully and {1} could not be applied. Check the log for details.
+Se aplicará el perfil «{0}» a la GPU.\n\n{1}\n\n¿Deseas continuar?	Profile «{0}» will be applied to the GPU.\n\n{1}\n\nContinue?
+Se aplicarán {0} ajustes recomendados del perfil «{1}».\n\nCada cambio guarda un respaldo automático para que puedas revertirlo cuando quieras.	{0} recommended tweaks from profile «{1}» will be applied.\n\nEach change saves a backup automatically so you can revert it whenever you want.
+Se aplicarán {0} ajustes seleccionados. Los cambios de registro guardan antes el estado original.\n\n¿Deseas continuar?	{0} selected tweaks will be applied. Registry changes save the original state first.\n\nContinue?
+Se cerrarán y volverán a abrirse el Explorador y la barra de tareas para aplicar los cambios de apariencia.\n\n¿Deseas continuar?	Explorer and the taskbar will close and reopen to apply appearance changes.\n\nContinue?
+Se devolverán a su estado original todas las entradas de inicio que GearShift haya cambiado.\n\n¿Deseas continuar?	All startup entries changed by GearShift will be returned to their original state.\n\nContinue?
+Se guardará: {0} · {1}.	Will be saved: {0} · {1}.
+Se limpiarán las categorías del análisis actual. Los documentos personales no se tocan.\n\n¿Continuar?	Categories from the current analysis will be cleaned. Personal documents are not touched.\n\nContinue?
+Se limpiarán las categorías marcadas. Analizar antes muestra el espacio real recuperable.\n\n¿Continuar?	Selected categories will be cleaned. Analyzing first shows the actual recoverable space.\n\nContinue?
+Se limpió la selección de los tweaks visibles.	Selection of visible tweaks was cleared.
+Se marcaron los tweaks visibles que todavía no están aplicados.	Visible tweaks that were not applied were selected.
+Se necesitan permisos de administrador para esta entrada.	Administrator permissions are required for this entry.
+Se necesitan permisos de administrador para modificar relojes y voltaje. Cierra GearShift y vuelve a abrirlo con «Ejecutar como administrador».	Administrator permissions are required to modify clocks and voltage. Close GearShift and reopen it with "Run as administrator".
+Se necesitan permisos de administrador para restaurar relojes y voltaje.	Administrator permissions are required to restore clocks and voltage.
+Se necesitan permisos de administrador para {0}.	Administrator permissions are required to {0}.
+Se procesarán {0} componentes seleccionados. Esto puede desinstalar aplicaciones, retirar servicios o bloquear sincronización.\n\nLas desinstalaciones no tienen reversión automática. ¿Deseas continuar?	{0} selected components will be processed. This may uninstall apps, remove services, or block sync.\n\nUninstalls have no automatic revert. Continue?
+Se quitará el perfil «{0}» de la lista. Los ajustes activos no cambian.\n\n¿Deseas continuar?	Profile «{0}» will be removed from the list. Active settings do not change.\n\nContinue?
+Se recuperó el plan de energía anterior.	Previous power plan restored.
+Se recuperó la configuración anterior de efectos visuales.	Previous visual effects configuration restored.
+Se recuperó la configuración anterior.	Previous configuration restored.
+Se restauraron los tipos de inicio originales.	Original service startup types restored.
+Se restauraron los valores de registro. Reinicia Windows para completar la restauración: {0}	Registry values were restored. Restart Windows to complete restoration: {0}
+Se restauraron {0} entradas de inicio.	Restored {0} startup entries.
+Se restauraron {0} entradas; {1} no se pudieron restablecer.	Restored {0} entries; {1} could not be restored.
+Se restaurará el estado anterior de 12 ajustes con respaldo y los ajustes de GPU.\n\nEl motor en segundo plano se detendrá. Las aplicaciones desinstaladas desde Debloat no se recuperan aquí.\n\n¿Deshacer todo?	The previous state of 12 backed-up tweaks and GPU settings will be restored.\n\nThe background engine will be stopped. Apps uninstalled from Debloat are not recovered here.\n\nUndo everything?
+Se restaurará el estado anterior de {0}.\n\nEl motor en segundo plano se detendrá. Las aplicaciones desinstaladas desde Debloat no se recuperan aquí.\n\n¿Deshacer todo?	The previous state of {0} will be restored.\n\nThe background engine will be stopped. Apps uninstalled from Debloat are not recovered here.\n\nUndo everything?
+Se restaurará la configuración anterior de {0} cambios seleccionados. ¿Deseas continuar?	The previous configuration of {0} selected changes will be restored. Continue?
+Se restauró la configuración original de {0}.	Original configuration restored for {0}.
+Se van a borrar {0} eventos de esta sesión. Las acciones ya aplicadas no cambian.\n\n¿Vaciar el registro?	{0} events will be deleted from this session. Already-applied actions do not change.\n\nClear the log?
+Se volverá a abrir al iniciar sesión.	It will open again at sign-in.
+Secundaria	Secondary
+Selecciona al menos un núcleo.	Select at least one core.
+Selecciona primero un dispositivo PCIe de la lista.	Select a PCIe device from the list first.
+Selecciona todos los tweaks disponibles excepto Debloat y acciones puntuales; incluye ajustes moderados y avanzados que requieren criterio. Quedan fuera los que reducen la seguridad o dependen del hardware (integridad de memoria, modo de baja latencia de la red y pausa de la indexación): márcalos a mano si los necesitas.	Selects all available tweaks except Debloat and one-off actions; includes moderate and advanced tweaks that require judgment. Those that reduce security or depend on hardware (memory integrity, network low-latency mode, and indexing pause) are excluded: select them manually if needed.
+Selecciona un adaptador de red de la lista.	Select a network adapter from the list.
+Selecciona un proceso	Select a process
+Selecciona un proceso para ver su ruta y detalles.	Select a process to view its path and details.
+Selecciona un proceso.	Select a process.
+Selección conservadora: privacidad y ajustes seguros recomendados para el uso diario.	Conservative selection: privacy and recommended safe tweaks for daily use.
+Servicios Xbox deshabilitados: {0}.	Xbox services disabled: {0}.
+Servicios ajustados: {0} ({1} deshabilitados, {2} en manual). Reinicia si algún cambio no surte efecto.	Services adjusted: {0} ({1} disabled, {2} manual). Restart if any change does not take effect.
+Servicios de descubrimiento en Manual ({0}).	Discovery services set to Manual ({0}).
+Sesión «{0}» capturada ({1} muestras).	Session «{0}» captured ({1} samples).
+Señal de parada recibida. Cerrando el motor.	Stop signal received. Shutting down engine.
+Sin SMT/HT	No SMT/HT
+Sin acción de aplicar.	No apply action.
+Sin cambios	No changes
+Sin cambios aplicados en esta sesión.	No changes applied in this session.
+Sin cuellos de botella medibles en esta muestra.	No measurable bottlenecks in this sample.
+Sin datos	No data
+Sin datos todavía	No data yet
+Sin ejecuciones todavía.	No runs yet.
+Sin lectura.	No reading.
+Sin limpiezas manuales en esta sesión.	No manual cleanups in this session.
+Sin muestrear	Not sampled
+Sin overclock	No overclock
+Sin restauración automática: {0} ajustes.	No automatic restore: {0} tweaks.
+Sin temperatura y sin confirmación del modo automático: 	No temperature and no automatic mode confirmation: 
+Sin temperatura; ventilador devuelto al modo automático. La curva se reintentará.	No temperature; fan returned to automatic mode. The curve will be retried.
+Sin unidad NVMe detectada para DirectStorage	No NVMe drive detected for DirectStorage
+Sistema detectado: {0}. Admin: {1}.	System detected: {0}. Admin: {1}.
+Solo lectura	Read-only
+Solo lectura (DXGI / Windows)	Read-only (DXGI / Windows)
+Solo lectura / no disponible	Read-only / unavailable
+Solo {0} ajustes de sistema aplicados; hay margen de mejora.	Only {0} system tweaks applied; there is room for improvement.
+Standby List alta ({0:N0} MB): revisa el Vigilante Standby si notas tirones por falta de RAM libre.	High Standby list ({0:N0} MB): check Standby Watcher if you notice stutter from low free RAM.
+Standby List no disponible (requiere administrador).	Standby List unavailable (requires administrator).
+Standby conservada	Standby kept
+Standby purgada	Standby purged
+Standby: {0:N0} MB · Modificada: {1:N0} MB · Libre: {2:N0} MB	Standby: {0:N0} MB · Modified: {1:N0} MB · Free: {2:N0} MB
+Sugerencia: separa GPU, USB xHCI y Red en núcleos distintos en la subpestaña MSI-X.	Suggestion: separate GPU, USB xHCI, and network onto different cores in the MSI-X sub-tab.
+Suspendido	Suspended
+SvcHostSplitThresholdInKB ajustado a {0:N0} KB. Requiere reinicio.	SvcHostSplitThresholdInKB set to {0:N0} KB. Requires restart.
+Sí	Yes
+TWEAKS recomendados seleccionados. Debloat se gestiona por separado.	Recommended TWEAKS selected. Debloat is managed separately.
+Tarea programada actualizada: ya no se detiene el motor por inactividad.	Scheduled task updated: the engine is no longer stopped due to inactivity.
+Tareas de {0} deshabilitadas: {1} de {2} presentes.	{0} tasks disabled: {1} of {2} present.
+Tareas de {0} restauradas: {1}.	{0} tasks restored: {1}.
+Telemetría DXGI / contadores de Windows (sin NVAPI).	DXGI / Windows counters telemetry (without NVAPI).
+Telemetría NVAPI en tiempo real.	Real-time NVAPI telemetry.
+Telemetría de NVIDIA desactivada.	NVIDIA telemetry disabled.
+Telemetría de NVIDIA restaurada.	NVIDIA telemetry restored.
+Tema cambiado a {0}.	Theme changed to {0}.
+Tema claro activo	Light theme active
+Tema oscuro activo	Dark theme active
+Temperatura crítica ({0} °C): curva detenida por seguridad.	Critical temperature ({0} °C): curve stopped for safety.
+Temperatura no disponible; la curva no puede actuar.	Temperature unavailable; the curve cannot act.
+Temporales limpiados: {0} elementos ({1}).	Temporary files cleaned: {0} items ({1}).
+Todavía no hay eventos del motor.	No engine events yet.
+Todos los niveles	All levels
+Todos los paquetes Debloat disponibles fueron seleccionados.	All available Debloat packages were selected.
+Todos los perfiles NVIDIA restaurados a valores de fábrica.	All NVIDIA profiles restored to factory defaults.
+Topología asimétrica detectada: conviene fijar juegos a P-Cores o CCD0 (3D V-Cache).	Asymmetric topology detected: pinning games to P-Cores or CCD0 (3D V-Cache) is recommended.
+Topología «{0}» aplicada y guardada para {1}.	Topology «{0}» applied and saved for {1}.
+Tu equipo ya tiene todos los ajustes del perfil «{0}» aplicados.	Your PC already has all tweaks from profile «{0}» applied.
+Turbo activo.	Turbo active.
+Turbo activo: esperando el motor.	Turbo active: waiting for engine.
+Turbo desactivado.	Turbo disabled.
+Turbo: estado desconocido.	Turbo: unknown state.
+Turbo: juego {0} · CPU y E/S por delante.	Turbo: game {0} · CPU and I/O prioritized.
+Turbo: primer plano {0} · CPU por delante.	Turbo: foreground {0} · CPU prioritized.
+Turbo: se restauraron las prioridades originales.	Turbo: original priorities restored.
+Turbo: sin objetivo.	Turbo: no target.
+Ubicación abierta en el Explorador.	Location opened in File Explorer.
+Vaciar registro	Clear log
+Valores de registro restaurados desde respaldo.	Registry values restored from backup.
+Valores previos del perfil global NVIDIA restaurados desde el respaldo.	Previous NVIDIA global profile values restored from backup.
+Ventilador automático	Automatic fan
+Ventilador devuelto al control automático.	Fan returned to automatic control.
+Ventilador en modo automático.	Fan in automatic mode.
+Ventilador fijado al {0}% (NVAPI Client).	Fan locked at {0}% (NVAPI Client).
+Ventilador fijado al {0}% (NVAPI clásica).	Fan locked at {0}% (NVAPI classic).
+Ver esta ayuda	View this help
+Versión {0} · Windows 10 / 11 · Los cambios de registro guardan el estado original antes de escribir.	Version {0} · Windows 10 / 11 · Registry changes save the original state before writing.
+Vigilante Standby activo en el motor en segundo plano.	Standby Watcher active in background engine.
+Vigilante Standby activo en motor.	Standby Watcher active in engine.
+Vigilante Standby en espera.	Standby Watcher idle.
+Vigilante Standby liberó {0:N0} MB ({1:HH:mm:ss}).	Standby Watcher freed {0:N0} MB ({1:HH:mm:ss}).
+Vigilante Standby: purga omitida ({0}).	Standby Watcher: purge skipped ({0}).
+Volcados de fallos y WER	Crash dumps and WER
+Voltaje {0} mV	Voltage {0} mV
+Widgets eliminado: paquetes Web Experience y Widgets Platform Runtime retirados para todos los usuarios; panel y botón bloqueados por directiva. Reinicia Explorer o Windows.	Widgets removed: Web Experience and Widgets Platform Runtime packages removed for all users; board and button blocked by policy. Restart Explorer or Windows.
+Win32PrioritySeparation ajustado a 0x{0:X2} ({1}).	Win32PrioritySeparation set to 0x{0:X2} ({1}).
+Windows no confirmó MSISupported en el dispositivo.	Windows did not confirm MSISupported on the device.
+Windows no confirmó el cambio en {0}. El respaldo se conserva para reintentar la reversión.	Windows did not confirm the change to {0}. The backup is kept to retry rollback.
+Windows no confirmó el cambio en {0}. Se recuperó el valor anterior.	Windows did not confirm the change to {0}. The previous value was restored.
+Windows no confirmó los valores TCP de la interfaz {0}.	Windows did not confirm the TCP values for interface {0}.
+Windows no confirmó los valores de energía del dispositivo {0}.	Windows did not confirm the power values for device {0}.
+Working set de {0} vaciado.	Working set of {0} cleared.
+[ACTUALIZACIÓN] {0}	[UPDATE] {0}
+[AFINIDAD] {0} ({1}) -> 0x{2:X}: {3}	[AFFINITY] {0} ({1}) -> 0x{2:X}: {3}
+[AJUSTES] No se pudieron migrar los ajustes retirados: {0}	[Tweaks] Could not migrate retired tweaks: {0}
+[AJUSTES] No se pudo guardar la configuración: 	[Tweaks] Could not save settings: 
+[AJUSTES] {0}	[Tweaks] {0}
+[APLICAR] {0}: {1} - {2}	[APPLY] {0}: {1} - {2}
+[ARRANQUE] La tarea programada del motor ya no se detiene por inactividad.	[STARTUP] The engine scheduled task is no longer stopped due to inactivity.
+[ARRANQUE] {0}	[STARTUP] {0}
+[DEFENDER] Error de escaneo: {0}	[DEFENDER] Scan error: {0}
+[DESHACER] Ajustes: {0} restaurados, {1} con error, {2} sin restauración automática.	[UNDO] Tweaks: {0} restored, {1} failed, {2} without automatic restore.
+[DESHACER] Error inesperado: {0}	[UNDO] Unexpected error: {0}
+[EXPLORADOR] Explorador reiniciado; los cambios de apariencia ya están visibles.	[EXPLORER] Explorer restarted; appearance changes are now visible.
+[EXPLORADOR] No se pudo reiniciar el Explorador. Inícialo manualmente desde el Administrador de tareas.	[EXPLORER] Could not restart Explorer. Start it manually from Task Manager.
+[FINALIZAR] {0} ({1}): {2}	[TERMINATE] {0} ({1}): {2}
+[GPU] Aplicando el perfil «{0}»: {1}.	[GPU] Applying profile «{0}»: {1}.
+[GPU] Arranque · curva V/F: 	[GPU] Startup · V/F curve: 
+[GPU] Arranque · curva V/F: no hay datos suficientes para reaplicarla.	[GPU] Startup · V/F curve: not enough data to reapply it.
+[GPU] Arranque · relojes y voltaje: 	[GPU] Startup · clocks and voltage: 
+[GPU] Arranque · ventilador: 	[GPU] Startup · fan: 
+[GPU] Cierre de la aplicación: {0}	[GPU] Application shutdown: {0}
+[GPU] Curva V/F desactivada: 	[GPU] V/F curve disabled: 
+[GPU] Curva de ventilador desactivada: 	[GPU] Fan curve disabled: 
+[GPU] Curva de ventilador: 	[GPU] Fan curve: 
+[GPU] Curva detenida por seguridad térmica.	[GPU] Curve stopped for thermal safety.
+[GPU] Curva detenida por seguridad térmica: 	[GPU] Curve stopped for thermal safety: 
+[GPU] Curva reactivada manualmente desde la interfaz.	[GPU] Curve re-enabled manually from the interface.
+[GPU] El controlador no respondió en el ciclo de telemetría.	[GPU] The driver did not respond in the telemetry cycle.
+[GPU] Error al inicializar NVAPI: {0}	[GPU] Error initializing NVAPI: {0}
+[GPU] Error al leer telemetría: {0}	[GPU] Error reading telemetry: {0}
+[GPU] Error en el ciclo de GPU del motor: 	[GPU] Error in engine GPU cycle: 
+[GPU] La curva sigue detenida por seguridad térmica. Reactívala desde GearShift.	[GPU] The curve is still stopped for thermal safety. Re-enable it from GearShift.
+[GPU] Mínimo del 30 % desde 55 °C activado.	[GPU] 30 % minimum from 55 °C enabled.
+[GPU] Mínimo del 30 % desde 55 °C desactivado.	[GPU] 30 % minimum from 55 °C disabled.
+[GPU] NVAPI detectó {0}. Temperatura {1} °C.	[GPU] NVAPI detected {0}. Temperature {1} °C.
+[GPU] NVAPI disponible: 	[GPU] NVAPI available: 
+[GPU] No se pudo confirmar el modo automático al iniciar; se reintentará.	[GPU] Could not confirm automatic mode at startup; it will retry.
+[GPU] No se pudo eliminar el respaldo restaurado: {0}	[GPU] Could not delete the restored backup: {0}
+[GPU] No se pudo guardar la configuración: {0}	[GPU] Could not save settings: {0}
+[GPU] No se pudo guardar la copia de seguridad: {0}	[GPU] Could not save the backup copy: {0}
+[GPU] No se pudo retirar el respaldo heredado: {0}	[GPU] Could not remove the legacy backup: {0}
+[GPU] Restauración de relojes: {0}	[GPU] Clock restore: {0}
+[GPU] Restauración: {0}	[GPU] Restore: {0}
+[GPU] Seguridad: {0} °C. Curva detenida y ventilador devuelto al automático.	[GPU] Safety: {0} °C. Curve stopped and fan returned to automatic.
+[GPU] Sin control NVAPI: 	[GPU] No NVAPI control: 
+[GPU] Ventilador devuelto al automático al iniciar (sesión anterior sin motor).	[GPU] Fan returned to automatic at startup (previous session without engine).
+[GPU] {0}	[GPU] {0}
+[INICIO] {0}	[STARTUP] {0}
+[INICIO] {0}: {1}	[STARTUP] {0}: {1}
+[IRQ] Error al restaurar {0}: {1}	[IRQ] Error restoring {0}: {1}
+[IRQ] Restaurado {0}.	[IRQ] Restored {0}.
+[LATENCIA] Error de escaneo: {0}	[LATENCY] Scan error: {0}
+[LIMPIADOR] Análisis: {0} elementos, {1} recuperables.	[CLEANER] Analysis: {0} items, {1} recoverable.
+[LIMPIADOR] Error al limpiar temporales: {0}	[CLEANER] Error cleaning temporary files: {0}
+[LIMPIADOR] Error de análisis: {0}	[CLEANER] Analysis error: {0}
+[LIMPIADOR] Error en la limpieza automática: 	[CLEANER] Error in automatic cleanup: 
+[LIMPIADOR] Error: {0}	[CLEANER] Error: {0}
+[LIMPIADOR] Limpieza automática omitida: 	[CLEANER] Automatic cleanup skipped: 
+[LIMPIADOR] Temporales: {0} elementos, {1}.	[CLEANER] Temporary files: {0} items, {1}.
+[LIMPIADOR] {0}	[CLEANER] {0}
+[LIMPIADOR] {0} elementos, {1}.	[CLEANER] {0} items, {1}.
+[PRIORIDAD] {0} ({1}) -> {2}: {3}	[PRIORITY] {0} ({1}) -> {2}: {3}
+[PROCESOS] No se pudo actualizar la lista: {0}	[PROCESSES] Could not refresh the list: {0}
+[RAM PROCESO] {0} ({1}): {2}	[PROCESS RAM] {0} ({1}): {2}
+[RAM] Error al purgar Standby: {0}	[RAM] Error purging Standby: {0}
+[RAM] Error en la limpieza automática: 	[RAM] Error in automatic cleanup: 
+[RAM] Error: {0}	[RAM] Error: {0}
+[RAM] Limpieza automática omitida: hay un juego en ejecución.	[RAM] Automatic cleanup skipped: a game is running.
+[RAM] Limpieza automática omitida: no se pudo verificar la protección de procesos.	[RAM] Automatic cleanup skipped: could not verify process protection.
+[RAM] {0} MB recuperados; {1} procesos ajustados; {2} protegidos. {3}. {4}.	[RAM] {0} MB recovered; {1} processes adjusted; {2} protected. {3}. {4}.
+[REANUDAR] {0} ({1}): {2}	[RESUME] {0} ({1}): {2}
+[REGLAS] {0}	[RULES] {0}
+[REGLAS] {0} ({1}): la regla no se pudo aplicar. El proceso puede requerir permisos elevados.	[RULES] {0} ({1}): the rule could not be applied. The process may require elevated permissions.
+[REGLAS] {0}: regla eliminada. Los procesos ya abiertos conservan la prioridad que recibieron.	[RULES] {0}: rule removed. Already-open processes keep the priority they received.
+[REGLAS] {0}: {1}	[RULES] {0}: {1}
+[REGLAS] {0}: {1} (no se pudo aplicar ahora)	[RULES] {0}: {1} (could not apply now)
+[RESIDENT] Error en ciclo residente: 	[RESIDENT] Error in resident cycle: 
+[RESPALDOS] {0}	[BACKUPS] {0}
+[RESTAURACIÓN] {0} - {1}	[RESTORE] {0} - {1}
+[REVERTIR] {0}: {1} - {2}	[REVERT] {0}: {1} - {2}
+[REVERT] {0}: el respaldo existe pero está incompleto o no es válido.	[REVERT] {0}: the backup exists but is incomplete or invalid.
+[REVERT] {0}: no se pudo comprobar el respaldo: {1}	[REVERT] {0}: could not verify the backup: {1}
+[REVERT] {0}: no tiene restauración automática (p. ej., una aplicación desinstalada).	[REVERT] {0}: no automatic restore (for example, an uninstalled app).
+[REVERT] {0}: {1}	[REVERT] {0}: {1}
+[RSS] Error: {0}	[RSS] Error: {0}
+[RSS] {0}	[RSS] {0}
+[SUSPENDER] {0} ({1}): {2}	[SUSPEND] {0} ({1}): {2}
+[TAREA] Error inesperado: {0}	[TASK] Unexpected error: {0}
+[TURBO] Ejecutable personalizado añadido: {0}.exe	[TURBO] Custom executable added: {0}.exe
+[TURBO] Ejecutable personalizado quitado: {0}.exe	[TURBO] Custom executable removed: {0}.exe
+[UI] El ciclo anterior tardó demasiado; se reinicia el vigilante.	[UI] The previous cycle took too long; restarting the watcher.
+[UI] Error al actualizar los datos: {0}	[UI] Error refreshing data: {0}
+[UNINSTALL] Aún quedan respaldos GPU sin restaurar o retirar.	[UNINSTALL] GPU backups still remain to be restored or removed.
+[UNINSTALL] El motor sigue en ejecución. Desinstalación cancelada.	[UNINSTALL] The engine is still running. Uninstall cancelled.
+[UNINSTALL] Error inesperado durante la preparación: 	[UNINSTALL] Unexpected error during preparation: 
+[UNINSTALL] Full Remove incompleto; se conservan los datos de recuperación.	[UNINSTALL] Full Remove incomplete; recovery data is kept.
+[UNINSTALL] Keep: se conservan los ajustes y las copias de seguridad.	[UNINSTALL] Keep: settings and backups are preserved.
+[UNINSTALL] La GPU configurada no tiene una línea base válida.	[UNINSTALL] The configured GPU has no valid baseline.
+[UNINSTALL] Motor detenido y arranque automático retirado.	[UNINSTALL] Engine stopped and automatic startup removed.
+[UNINSTALL] NVAPI no disponible; no se pueden confirmar las restauraciones GPU: 	[UNINSTALL] NVAPI unavailable; GPU restores cannot be confirmed: 
+[UNINSTALL] No se pudieron restaurar los programas de inicio: 	[UNINSTALL] Could not restore startup programs: 
+[UNINSTALL] No se pudo desactivar el motor en la configuración: 	[UNINSTALL] Could not disable the engine in settings: 
+[UNINSTALL] No se pudo guardar el estado GPU restaurado: 	[UNINSTALL] Could not save restored GPU state: 
+[UNINSTALL] No se pudo retirar el arranque automático. Desinstalación cancelada.	[UNINSTALL] Could not remove automatic startup. Uninstall cancelled.
+[UNINSTALL] Programas de inicio: 	[UNINSTALL] Startup programs: 
+[UNINSTALL] Ubicación: 	[UNINSTALL] Location: 
+adaptador RSS	RSS adapter
+adaptadores RSS	RSS adapters
+aplicar la curva V/F guardada	apply the saved V/F curve
+argumento inválido	invalid argument
+biblioteca NVAPI no disponible	NVAPI library unavailable
+clientes: {0}	client: {0}
+clásica: {0}	classic: {0}
+combinación de parámetros inválida	invalid parameter combination
+contenido al arrastrar y selección translúcida	drag contents and translucent selection
+código {0}	code {0}
+detección incompleta; limpieza omitida por seguridad	detection incomplete; cleanup skipped for safety
+dispositivo PCIe	PCIe device
+dispositivos PCIe	PCIe devices
+editar la curva V/F	edit the V/F curve
+el dispositivo no es una GPU física	the device is not a physical GPU
+error genérico	generic error
+función no soportada por el controlador	function not supported by the driver
+función no soportada por esta GPU/controlador	function not supported by this GPU/driver
+handle inválido	invalid handle
+hay un juego abierto	a game is running
+juego 	game 
+juego detectado; limpieza omitida para no provocar tirones	game detected; cleanup skipped to avoid stutter
+las entradas de inicio	startup entries
+lectura {0} µV, esperado {1} µV	reading {0} µV, expected {1} µV
+los ajustes de GPU	GPU settings
+menús, cuadros combinados y tooltips animados	animated menus, combo boxes, and tooltips
+no	no
+no hay memoria	out of memory
+no hay más elementos	no more items
+no se encontró el archivo	file not found
+no se encontró una GPU NVIDIA	no NVIDIA GPU found
+no se pudo quitar la marca de bajo consumo	could not clear the low-power flag
+no se pudo subir la prioridad de CPU	could not raise CPU priority
+no se pudo subir la prioridad de E/S	could not raise I/O priority
+no se pudo verificar la protección	could not verify protection
+no se puede abrir el archivo	cannot open file
+nvapi64.dll no disponible.	nvapi64.dll unavailable.
+nvapi_QueryInterface no está disponible.	nvapi_QueryInterface is not available.
+omitida: proceso abierto	skipped: process open
+operación no soportada	operation not supported
+prioridad sin cambiar	priority unchanged
+prioridad {0}	priority {0}
+relojes: {0}	clocks: {0}
+restaurar la curva V/F	restore the V/F curve
+se esperaba un handle de GPU física	expected physical GPU handle
+se esperaba un handle de GPU lógica	expected logical GPU handle
+se esperaba un handle de pantalla	expected display handle
+se requieren privilegios de administrador	administrator privileges required
+se vaciará	will be emptied
+sin juegos detectados; procesos no protegidos ajustados	no games detected; unprotected processes adjusted
+sin respuesta del controlador	no response from driver
+sin tamaño medible	no measurable size
+sombras de ventanas y del puntero	window and pointer shadows
+suavizado de fuentes y sombras de etiquetas	font smoothing and label shadows
+sí	yes
+telemetría	telemetry
+temperatura: {0}	temperature: {0}
+todos los núcleos	all cores
+verificación cliente: {0}	client verification: {0}
+verificación clásica: {0}	classic verification: {0}
+versión de estructura incompatible	incompatible structure version
+voltaje: {0}	voltage: {0}
+ya existe una interfaz	an interface already exists
+{0:0.#}% en uso	{0:0.#}% in use
+{0:0} °C  ->  {1:0} % de ventilador	{0:0} °C  ->  {1:0} % fan
+{0:N0} MB disponibles de {1:N0} MB ({2:0.#}% en uso)	{0:N0} MB available of {1:N0} MB ({2:0.#}% in use)
+{0:N0} de {1:N0} MB libres	{0:N0} of {1:N0} MB free
+{0:N0} elementos · {1} recuperables.	{0:N0} items · {1} recoverable.
+{0} Curva V/F restaurada.	{0} V/F curve restored.
+{0} MB liberados al purgar Standby.	{0} MB freed by purging Standby.
+{0} MB liberados · {1} procesos ajustados · {2} protegidos · {3}.	{0} MB freed · {1} processes adjusted · {2} protected · {3}.
+{0} activos de {1}	{0} active of {1}
+{0} adaptadores detectados	{0} adapters detected
+{0} ajustes aplicados	{0} tweaks applied
+{0} ajustes con respaldo	{0} tweaks with backup
+{0} cambio(s) pendientes · pulsa «Aplicar curva V/F».	{0} pending change(s) · click "Apply V/F curve".
+{0} carpeta(s) de juegos sin exclusión en Defender.	{0} game folder(s) without Defender exclusion.
+{0} de {1}	{0} of {1}
+{0} de {1} eventos desde las {2}	{0} of {1} events since {2}
+{0} desactivado en corriente alterna (AC).	{0} disabled on AC power.
+{0} elementos · {1}\n{2}	{0} items · {1}\n{2}
+{0} eventos desde las {1}	{0} events since {1}
+{0} hilos lógicos	{0} logical threads
+{0} marcados · {1} visibles	{0} selected · {1} visible
+{0} muestras · pico {1:0.#}%	{0} samples · peak {1:0.#}%
+{0} núcleos	{0} cores
+{0} propiedades ajustadas; {1} omitidas.{2} Respaldo guardado.	{0} properties adjusted; {1} skipped.{2} Backup saved.
+{0} puntos válidos.	{0} valid points.
+{0} seleccionados  ·  {1} visibles	{0} selected  ·  {1} visible
+{0} ya estaba desactivado en corriente alterna (AC).	{0} was already disabled on AC power.
+{0} ya estaba desactivado; no se creó un respaldo porque no hubo cambios.	{0} was already disabled; no backup was created because nothing changed.
+{0}: omitida porque el proceso está abierto.	{0}: skipped because the process is open.
+{0}: {1} elementos ({2}).	{0}: {1} items ({2}).
+¿Finalizar {0} (PID {1}) y sus procesos secundarios? Se perderán los datos sin guardar.	Terminate {0} (PID {1}) and its child processes? Unsaved data will be lost.
+¿Restaurar la curva V/F a valores de fábrica? El ventilador y los relojes no se modificarán.	Restore the V/F curve to factory defaults? The fan and clocks will not be modified.
+¿Revertir solo la curva del ventilador? La curva V/F y los relojes no se modificarán.	Revert only the fan curve? The V/F curve and clocks will not be modified.
+¿Suspender {0} (PID {1})? La aplicación quedará congelada hasta que la reanudes.	Suspend {0} (PID {1})? The application will freeze until you resume it.
+Óptima (sin picos DPC/ISR)	Optimal (no DPC/ISR spikes)
+Escaneando dispositivos PCIe, colas RSS y latencia DPC...	Scanning PCIe devices, RSS queues, and DPC latency...
+Explorador reiniciado.	Explorer restarted.
+Recopilando muestras...	Collecting samples...
+Miniaturas e iconos	Thumbnails and icons
+Latencia DPC/ISR saludable ({0:F2}% / {1:F2}%).	Healthy DPC/ISR latency ({0:F2}% / {1:F2}%).
+Gaming Baja Latencia	Low Latency Gaming
+Gaming y Rendimiento	Gaming & Performance
+0x16 (22) · Quantum largo	0x16 (22) · Long quantum
+Almacenamiento / NVMe	Storage / NVMe
+dispositivo ocupado	device busy
+[UNINSTALL] Full Remove preparado correctamente.	[UNINSTALL] Full Remove prepared successfully.
+No se pudo pausar la indexación. Se recuperó la configuración anterior: {0}	Could not pause indexing. The previous configuration was restored: {0}
+No se pudo pausar la indexación ni restaurar el estado anterior: {0}	Could not pause indexing or restore the previous state: {0}
+No se pudo detener la indexación. Se recuperó la configuración anterior: {0}	Could not stop indexing. The previous configuration was restored: {0}
+No se pudo detener la indexación. Se restauró el registro; reinicia para completar la restauración: {0}	Could not stop indexing. The registry was restored; restart to complete restoration: {0}
+No se pudo detener la indexación ni restaurar el estado anterior: {0}	Could not stop indexing or restore the previous state: {0}
+Servicio de indexación restaurado.	Indexing service restored.
+Se restauró el registro; reinicia para completar la restauración: {0}	The registry was restored; restart to complete restoration: {0}
+Hibernación reactivada.	Hibernation re-enabled.
+No se pudo reactivar la hibernación: {0}	Could not re-enable hibernation: {0}
+Usuario	User
+Equipo	Machine
+Desconocido	Unknown
+Privacidad	Privacy
+Rendimiento	Performance
+Apariencia	Appearance
+Seguro	Safe
+Normal	Normal
+Alto	High
+Medio	Medium
+Bajo	Low
+CCD0 (3D V-Cache)	CCD0 (3D V-Cache)
+Windows no confirmó la eliminación completa de Widgets. Se restauraron las directivas; revisa el estado y vuelve a intentarlo.	Windows did not confirm the complete removal of Widgets. Policies were restored; check the state and try again.
+Se retiraron los paquetes, pero no se pudo verificar el estado completo. Ejecuta como administrador y vuelve a comprobar.	Packages were removed, but the complete state could not be verified. Run as administrator and check again.
+Se restauraron los tipos de inicio originales. Reinicia Windows o inicia manualmente los servicios que necesites.	Original startup types restored. Restart Windows or start the services you need manually.
+No se encontró un respaldo válido de los servicios Xbox.	No valid Xbox services backup found.
+Se recuperó la configuración anterior de DirectX.	Previous DirectX configuration restored.
+No se pudo recuperar la configuración anterior de DirectX.	Could not restore the previous DirectX configuration.
+Se restauró el estado anterior. Reinicia Windows.	Previous state restored. Restart Windows.
+No se pudo restaurar el estado anterior.	Could not restore the previous state.
+Suspensión selectiva USB	USB selective suspend
+PCIe ASPM	PCIe ASPM
+Se recuperó el valor anterior de Win32PrioritySeparation.	Previous Win32PrioritySeparation value restored.
+No se pudo recuperar el valor anterior.	Could not restore the previous value.
+Se recuperó el valor anterior de SvcHostSplitThresholdInKB. Requiere reinicio.	Previous SvcHostSplitThresholdInKB value restored. Requires restart.
+Se restauró GpuEnergyDrv. Requiere reinicio.	GpuEnergyDrv restored. Requires restart.
+No se pudo restaurar GpuEnergyDrv.	Could not restore GpuEnergyDrv.
+Se restauró la configuración anterior de DPC NVIDIA. Requiere reinicio.	Previous NVIDIA DPC configuration restored. Requires restart.
+No se pudo restaurar la configuración anterior.	Could not restore the previous configuration.
+Se restauraron los tipos de inicio originales de los servicios.	Original service startup types restored.
+Se restauró el inicio rápido anterior.	Previous Fast Startup state restored.
+No se pudo restaurar el inicio rápido anterior.	Could not restore the previous Fast Startup state.
+No se pudo escribir el ajuste. Se recuperó la configuración anterior.	Could not write the tweak. Previous configuration restored.
+No se pudo escribir el ajuste ni completar la restauración.	Could not write the tweak or complete restoration.
+No se pudieron leer los parámetros TCP de Windows.	Could not read Windows TCP settings.
+No se pudieron leer los búferes de los adaptadores de red.	Could not read network adapter buffers.
+No se pudo leer el estado actual de la reserva QoS.	Could not read the current QoS reservation state.
+El respaldo de velocidad de descarga existente no es válido; no se cambió nada.	The existing download speed backup is not valid; nothing was changed.
+No se pudo aplicar la reserva QoS.	Could not apply the QoS reservation.
+No se pudo ajustar la ventana TCP: {0}	Could not adjust the TCP window: {0}
+No se pudo ampliar el búfer {0} en {1}: {2}	Could not enlarge buffer {0} on {1}: {2}
+Velocidad de descarga optimizada: TCP en ajuste automático normal y {0} búfer(es) de recepción ampliados.	Download speed optimized: TCP set to normal auto-tuning and {0} receive buffer(s) enlarged.
+La configuración de velocidad de descarga ya estaba optimizada.	Download speed settings were already optimized.
+No se pudo completar el ajuste de velocidad de descarga. Se recuperó la configuración anterior: {0}	Could not complete the download speed tweak. Previous configuration was restored: {0}
+No se pudo completar el ajuste de velocidad de descarga y la restauración quedó incompleta. El respaldo se conserva: {0}	Could not complete the download speed tweak and rollback was incomplete. The backup is kept: {0}
+No se pudo aplicar el ajuste de velocidad de descarga: {0}	Could not apply the download speed tweak: {0}
+No hay un respaldo de velocidad de descarga creado por GearShift.	There is no download speed backup created by GearShift.
+El respaldo de velocidad de descarga está dañado.	The download speed backup is damaged.
+No se pudo restaurar la reserva QoS.	Could not restore the QoS reservation.
+No se pudo restaurar la ventana TCP de {0}: {1}	Could not restore the TCP window for {0}: {1}
+No se pudo restaurar toda la configuración de velocidad de descarga. El respaldo se conserva: {0}	Could not restore all download speed settings. The backup is kept: {0}
+Configuración de velocidad de descarga restaurada.	Download speed settings restored.
+No se pudo restaurar el búfer {0} en {1}: {2}	Could not restore buffer {0} on {1}: {2}
+Optimización de memoria en espera.	Memory optimization idle.
+Optimización de memoria activa en el motor.	Memory optimization active in the engine.
+Optimización de memoria: {0} MB liberados ({1}; {2} procesos ajustados).	Memory optimization: {0} MB freed ({1}; {2} processes adjusted).
+Optimización de memoria omitida ({0}).	Memory optimization skipped ({0}).
+Juego protegido · {0} MB liberados ({1} procesos ajustados; {2}).	Game protected · {0} MB freed ({1} processes adjusted; {2}).
+Optimización de memoria omitida (no se pudo verificar la protección).	Memory optimization skipped (could not verify protection).
+{0} MB liberados · {1} procesos ajustados · juego protegido · {2}.	{0} MB freed · {1} processes adjusted · game protected · {2}.
+[RAM] {0} MB recuperados; {1} procesos secundarios ajustados; juego protegido. {2}.	[RAM] {0} MB recovered; {1} background processes adjusted; game protected. {2}.
+Memoria optimizada con el juego protegido: {0} MB liberados.	Memory optimized with the game protected: {0} MB freed.
+Memoria liberada: {0} MB. {1}.	Memory freed: {0} MB. {1}.
+Límite activo: {0} mV. Los puntos superiores se aplanan a esa frecuencia (undervolt).	Active limit: {0} mV. Points above are flattened to that frequency (undervolt).
+Sin límite: la curva usa todos los voltajes de la GPU.	No limit: the curve uses all GPU voltages.
+Límite {0} mV · 	Limit {0} mV · 
+No se encontró el servicio NDU en este equipo.	The NDU service was not found on this PC.
+No se pudo guardar el respaldo de NDU.	Could not back up NDU.
+No se pudo deshabilitar NDU. Se recuperó la configuración anterior: {0}	Could not disable NDU. The previous configuration was restored: {0}
+No se pudo deshabilitar NDU ni restaurar el estado anterior: {0}	Could not disable NDU or restore the previous state: {0}
+NDU deshabilitado y detenido.	NDU disabled and stopped.
+No se encontró un respaldo válido de NDU.	No valid NDU backup was found.
+NDU restaurado.	NDU restored.
+Se restauró el registro de NDU; reinicia para completar la restauración: {0}	NDU registry restored; restart to complete restoration: {0}
+Motor de juego activo: esperando un juego.	Game engine active: waiting for a game.
+Motor de juego desactivado.	Game engine disabled.
+Estado del motor de juego desconocido.	Unknown game engine state.
+afinidad CPU	CPU affinity
+temporizador {0:0.#} ms	timer {0:0.#} ms
+plan de energía	power plan
+perfil NVIDIA DRS	NVIDIA DRS profile
+batería: temporizador y plan sin cambios	battery: timer and power plan unchanged
+Sesión de juego: {0}.	Game session: {0}.
+Sesión de juego: {0} · {1}.	Game session: {0} · {1}.
+El respaldo del perfil de juego está incompleto.	The game profile backup is incomplete.
+Las funciones de perfiles por juego NvAPI_DRS no están disponibles en este controlador.	Per-game NvAPI_DRS profile functions are not available in this driver.
+El proceso del juego no tiene una ruta de ejecutable válida para NVIDIA DRS.	The game process has no valid executable path for NVIDIA DRS.
+El respaldo DRS del juego no es válido; no se aplicó nada: {0}	The game DRS backup is not valid; nothing was applied: {0}
+El perfil DRS guardado para el juego ya no existe; no se reaplicó.	The saved DRS profile for the game no longer exists; it was not reapplied.
+No se pudo crear el perfil DRS del juego (código {0}).	Could not create the game DRS profile (code {0}).
+No se pudo asociar el ejecutable al perfil DRS del juego (código {0}).	Could not associate the executable with the game DRS profile (code {0}).
+No se pudo guardar el respaldo DRS del juego; no se aplicó nada: {0}	Could not save the game DRS backup; nothing was applied: {0}
+Error al guardar el perfil DRS del juego (código {0}); se revirtió.	Error saving the game DRS profile (code {0}); it was rolled back.
+Perfil NVIDIA del juego aplicado en «{0}».	Game NVIDIA profile applied to «{0}».
+Algunos ajustes NVIDIA del juego no fueron aceptados por este driver; los compatibles se guardaron.	Some game NVIDIA settings were not accepted by this driver; compatible ones were saved.
+No hay perfil DRS de juego que restaurar.	There is no game DRS profile to restore.
+El respaldo DRS del juego no es válido: {0}	The game DRS backup is not valid: {0}
+No se pudo restaurar el perfil DRS del juego (código {0}). El respaldo se conserva.	Could not restore the game DRS profile (code {0}). The backup is kept.
+No se pudo guardar la restauración DRS del juego (código {0}); el respaldo se conserva.	Could not save the game DRS restoration (code {0}); the backup is kept.
+El perfil DRS del juego ya no existía; respaldo limpiado.	The game DRS profile no longer existed; backup cleaned up.
+Perfil NVIDIA del juego restaurado.	Game NVIDIA profile restored.
+Perfil NVIDIA del juego aplicado en «{0}»; Ultra Low Latency no está disponible en este driver y se usó latencia baja normal.	Game NVIDIA profile applied to «{0}»; Ultra Low Latency is not available in this driver, so normal low latency was used.
+No se pudo abrir el perfil DRS del juego (código {0}). El respaldo se conserva.	Could not open the game DRS profile (code {0}). The backup is kept.
+No se pudo cargar el perfil DRS.	Could not load the DRS profile.
+Driver NVIDIA / nvapi64.dll no disponible en este equipo.	NVIDIA driver / nvapi64.dll not available on this PC.
+Perfil desactivado	Profile disabled
+Usa los ajustes automáticos	Uses automatic settings
+CPU: {0}	CPU: {0}
+Temporizador {0:0.#} ms	Timer {0:0.#} ms
+Energía: {0}	Power: {0}
+NVIDIA DRS · límite {0} FPS	NVIDIA DRS · {0} FPS limit
+NVIDIA DRS	NVIDIA DRS
+Sin ajustes activos	No active settings
+Auto (topología)	Auto (topology)
+Alto rendimiento	High performance
+Máximo rendimiento	Ultimate performance
+Equilibrado	Balanced
+Escribe el nombre del ejecutable del juego (por ejemplo Cyberpunk2077.exe).	Enter the game executable name (for example Cyberpunk2077.exe).
+Ya existe un perfil para {0}.	A profile already exists for {0}.
+Perfil de juego añadido: {0}.	Game profile added: {0}.
+[JUEGO] Perfil añadido: {0}.	[GAME] Profile added: {0}.
+Perfil de juego quitado: {0}.	Game profile removed: {0}.
+[JUEGO] Perfil quitado: {0}.	[GAME] Profile removed: {0}.
+Alineando interrupciones y RSS según la topología CPU...	Aligning interrupts and RSS by CPU topology...
+Restaurando interrupciones y RSS guardados...	Restoring saved interrupts and RSS...
+[JUEGO] Interrupciones: {0}	[GAME] Interrupts: {0}
+Interrupciones y RSS restaurados: {0}; con error: {1}.	Interrupts and RSS restored: {0}; failed: {1}.
+[JUEGO] {0}	[GAME] {0}
+Importa un CSV de PresentMon para ver FPS y latencia reales del juego.	Import a PresentMon CSV to see real in-game FPS and latency.
+CSV cargado: {0} · {1:N0} fotogramas analizados.	CSV loaded: {0} · {1:N0} frames analyzed.
+El archivo tenía más procesos o cadenas; se analizó el grupo con más fotogramas.	The file contained multiple processes or swap chains; the group with the most frames was analyzed.
+Para comparar, captura la misma escena durante 30–60 s.	For comparison, capture the same scene for 30–60 seconds.
+Muestra corta: el 1% low es menos estable con menos de 1.000 fotogramas.	Short sample: 1% lows are less stable with fewer than 1,000 frames.
+No se pudo leer ese CSV. Elige un archivo PresentMon con datos de fotogramas.	Could not read that CSV. Choose a PresentMon file containing frame data.
+[JUEGO] Importación PresentMon fallida: {0}	[GAME] PresentMon import failed: {0}
+No compares directamente estas capturas: usa el mismo juego y tipo de métrica. Antes: {0} Después: {1}	Do not compare these captures directly: use the same game and metric type. Before: {0} After: {1}
+FPS promedio {0:N1} → {1:N1} ({2:+0.0;-0.0;0}%) · 1% low {3:N1} → {4:N1} ({5:+0.0;-0.0;0}%).	Average FPS {0:N1} → {1:N1} ({2:+0.0;-0.0;0}%) · 1% low {3:N1} → {4:N1} ({5:+0.0;-0.0;0}%).
+Latencia ({0}) {1:N1} → {2:N1} ms.	Latency ({0}) {1:N1} → {2:N1} ms.
+{0}: {1} · {2:N0} fotogramas · {3:N1} FPS promedio · {4:N1} FPS 1% low · P99 {5:N2} ms.	{0}: {1} · {2:N0} frames · {3:N1} average FPS · {4:N1} FPS 1% low · P99 {5:N2} ms.
+Latencia {0}: promedio {1:N1} ms, P95 {2:N1} ms.	Latency ({0}): average {1:N1} ms, P95 {2:N1} ms.
+Se analizó el grupo de proceso/cadena con más fotogramas.	Analyzed the process/swap-chain group with the most frames.
+Muestra corta; el 1% low es orientativo.	Short sample; 1% low is indicative only.
+clic a fotón	click-to-photon
+PC a pantalla	PC-to-display
+inicio a pantalla	start-to-display
+Importa captura PresentMon Después	Import PresentMon After capture
+Importa captura PresentMon Antes	Import PresentMon Before capture
+CSV de PresentMon (*.csv)|*.csv|Todos los archivos (*.*)|*.*	PresentMon CSV (*.csv)|*.csv|All files (*.*)|*.*
+No se pudo importar la captura	Could not import capture
+Latencia no comparada: PresentMon usó métricas diferentes.	Latency not compared: PresentMon used different metrics.
+No se pudo abrir el enlace PresentMon: {0}	Could not open the PresentMon link: {0}
+Latencia no comparada: solo una captura incluye esa métrica.	Latency not compared: only one capture includes this metric.
+Alguna captura contenía varios procesos o cadenas; verifica el grupo analizado.	A capture contained multiple processes or swap chains; verify the analyzed group.
+No compares directamente: usa el mismo juego y métrica. Antes: {0} · Después: {1}	Do not compare directly: use the same game and metric. Before: {0} · After: {1}
+Antes	Before
+El respaldo de velocidad de subida existente no es válido; no se cambió nada.	The existing upload speed backup is not valid; nothing was changed.
+Velocidad de subida optimizada: {0} búfer(es) de transmisión ampliados y reserva QoS en 0.	Upload speed optimized: {0} transmit buffer(s) enlarged and QoS reservation set to 0.
+La configuración de velocidad de subida ya estaba optimizada.	Upload speed settings were already optimized.
+No se pudo completar el ajuste de velocidad de subida. Se recuperó la configuración anterior: {0}	Could not complete the upload speed tweak. Previous configuration was restored: {0}
+No se pudo completar el ajuste de velocidad de subida y la restauración quedó incompleta. El respaldo se conserva: {0}	Could not complete the upload speed tweak and rollback was incomplete. The backup is kept: {0}
+No se pudo aplicar el ajuste de velocidad de subida: {0}	Could not apply the upload speed tweak: {0}
+No hay un respaldo de velocidad de subida creado por GearShift.	There is no upload speed backup created by GearShift.
+El respaldo de velocidad de subida está dañado.	The upload speed backup is damaged.
+No se pudo restaurar toda la configuración de velocidad de subida. El respaldo se conserva: {0}	Could not restore all upload speed settings. The backup is kept: {0}
+Configuración de velocidad de subida restaurada.	Upload speed settings restored.
+No se pudieron restaurar los relojes y el voltaje.	Could not restore clocks and voltage.
+El controlador no respondió al restaurar los relojes y el voltaje.	The driver did not respond while restoring clocks and voltage.
+Error al restaurar los relojes y el voltaje: {0}	Error restoring clocks and voltage: {0}
+Curva V/F restaurada a valores de fábrica. Modo manual mantenido.	V/F curve restored to factory defaults. Manual mode kept.
+Curva V/F restaurada a fábrica	V/F curve restored to factory defaults
+[RAM] Limpieza omitida: no se pudo verificar la protección de procesos.	[RAM] Cleanup skipped: could not verify process protection.
+[RAM] {0} MB recuperados; {1} procesos ajustados; {2} protegidos. {3}.	[RAM] {0} MB recovered; {1} processes adjusted; {2} protected. {3}.
+Guarda de memoria: esperando un juego.	Memory guard: waiting for a game.
+Guarda de memoria: desactivada.	Memory guard: disabled.
+Guarda de memoria: {0} apps de fondo suspendidas durante el juego{1}.	Memory guard: {0} background apps suspended during the game{1}.
+Se reanudaron {0} apps de fondo.	Resumed {0} background apps.
+No hay apps suspendidas que reanudar.	No suspended apps to resume.
+[JUEGO] Guarda de memoria: {0} apps reanudadas.	[GAME] Memory guard: {0} apps resumed.

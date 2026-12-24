@@ -1,0 +1,9 @@
+# GearShift uses LF line endings. Force text files to be stored and checked out
+# with LF so Windows core.autocrlf=true never flips them to CRLF: the localization
+# TSV, the XAML string dictionaries and the sources are maintained as LF.
+* text=auto eol=lf
+
+# Binary assets: never touch (also auto-detected, listed for clarity).
+*.ttf binary
+*.ico binary
+*.png binary

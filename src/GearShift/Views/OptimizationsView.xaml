@@ -1,0 +1,125 @@
+<UserControl x:Class="GearShift.Views.OptimizationsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="clr-namespace:GearShift.Views"
+             Background="{DynamicResource BgBrush}">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Style="{StaticResource SubTabStrip}">
+            <StackPanel Orientation="Horizontal">
+                <RadioButton x:Name="TabTweaks" Content="{DynamicResource Str_Optimizations_007}" IsChecked="True"
+                             Style="{StaticResource SubTabRadio}" Checked="SubTab_Changed"/>
+                <RadioButton x:Name="TabDebloat" Content="{DynamicResource Str_Optimizations_008}"
+                             Style="{StaticResource SubTabRadio}" Checked="SubTab_Changed"/>
+                <RadioButton x:Name="TabRevert" Content="{DynamicResource Str_Optimizations_009}"
+                             Style="{StaticResource SubTabRadio}" Checked="SubTab_Changed"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Subpestaña 1: Tweaks + Energía avanzada (Core Parking / MPO) -->
+        <Grid x:Name="PanelTweaks" Grid.Row="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <views:TweaksView x:Name="TweaksHost" Grid.Row="0"/>
+            <Border Grid.Row="1" Style="{StaticResource Card}" Padding="14,10" Margin="0,10,0,0">
+                <!-- Descripción a todo el ancho y acciones debajo: en ventanas estrechas el
+                     texto no se comprime contra los botones ni desborda la tarjeta. -->
+                <StackPanel>
+                    <TextBlock Text="{DynamicResource Str_Optimizations_001}" FontSize="13" FontWeight="SemiBold"/>
+                    <TextBlock Text="{DynamicResource Str_Optimizations_002}"
+                               Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                    <WrapPanel HorizontalAlignment="Right" Margin="0,8,0,0">
+                        <Button Content="{DynamicResource Str_Optimizations_010}" Click="CoreParking100_Click" Style="{StaticResource ToolbarButton}" Margin="0,0,6,0"/>
+                        <Button Content="{DynamicResource Str_Optimizations_011}" Click="CoreParking50_Click" Style="{StaticResource ToolbarButton}" Margin="0,0,6,0"/>
+                        <Button Content="{DynamicResource Str_Optimizations_012}" Click="RestoreCoreParking_Click" Style="{StaticResource ToolbarButton}" Margin="0,0,6,0"/>
+                        <Button Content="{Binding StorageDisplayStatus.MpoButtonLabel}" Click="ToggleMpo_Click" Style="{StaticResource ToolbarButton}"/>
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Subpestaña 2: Debloat + Exclusiones de Windows Defender -->
+        <Grid x:Name="PanelDebloat" Grid.Row="1" Visibility="Collapsed">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="180"/>
+            </Grid.RowDefinitions>
+            <views:DebloatView x:Name="DebloatHost" Grid.Row="0"/>
+            <Border Grid.Row="1" Style="{StaticResource Card}" Padding="14,12" Margin="0,10,0,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <Grid Margin="0,0,0,8">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource Str_Optimizations_003}" FontSize="13" FontWeight="SemiBold"/>
+                            <TextBlock Text="{DynamicResource Str_Optimizations_004}"
+                                       Style="{StaticResource MutedText}" FontSize="11.5"/>
+                        </StackPanel>
+                        <Button Content="{DynamicResource Str_Optimizations_013}" Click="ScanFolders_Click" Style="{StaticResource ToolbarButton}" HorizontalAlignment="Right"/>
+                    </Grid>
+                    <Grid Grid.Row="1">
+                        <ListBox ItemsSource="{Binding GameFolders}" BorderThickness="0" Background="Transparent">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="105"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding Platform}" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding Path}" Style="{StaticResource MutedText}" FontSize="12"
+                                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                        <Button Grid.Column="2" Click="ToggleDefenderFolder_Click" Style="{StaticResource ToolbarButton}" Padding="10,4" Margin="8,0,0,0">
+                                            <Button.Content>
+                                                <TextBlock FontSize="11.5">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Text" Value="{DynamicResource Str_Optimizations_014}"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsExcludedInDefender}" Value="True">
+                                                                    <Setter Property="Text" Value="{DynamicResource Str_Optimizations_015}"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </Button.Content>
+                                        </Button>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <!-- Estado vacío: la tarjeta ya no queda en blanco antes del primer escaneo. -->
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Margin="0,0,0,2">
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding GameFolders.Count}" Value="0">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+                            <TextBlock Text="{DynamicResource Str_Optimizations_005}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource Str_Optimizations_006}"
+                                       Style="{StaticResource ListMeta}" FontSize="11.5" TextAlignment="Center" MaxWidth="560" Margin="0,3,0,0"/>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Subpestaña 3: Revertir -->
+        <views:RevertView x:Name="RevertHost" Grid.Row="1" Visibility="Collapsed"/>
+    </Grid>
+</UserControl>
