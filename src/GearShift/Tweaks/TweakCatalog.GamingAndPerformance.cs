@@ -618,7 +618,7 @@ public static partial class TweakCatalog
                     return new(false, "No se encontró el servicio NDU en este equipo.");
                 if (!ctx.Backup.BackupRegistryValue(id, RegistryHive.LocalMachine, "64", subKey, "Start"))
                     return new(false, "No se pudo guardar el respaldo de NDU.");
-                var configured = ShellRunner.PowerShell(BuildServicesApplyScript(new[] { (serviceName, 4) }), 60000);
+                var configured = ShellRunner.PowerShell(BuildServicesApplyScript(new[] { (serviceName, 4) }), 120000);
                 if (!configured.ok)
                 {
                     var restored = ctx.Backup.RestoreRegistryForTweak(id);

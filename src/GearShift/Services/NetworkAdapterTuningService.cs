@@ -101,9 +101,9 @@ public static class NetworkAdapterTuningService
                 @{ Keyword = '*ULPMode'; Value = '0' },
                 @{ Keyword = '*GigaLite'; Value = '0' },
                 @{ Keyword = '*GreenEthernet'; Value = '0' }
-                // Fuera Interrupt Moderation y Flow Control: desactivarlos puede subir el uso de CPU
-                // o provocar descartes y bajar el caudal en algunos adaptadores. RSS queda fuera
-                // porque la página Latencia y Red lo controla por adaptador con su propio respaldo.
+                # Fuera Interrupt Moderation y Flow Control: desactivarlos puede subir el uso de CPU
+                # o provocar descartes y bajar el caudal en algunos adaptadores. RSS queda fuera
+                # porque la página Latencia y Red lo controla por adaptador con su propio respaldo.
             )
             $entries = [System.Collections.Generic.List[object]]::new()
             $adapterTags = [System.Collections.Generic.List[string]]::new()

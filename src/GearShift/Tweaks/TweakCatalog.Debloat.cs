@@ -358,7 +358,7 @@ public static partial class TweakCatalog
                 )
                 foreach ($root in $appRoots) {
                     if (Test-Path -LiteralPath $root) {
-                        Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction Stop
+                        Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
                     }
                 }
                 @(
@@ -465,14 +465,19 @@ public static partial class TweakCatalog
             {
                 var script = $@"
                     $name = '{packageName}'
-                    $installed = @(Get-AppxPackage -Name $name -AllUsers -ErrorAction Stop)
-                    $provisioned = @(Get-AppxProvisionedPackage -Online -ErrorAction Stop | Where-Object {{ $_.DisplayName -eq $name }})
+                    $installed = @(Get-AppxPackage -Name $name -AllUsers -ErrorAction SilentlyContinue)
+                    $provisioned = @(Get-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue | Where-Object {{ $_.DisplayName -eq $name }})
+
+                    if ($installed.Count -eq 0 -and $provisioned.Count -eq 0) {{
+                        Write-Output 'El paquete ya estaba ausente.'
+                        return
+                    }}
 
                     foreach ($packageName in @($installed | Select-Object -ExpandProperty PackageFullName -Unique)) {{
                         Remove-AppxPackage -Package $packageName -AllUsers -ErrorAction Stop
                     }}
                     foreach ($package in $provisioned) {{
-                        Remove-AppxProvisionedPackage -Online -PackageName $package.PackageName -AllUsers -ErrorAction Stop | Out-Null
+                        Remove-AppxProvisionedPackage -Online -PackageName $package.PackageName -ErrorAction Stop | Out-Null
                     }}
 
                     $remaining = @(Get-AppxPackage -Name $name -AllUsers -ErrorAction Stop)
@@ -480,11 +485,7 @@ public static partial class TweakCatalog
                     if ($remaining.Count -gt 0 -or $remainingProvisioned.Count -gt 0) {{
                         throw 'El paquete sigue presente después de la eliminación.'
                     }}
-                    if ($installed.Count -eq 0 -and $provisioned.Count -eq 0) {{
-                        Write-Output 'El paquete ya estaba ausente.'
-                    }} else {{
-                        Write-Output 'Paquete eliminado para los usuarios actuales y los nuevos perfiles.'
-                    }}";
+                    Write-Output 'Paquete eliminado para los usuarios actuales y los nuevos perfiles.'";
                 var result = ShellRunner.PowerShell(script);
                 return new(result.ok, result.ok ? result.stdout.Trim() : result.msg);
             },
