@@ -41,6 +41,12 @@ public partial class RevertView : UserControl, IPageActions
     private void SelectAll_Click(object sender, RoutedEventArgs e) => Vm?.SelectAllRevertible();
     private void ClearSelection_Click(object sender, RoutedEventArgs e) => Vm?.ClearRevertSelection();
 
+    private void ClearSearch_Click(object sender, RoutedEventArgs e)
+    {
+        if (Vm is { } vm) vm.RevertSearchText = "";
+        SearchBox.Focus();
+    }
+
     private async void Refresh_Click(object sender, RoutedEventArgs e)
     {
         if (Vm is { } vm) await vm.RunBusyAsync(x => x.RefreshStates());

@@ -3,49 +3,113 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              Background="{DynamicResource BgBrush}">
     <Grid Background="Transparent">
-        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-        <Border Grid.Row="0" Style="{StaticResource Card}" Padding="11" Margin="0,0,0,10">
-            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                <Grid><TextBox x:Name="SearchBox" Style="{StaticResource SearchTextBox}" Text="{Binding RevertSearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" ToolTip="{DynamicResource Str_Revert_021}" PreviewKeyDown="SearchBox_PreviewKeyDown" AutomationProperties.Name="{DynamicResource Str_Revert_022}"/>
-                    <Path Data="M6.5,11.5 A5,5 0 1 1 11.5,6.5 A5,5 0 1 1 6.5,11.5 M10,10 L14,14" Width="15" Height="15" Margin="12,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False" Stroke="{DynamicResource MutedBrush}" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-                    <TextBlock Text="{DynamicResource Str_Revert_001}" Margin="34,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" FontSize="12.5"><TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding RevertSearchText}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
-                </Grid>
-                <WrapPanel Grid.Column="1" VerticalAlignment="Center" Margin="9,0,0,0"><Button Content="{DynamicResource Str_Revert_017}" Click="SelectAll_Click" Style="{StaticResource ToolbarButton}" Margin="0,0,4,0"/><Button Content="{DynamicResource Str_Revert_018}" Click="ClearSelection_Click" Style="{StaticResource ToolbarButton}" Margin="0,0,4,0"/><Button Content="{DynamicResource Str_Revert_019}" Click="Refresh_Click" Style="{StaticResource ToolbarButton}"/></WrapPanel>
-            </Grid>
-        </Border>
+        <Border Style="{StaticResource Card}" Padding="0" ClipToBounds="True">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="300"/>
+                </Grid.ColumnDefinitions>
 
-        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="0" ClipToBounds="True">
-            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="298"/></Grid.ColumnDefinitions>
-                <Grid Grid.Column="0"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                    <Border Grid.Row="0" Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,0,0,1" Padding="14,10,20,10"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="34"/><ColumnDefinition Width="*"/><ColumnDefinition Width="96"/></Grid.ColumnDefinitions><TextBlock Grid.Column="1" Text="{DynamicResource Str_Revert_002}" Style="{StaticResource MetricLabel}" FontSize="11"/><TextBlock Grid.Column="2" Text="{DynamicResource Str_Revert_003}" Style="{StaticResource MetricLabel}" FontSize="11" HorizontalAlignment="Right"/></Grid></Border>
-                    <Grid Grid.Row="1">
-                        <ListBox ItemsSource="{Binding RevertibleTweaks}" Style="{StaticResource DataList}" ScrollViewer.VerticalScrollBarVisibility="Auto" AutomationProperties.Name="{DynamicResource Str_Revert_023}">
-                            <ListBox.ItemTemplate><DataTemplate><Border Style="{StaticResource CompactListRow}" ToolTip="{Binding Notes}" Padding="14,9" MinHeight="56"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="34"/><ColumnDefinition Width="*"/><ColumnDefinition Width="96"/></Grid.ColumnDefinitions><CheckBox Grid.Column="0" IsChecked="{Binding IsSelected}" VerticalAlignment="Center" Margin="2,0,0,0" AutomationProperties.Name="{Binding Name}"/><StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0"><TextBlock Text="{Binding Name}" Foreground="{DynamicResource TextBrush}" FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/><TextBlock Text="{Binding Description}" Style="{StaticResource ListMeta}" FontSize="12" Margin="0,3,0,0" ToolTip="{Binding Notes}"/></StackPanel><TextBlock Grid.Column="2" Text="{DynamicResource Str_Revert_004}" Foreground="{DynamicResource SuccessBrush}" FontSize="11.5" FontWeight="SemiBold" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="{Binding StatusNote}"/></Grid></Border></DataTemplate></ListBox.ItemTemplate>
-                        </ListBox>
-                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"><StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding RevertibleVisibleCount}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></StackPanel.Style><TextBlock Text="{DynamicResource Str_Revert_005}" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center"/><TextBlock Text="{DynamicResource Str_Revert_006}" Style="{StaticResource ListMeta}" Margin="0,5,0,0" HorizontalAlignment="Center"/></StackPanel>
+                <!-- Lista reversible: búsqueda, tabla y selección -->
+                <Grid Grid.Column="0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Margin="12,10">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <Grid>
+                            <TextBox x:Name="SearchBox" Style="{StaticResource SearchTextBox}" Text="{Binding RevertSearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                     ToolTip="{DynamicResource Str_Revert_021}" PreviewKeyDown="SearchBox_PreviewKeyDown" AutomationProperties.Name="{DynamicResource Str_Revert_022}"/>
+                            <Path Data="M6.5,11.5 A5,5 0 1 1 11.5,6.5 A5,5 0 1 1 6.5,11.5 M10,10 L14,14" Width="15" Height="15" Margin="12,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False"
+                                  Stroke="{DynamicResource MutedBrush}" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                            <TextBlock Text="{DynamicResource Str_Revert_001}" Margin="34,0,34,0" VerticalAlignment="Center" IsHitTestVisible="False" FontSize="12.5">
+                                <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding RevertSearchText}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                            </TextBlock>
+                            <Button Click="ClearSearch_Click">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource ClearSearchButton}">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding RevertSearchText}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                            <DataTrigger Binding="{Binding RevertSearchText}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                        </Grid>
+                        <WrapPanel Grid.Column="1" VerticalAlignment="Center" Margin="9,0,0,0">
+                            <Button Content="{DynamicResource Str_Revert_017}" Click="SelectAll_Click" Style="{StaticResource ToolbarButton}" Margin="0,0,4,0"/>
+                            <Button Content="{DynamicResource Str_Revert_018}" Click="ClearSelection_Click" Style="{StaticResource ToolbarButton}" Margin="0,0,4,0"/>
+                            <Button Content="{DynamicResource Str_Revert_019}" Click="Refresh_Click" Style="{StaticResource ToolbarButton}"/>
+                        </WrapPanel>
                     </Grid>
+
+                    <Border Grid.Row="1" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,1,0,1" Padding="14,8,20,8">
+                        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="34"/><ColumnDefinition Width="*"/><ColumnDefinition Width="110"/></Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="1" Text="{DynamicResource Str_Revert_002}" Style="{StaticResource MetricLabel}" FontSize="11"/>
+                            <TextBlock Grid.Column="2" Text="{DynamicResource Str_Revert_003}" Style="{StaticResource MetricLabel}" FontSize="11" HorizontalAlignment="Right"/>
+                        </Grid>
+                    </Border>
+
+                    <Grid Grid.Row="2">
+                        <ListBox ItemsSource="{Binding RevertibleTweaks}" Style="{StaticResource DataList}" ScrollViewer.VerticalScrollBarVisibility="Auto" AutomationProperties.Name="{DynamicResource Str_Revert_023}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource CompactListRow}" ToolTip="{Binding Notes}" Padding="14,10,20,10" MinHeight="56">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="34"/><ColumnDefinition Width="*"/><ColumnDefinition Width="110"/></Grid.ColumnDefinitions>
+                                            <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected}" VerticalAlignment="Center" Margin="2,0,0,0" AutomationProperties.Name="{Binding Name}"/>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                                <TextBlock Text="{Binding Name}" Foreground="{DynamicResource TextBrush}" FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                                                <TextBlock Text="{Binding Description}" Style="{StaticResource ListMeta}" FontSize="12" Margin="0,3,0,0" ToolTip="{Binding Notes}"/>
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="2" Text="{DynamicResource Str_Revert_004}" Foreground="{DynamicResource SuccessBrush}" FontSize="11.5" FontWeight="SemiBold" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="{Binding StatusNote}"/>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,20">
+                            <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding RevertibleVisibleCount}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
+                            <TextBlock Text="{DynamicResource Str_Revert_005}" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource Str_Revert_006}" Style="{StaticResource ListMeta}" Margin="0,5,0,0" HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <Border Grid.Row="3" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,1,0,0" Padding="12,10">
+                        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding RevertibleSelectionSummary}" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center"/>
+                            <Button Grid.Column="1" Content="{DynamicResource Str_Revert_020}" Click="Revert_Click" IsEnabled="{Binding HasRevertSelection}" Style="{StaticResource PrimaryButton}" VerticalAlignment="Center"/>
+                        </Grid>
+                    </Border>
                 </Grid>
 
-                <Border Grid.Column="1" Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="1,0,0,0" CornerRadius="0,9,9,0" Padding="17">
+                <!-- Panel de recuperación -->
+                <Border Grid.Column="1" Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="1,0,0,0" Padding="20,18">
                     <StackPanel>
-                        <TextBlock Text="{DynamicResource Str_Revert_007}" Style="{StaticResource PageEyebrow}"/>
-                        <TextBlock Text="{Binding RevertibleCount}" FontFamily="{StaticResource DataFont}" FontSize="32" FontWeight="SemiBold" Margin="0,3,0,0"/>
-                        <TextBlock Text="{DynamicResource Str_Revert_008}" Style="{StaticResource ListMeta}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                        <TextBlock Text="{DynamicResource Str_Revert_007}" Style="{StaticResource MutedText}" FontSize="12.5"/>
+                        <TextBlock Text="{Binding RevertibleCount}" FontSize="32" FontWeight="SemiBold" Margin="0,2,0,0"/>
+                        <TextBlock Text="{DynamicResource Str_Revert_008}" Style="{StaticResource MutedText}" FontSize="12" Margin="0,2,0,0"/>
                         <Border Height="1" Background="{DynamicResource HairlineBrush}" Margin="0,16,0,14"/>
                         <TextBlock Text="{DynamicResource Str_Revert_009}" FontSize="14" FontWeight="SemiBold"/>
                         <StackPanel Margin="0,11,0,0">
-                            <TextBlock Text="{DynamicResource Str_Revert_010}" FontSize="13" FontWeight="Medium"/><TextBlock Text="{DynamicResource Str_Revert_011}" Style="{StaticResource ListMeta}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                            <TextBlock Text="{DynamicResource Str_Revert_010}" FontSize="13" FontWeight="Medium"/>
+                            <TextBlock Text="{DynamicResource Str_Revert_011}" Style="{StaticResource ListMeta}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                             <Border Height="1" Background="{DynamicResource HairlineBrush}" Margin="0,11,0,11"/>
-                            <TextBlock Text="{DynamicResource Str_Revert_012}" FontSize="13" FontWeight="Medium"/><TextBlock Text="{DynamicResource Str_Revert_013}" Style="{StaticResource ListMeta}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                            <TextBlock Text="{DynamicResource Str_Revert_012}" FontSize="13" FontWeight="Medium"/>
+                            <TextBlock Text="{DynamicResource Str_Revert_013}" Style="{StaticResource ListMeta}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                             <Border Height="1" Background="{DynamicResource HairlineBrush}" Margin="0,11,0,11"/>
-                            <TextBlock Text="{DynamicResource Str_Revert_014}" FontSize="13" FontWeight="Medium"/><TextBlock Text="{DynamicResource Str_Revert_015}" Style="{StaticResource ListMeta}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                            <TextBlock Text="{DynamicResource Str_Revert_014}" FontSize="13" FontWeight="Medium"/>
+                            <TextBlock Text="{DynamicResource Str_Revert_015}" Style="{StaticResource ListMeta}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                         </StackPanel>
-                        <Border Style="{StaticResource InfoBar}" Margin="0,17,0,0" Padding="11"><TextBlock Text="{DynamicResource Str_Revert_016}" Style="{StaticResource MutedText}" FontSize="12" TextWrapping="Wrap"/></Border>
+                        <TextBlock Text="{DynamicResource Str_Revert_016}" Style="{StaticResource MutedText}" FontSize="12" Margin="0,16,0,0"/>
                     </StackPanel>
                 </Border>
             </Grid>
         </Border>
-
-        <Border Grid.Row="2" Style="{StaticResource Card}" Padding="13,10" Margin="0,10,0,0"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="{Binding RevertibleSelectionSummary}" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center"/><Button Grid.Column="1" Content="{DynamicResource Str_Revert_020}" Click="Revert_Click" IsEnabled="{Binding HasRevertSelection}" Style="{StaticResource PrimaryButton}" VerticalAlignment="Center"/></Grid></Border>
     </Grid>
 </UserControl>

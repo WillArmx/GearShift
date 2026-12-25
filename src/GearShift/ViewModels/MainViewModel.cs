@@ -255,6 +255,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
         LocalizationService.Apply(Settings.Language);
         ThemeService.ThemeChanged += OnThemeChanged;
         System = _systemInfo.GetSnapshot();
+        _processService.SampleSystemCpuUsage(); // línea base para que el primer ciclo muestre una carga real
         NetworkAdapters = NetworkInfoService.GetAdapters();
         _engineLauncher = new EngineLauncher();
         _tweakService = new TweakService(_backup, _systemInfo);

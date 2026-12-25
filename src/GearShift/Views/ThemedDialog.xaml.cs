@@ -91,7 +91,7 @@ public partial class ThemedDialog : Window
         AutomationProperties.SetName(this, caption);
         AutomationProperties.SetHelpText(this, text);
 
-        ApplyIcon(image);
+        PlaySound(image);
         var options = OptionsFor(buttons);
         _cancelResult = options.Any(o => o.result == MessageBoxResult.Cancel) ? MessageBoxResult.Cancel
             : options.Any(o => o.result == MessageBoxResult.No) ? MessageBoxResult.No
@@ -148,19 +148,8 @@ public partial class ThemedDialog : Window
         }
     }
 
-    private void ApplyIcon(MessageBoxImage image)
+    private static void PlaySound(MessageBoxImage image)
     {
-        var (glyph, brushKey) = image switch
-        {
-            MessageBoxImage.Warning => ("!", "WarnBrush"),
-            MessageBoxImage.Error => ("!", "DangerBrush"),
-            MessageBoxImage.Question => ("?", "AccentTextBrush"),
-            _ => ("i", "AccentTextBrush")
-        };
-        IconGlyph.Text = glyph;
-        IconGlyph.SetResourceReference(TextBlock.ForegroundProperty, brushKey);
-        IconTile.SetResourceReference(Border.BorderBrushProperty, brushKey);
-
         try
         {
             if (image == MessageBoxImage.Warning) System.Media.SystemSounds.Exclamation.Play();

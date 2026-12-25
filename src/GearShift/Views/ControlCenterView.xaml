@@ -29,7 +29,7 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <!-- Barra superior de métricas y Turbo -->
+        <!-- Métricas del sistema y controles de sesión -->
         <Grid Grid.Row="0" Margin="0,0,0,10">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
@@ -45,25 +45,25 @@
                         <ColumnDefinition Width="1"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0" Margin="18,12">
+                    <StackPanel Grid.Column="0" Margin="20,14" VerticalAlignment="Center">
                         <TextBlock Text="{DynamicResource Str_ControlCenter_001}" Style="{StaticResource MetricLabel}"/>
-                        <TextBlock Text="{Binding SystemCpuText}" Style="{StaticResource DataValue}" Margin="0,4,0,0"/>
+                        <TextBlock Text="{Binding SystemCpuText}" Style="{StaticResource DataValue}" FontSize="30" Margin="0,4,0,0"/>
                     </StackPanel>
-                    <Border Grid.Column="1" Background="{DynamicResource HairlineBrush}" Margin="0,12"/>
-                    <StackPanel Grid.Column="2" Margin="18,12">
+                    <Border Grid.Column="1" Background="{DynamicResource HairlineBrush}" Margin="0,14"/>
+                    <StackPanel Grid.Column="2" Margin="20,14" VerticalAlignment="Center">
                         <TextBlock Text="{DynamicResource Str_ControlCenter_002}" Style="{StaticResource MetricLabel}"/>
-                        <TextBlock Text="{Binding MemoryUsedPercent, StringFormat={}{0:0.#}%}" Style="{StaticResource DataValue}" Margin="0,4,0,0"/>
+                        <TextBlock Text="{Binding MemoryUsedPercent, StringFormat={}{0:0.#}%}" Style="{StaticResource DataValue}" FontSize="30" Margin="0,4,0,0"/>
                     </StackPanel>
-                    <Border Grid.Column="3" Background="{DynamicResource HairlineBrush}" Margin="0,12"/>
-                    <StackPanel Grid.Column="4" Margin="18,12">
+                    <Border Grid.Column="3" Background="{DynamicResource HairlineBrush}" Margin="0,14"/>
+                    <StackPanel Grid.Column="4" Margin="20,14" VerticalAlignment="Center">
                         <TextBlock Text="{DynamicResource Str_ControlCenter_003}" Style="{StaticResource MetricLabel}"/>
-                        <TextBlock Text="{Binding ProcessCountText}" Style="{StaticResource DataValue}" Margin="0,4,0,0"/>
+                        <TextBlock Text="{Binding ProcessCountText}" Style="{StaticResource DataValue}" FontSize="30" Margin="0,4,0,0"/>
                     </StackPanel>
                 </Grid>
             </Border>
 
             <StackPanel Grid.Column="1">
-                <Border Style="{StaticResource Card}" Padding="15,11" Margin="0,0,0,10">
+                <Border Style="{StaticResource Card}" Padding="15,10" Margin="0,0,0,8">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
@@ -72,7 +72,7 @@
                         <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
                             <TextBlock Text="{DynamicResource Str_ControlCenter_025}" Style="{StaticResource MetricLabel}"/>
                             <TextBlock Text="{Binding TurboStatusText}" Style="{StaticResource MutedText}" FontSize="11.5"
-                                       Margin="0,3,0,0" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                                       Margin="0,2,0,0" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
                         <Button Grid.Column="1" Content="{DynamicResource Str_ControlCenter_026}" Click="Refresh_Click" Style="{StaticResource ToolbarButton}" VerticalAlignment="Center"/>
                     </Grid>
@@ -81,57 +81,55 @@
                 <!-- Guarda de memoria por sesión de juego: con un juego abierto suspende y
                      recorta apps de fondo no esenciales (navegadores, nube) y las reanuda al
                      terminar la sesión. Opt-in; desactivada por defecto. -->
-                <Border Style="{StaticResource Card}" Padding="15,11">
+                <Border Style="{StaticResource Card}" Padding="15,10">
                     <StackPanel>
                         <CheckBox Content="{DynamicResource Str_ControlCenter_059}" IsChecked="{Binding GameMemoryGuardEnabled, Mode=TwoWay}"
                                   FontWeight="SemiBold" ToolTip="{DynamicResource Str_ControlCenter_061}"/>
                         <TextBlock Text="{Binding GameGuardStatusText}" Style="{StaticResource MutedText}" FontSize="11.5"
-                                   Margin="0,5,0,0" TextWrapping="Wrap"/>
+                                   Margin="0,4,0,0" TextWrapping="Wrap"/>
                         <Button Content="{DynamicResource Str_ControlCenter_060}" Click="RestoreGameGuard_Click"
-                                Style="{StaticResource ToolbarButton}" Margin="0,8,0,0" HorizontalAlignment="Left"
+                                Style="{StaticResource ToolbarButton}" Margin="0,7,0,0" HorizontalAlignment="Left"
                                 Padding="12,5" MinHeight="30" IsEnabled="{Binding GameMemoryGuardEnabled}"/>
                     </StackPanel>
                 </Border>
             </StackPanel>
         </Grid>
 
-        <!-- Barra de búsqueda y filtros -->
-        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="10,9" Margin="0,0,0,10">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="270"/>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="*"/>
-                </Grid.ColumnDefinitions>
-                <Grid Grid.Column="0">
-                    <TextBox x:Name="SearchBox" Style="{StaticResource SearchTextBox}"
-                             Text="{Binding ProcessFilter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                             ToolTip="{DynamicResource Str_ControlCenter_042}" PreviewKeyDown="SearchBox_PreviewKeyDown"
-                             AutomationProperties.Name="{DynamicResource Str_ControlCenter_004}"/>
-                    <Path Data="M6.5,11.5 A5,5 0 1 1 11.5,6.5 A5,5 0 1 1 6.5,11.5 M10,10 L14,14"
-                          Width="15" Height="15" Margin="12,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False"
-                          Stroke="{DynamicResource MutedBrush}" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-                    <TextBlock Text="{DynamicResource Str_ControlCenter_004}" IsHitTestVisible="False" Margin="34,0" VerticalAlignment="Center"
-                               Foreground="{DynamicResource MutedBrush}" FontSize="12.5">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock">
-                                <Setter Property="Visibility" Value="Collapsed"/>
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding ProcessFilter}" Value="">
-                                        <Setter Property="Visibility" Value="Visible"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
-                </Grid>
-                <CheckBox Grid.Column="1" Content="{DynamicResource Str_ControlCenter_027}" IsChecked="{Binding ShowSystemProcesses, Mode=TwoWay}"
-                          VerticalAlignment="Center" Margin="18,0,0,0"/>
-                <TextBlock Grid.Column="2" Text="{DynamicResource Str_ControlCenter_005}"
-                           Style="{StaticResource MutedText}" FontSize="11.5" VerticalAlignment="Center"
-                           HorizontalAlignment="Right" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="14,0,4,0"/>
+        <!-- Búsqueda y filtro de procesos -->
+        <Grid Grid.Row="1" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Grid Grid.Column="0" Width="280" VerticalAlignment="Center">
+                <TextBox x:Name="SearchBox" Style="{StaticResource SearchTextBox}"
+                         Text="{Binding ProcessFilter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                         ToolTip="{DynamicResource Str_ControlCenter_042}" PreviewKeyDown="SearchBox_PreviewKeyDown"
+                         AutomationProperties.Name="{DynamicResource Str_ControlCenter_004}"/>
+                <Path Data="M6.5,11.5 A5,5 0 1 1 11.5,6.5 A5,5 0 1 1 6.5,11.5 M10,10 L14,14"
+                      Width="15" Height="15" Margin="12,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False"
+                      Stroke="{DynamicResource MutedBrush}" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                <TextBlock Text="{DynamicResource Str_ControlCenter_004}" IsHitTestVisible="False" Margin="34,0" VerticalAlignment="Center"
+                           Foreground="{DynamicResource MutedBrush}" FontSize="12.5">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ProcessFilter}" Value="">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
             </Grid>
-        </Border>
+            <CheckBox Grid.Column="1" Content="{DynamicResource Str_ControlCenter_027}" IsChecked="{Binding ShowSystemProcesses, Mode=TwoWay}"
+                      VerticalAlignment="Center" Margin="18,0,0,0"/>
+            <TextBlock Grid.Column="2" Text="{DynamicResource Str_ControlCenter_005}"
+                       Style="{StaticResource MutedText}" FontSize="11.5" VerticalAlignment="Center"
+                       HorizontalAlignment="Right" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="14,0,4,0"/>
+        </Grid>
 
         <!-- Tabla de procesos e inspector lateral -->
         <Grid Grid.Row="2">
@@ -153,7 +151,7 @@
                                                 CellStyle="{StaticResource RightAlignedCell}">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <TextBlock Text="{Binding Id}" FontFamily="{StaticResource DataFont}" FontSize="12"
+                                    <TextBlock Text="{Binding Id}" FontSize="12"
                                                Foreground="{DynamicResource MutedBrush}" TextAlignment="Right"/>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
@@ -163,7 +161,7 @@
                                                 CellStyle="{StaticResource RightAlignedCell}">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <TextBlock Text="{Binding MemoryMb, StringFormat={}{0:0.0} MB}" FontFamily="{StaticResource DataFont}"
+                                    <TextBlock Text="{Binding MemoryMb, StringFormat={}{0:0.0} MB}"
                                                FontSize="12" TextAlignment="Right"/>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
@@ -173,7 +171,7 @@
                                                 CellStyle="{StaticResource RightAlignedCell}">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <TextBlock Text="{Binding CpuPercent, StringFormat={}{0:0.0} %}" FontFamily="{StaticResource DataFont}"
+                                    <TextBlock Text="{Binding CpuPercent, StringFormat={}{0:0.0} %}"
                                                FontSize="12" TextAlignment="Right"/>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
@@ -205,183 +203,210 @@
                 </DataGrid>
             </Border>
 
-            <Border Grid.Column="1" Style="{StaticResource Card}" Padding="16">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel>
-                        <TextBlock Text="{DynamicResource Str_ControlCenter_007}" Style="{StaticResource PageEyebrow}" Margin="0,0,0,5"/>
-                        <TextBlock Text="{Binding SelectedProcessName}"
-                                   FontFamily="{StaticResource DisplayFont}" FontSize="17" FontWeight="SemiBold"
-                                   TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
-                        <TextBlock Style="{StaticResource MutedText}" FontSize="12" FontFamily="{StaticResource DataFont}" Margin="0,4,0,0" TextWrapping="NoWrap">
-                            <Run Text="{DynamicResource Str_ControlCenter_008}"/><Run Text="{Binding SelectedProcess.Id, FallbackValue=—, TargetNullValue=—, Mode=OneWay}"/><Run Text=" · "/><Run Text="{Binding SelectedProcess.MemoryMb, StringFormat={}{0:0.0}, FallbackValue=—, Mode=OneWay}"/><Run Text="{DynamicResource Str_ControlCenter_009}"/><Run Text="{Binding SelectedProcess.CpuPercent, StringFormat={}{0:0.0}, FallbackValue=—, Mode=OneWay}"/><Run Text=" %"/>
-                        </TextBlock>
-                        <TextBlock Text="{Binding SelectedProcessDetails}" Style="{StaticResource MutedText}" FontSize="11.5" TextWrapping="Wrap" Margin="0,6,0,0"/>
-
-                        <UniformGrid Columns="2" Margin="0,14,0,0">
-                            <Button Content="{DynamicResource Str_ControlCenter_028}" Click="Suspend_Click" Margin="0,0,4,6" Padding="8,6" MinHeight="33" FontSize="12.5"
-                                    ToolTip="{DynamicResource Str_ControlCenter_044}">
-                                <Button.Style>
-                                    <Style TargetType="Button" BasedOn="{StaticResource ProcessActionButton}">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding SelectedProcess.IsSuspended}" Value="True">
-                                                <Setter Property="IsEnabled" Value="False"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Button.Style>
-                            </Button>
-                            <Button Content="{DynamicResource Str_ControlCenter_029}" Click="Resume_Click" Margin="4,0,0,6" Padding="8,6" MinHeight="33" FontSize="12.5"
-                                    ToolTip="{DynamicResource Str_ControlCenter_045}">
-                                <Button.Style>
-                                    <Style TargetType="Button" BasedOn="{StaticResource ProcessActionButton}">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding SelectedProcess.IsSuspended}" Value="False">
-                                                <Setter Property="IsEnabled" Value="False"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Button.Style>
-                            </Button>
-                            <Button Content="{DynamicResource Str_ControlCenter_030}" Click="TrimWorkingSet_Click" Style="{StaticResource ProcessActionButton}" Margin="0,0,4,0" Padding="8,6" MinHeight="33" FontSize="12.5"/>
-                            <Button Content="{DynamicResource Str_ControlCenter_031}" Click="OpenLocation_Click" Style="{StaticResource ProcessActionButton}" Margin="4,0,0,0" Padding="8,6" MinHeight="33" FontSize="12.5"/>
-                        </UniformGrid>
-
-                        <TextBlock Text="{DynamicResource Str_ControlCenter_010}" Style="{StaticResource FieldLabel}" Margin="0,14,0,5"/>
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <ComboBox ItemsSource="{Binding PriorityOptions}" SelectedItem="{Binding SelectedPriority, Mode=TwoWay}" Height="36">
-                                <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Converter={StaticResource LocalizeText}}"/></DataTemplate></ComboBox.ItemTemplate>
-                            </ComboBox>
-                            <Button Grid.Column="1" Content="{DynamicResource Str_ControlCenter_032}" Click="ApplyPriority_Click" Style="{StaticResource ProcessActionButton}"
-                                    Margin="6,0,0,0" Padding="12,6" MinHeight="36" FontSize="12.5"/>
-                        </Grid>
-
-                        <TextBlock Text="{DynamicResource Str_ControlCenter_011}" Style="{StaticResource FieldLabel}" Margin="0,14,0,5"/>
-                        <TextBlock Text="{DynamicResource Str_ControlCenter_012}" Margin="0,0,0,6">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-                                    <Setter Property="Visibility" Value="Collapsed"/>
-                                    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
-                                    <Setter Property="FontSize" Value="11.5"/>
-                                    <Setter Property="TextWrapping" Value="Wrap"/>
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding Cores.Count}" Value="0">
-                                            <Setter Property="Visibility" Value="Visible"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                        <ItemsControl ItemsSource="{Binding Cores}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <CheckBox Content="{Binding Label}" IsChecked="{Binding IsSelected, Mode=TwoWay}" Margin="0,0,12,6" FontSize="12"/>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <Button Content="{DynamicResource Str_ControlCenter_033}" Click="ApplyAffinity_Click" Style="{StaticResource ProcessActionButton}"
-                                Margin="0,4,0,0" Padding="10,6" MinHeight="33" FontSize="12.5"/>
-
-                        <TextBlock Text="{DynamicResource Str_ControlCenter_013}" Style="{StaticResource PageEyebrow}" Margin="0,12,0,4"/>
-                        <TextBlock Text="{Binding CpuTopology.SummaryText}" Style="{StaticResource MutedText}" FontSize="11" Margin="0,0,0,6" TextWrapping="Wrap"/>
-                        <WrapPanel>
-                            <Button Content="{DynamicResource Str_ControlCenter_034}" Tag="CCD0 (3D V-Cache)" Click="TopologyPreset_Click" IsEnabled="{Binding CanUseDualCcdTopology}" ToolTip="{DynamicResource Str_ControlCenter_046}" Style="{StaticResource ProcessActionButton}" Padding="7,4" MinHeight="26" FontSize="11" Margin="0,0,4,4"/>
-                            <Button Content="{DynamicResource Str_ControlCenter_035}" Tag="P-Cores" Click="TopologyPreset_Click" IsEnabled="{Binding CanUseHybridTopology}" ToolTip="{DynamicResource Str_ControlCenter_047}" Style="{StaticResource ProcessActionButton}" Padding="7,4" MinHeight="26" FontSize="11" Margin="0,0,4,4"/>
-                            <Button Content="{DynamicResource Str_ControlCenter_036}" Tag="E-Cores" Click="TopologyPreset_Click" IsEnabled="{Binding CanUseHybridTopology}" ToolTip="{DynamicResource Str_ControlCenter_047}" Style="{StaticResource ProcessActionButton}" Padding="7,4" MinHeight="26" FontSize="11" Margin="0,0,4,4"/>
-                            <Button Content="{DynamicResource Str_ControlCenter_037}" Tag="Sin SMT/HT" Click="TopologyPreset_Click" IsEnabled="{Binding CanUseSmtTopology}" ToolTip="{DynamicResource Str_ControlCenter_048}" Style="{StaticResource ProcessActionButton}" Padding="7,4" MinHeight="26" FontSize="11" Margin="0,0,4,4"/>
-                            <Button Content="{DynamicResource Str_ControlCenter_038}" Tag="Todos" Click="TopologyPreset_Click" Style="{StaticResource ProcessActionButton}" Padding="7,4" MinHeight="26" FontSize="11" Margin="0,0,0,4"/>
-                        </WrapPanel>
-
-                        <Border Height="1" Background="{DynamicResource HairlineBrush}" Margin="0,15,0,13"/>
-                        <TextBlock Text="{DynamicResource Str_ControlCenter_014}" Style="{StaticResource PageEyebrow}" Margin="0,0,0,4"/>
-                        <TextBlock Text="{DynamicResource Str_ControlCenter_015}"
-                                   Style="{StaticResource MutedText}" FontSize="11.5" TextWrapping="Wrap"/>
-                        <Button Content="{Binding SaveRuleButtonText}" Click="SaveRule_Click" Margin="0,8,0,0" Padding="8,6" MinHeight="33" FontSize="12.5"
-                                Style="{StaticResource ProcessActionButton}"
-                                IsEnabled="{Binding CanSaveProcessRule}"
-                                ToolTip="{DynamicResource Str_ControlCenter_049}"/>
-                        <TextBlock Text="{Binding PendingRuleSummary}" Style="{StaticResource MutedText}"
-                                   FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap"/>
-                        <TextBlock Text="{DynamicResource Str_ControlCenter_016}" FontSize="11.5" Margin="0,8,0,0">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding HasProcessRules}" Value="True">
-                                            <Setter Property="Visibility" Value="Collapsed"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                        <ItemsControl ItemsSource="{Binding ProcessRules}" Margin="0,4,0,0">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,0,0,1" Padding="0,6">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-                                            <StackPanel Margin="0,0,6,0">
-                                                <TextBlock Text="{Binding ProcessName}" FontSize="12.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                                                <TextBlock Text="{Binding DetailText}" Style="{StaticResource MutedText}" FontSize="11" Margin="0,2,0,0" TextWrapping="Wrap"/>
-                                            </StackPanel>
-                                            <Button Grid.Column="1" Content="×" Width="26" Height="26" MinHeight="26" Padding="0"
-                                                    Style="{StaticResource ProcessActionButton}" Click="RemoveRule_Click"
-                                                    Tag="{Binding}" VerticalAlignment="Center"
-                                                    AutomationProperties.Name="{DynamicResource Str_ControlCenter_057}"
-                                                    ToolTip="{DynamicResource Str_ControlCenter_050}"/>
-                                        </Grid>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-
-                        <Border Height="1" Background="{DynamicResource HairlineBrush}" Margin="0,14,0,12"/>
-                        <Button Content="{DynamicResource Str_ControlCenter_039}" Click="KillProcess_Click" Padding="10,7" MinHeight="34" FontSize="12.5">
-                            <Button.Style>
-                                <Style TargetType="Button" BasedOn="{StaticResource SubtleDangerButton}">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding SelectedProcess}" Value="{x:Null}">
-                                            <Setter Property="IsEnabled" Value="False"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Button.Style>
-                        </Button>
-                        <Border Style="{StaticResource InfoBar}" Margin="0,10,0,0" Padding="10">
-                            <TextBlock Style="{StaticResource MutedText}" FontSize="11.5" TextWrapping="Wrap"
-                                       Text="{DynamicResource Str_ControlCenter_017}"/>
-                        </Border>
+            <Border Grid.Column="1" Style="{StaticResource Card}" Padding="0" ClipToBounds="True">
+                <Grid>
+                    <!-- Estado vacío: sin proceso seleccionado no se muestran controles deshabilitados. -->
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SelectedProcess}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <TextBlock Text="{Binding SelectedProcessName}" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                        <TextBlock Text="{DynamicResource Str_ControlCenter_062}" Style="{StaticResource MutedText}" FontSize="12"
+                                   TextAlignment="Center" TextWrapping="Wrap" MaxWidth="230" Margin="0,6,0,0" HorizontalAlignment="Center"/>
                     </StackPanel>
-                </ScrollViewer>
+
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <ScrollViewer.Style>
+                            <Style TargetType="ScrollViewer">
+                                <Setter Property="Visibility" Value="Visible"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SelectedProcess}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ScrollViewer.Style>
+                        <StackPanel Margin="16">
+                            <TextBlock Text="{Binding SelectedProcessName}"
+                                       FontSize="16" FontWeight="SemiBold"
+                                       TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Style="{StaticResource MutedText}" FontSize="12" Margin="0,4,0,0" TextWrapping="NoWrap">
+                                <Run Text="{DynamicResource Str_ControlCenter_008}"/><Run Text="{Binding SelectedProcess.Id, FallbackValue=—, TargetNullValue=—, Mode=OneWay}"/><Run Text=" · "/><Run Text="{Binding SelectedProcess.MemoryMb, StringFormat={}{0:0.0}, FallbackValue=—, Mode=OneWay}"/><Run Text="{DynamicResource Str_ControlCenter_009}"/><Run Text="{Binding SelectedProcess.CpuPercent, StringFormat={}{0:0.0}, FallbackValue=—, Mode=OneWay}"/><Run Text=" %"/>
+                            </TextBlock>
+                            <TextBlock Text="{Binding SelectedProcessDetails}" Style="{StaticResource MutedText}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"/>
+
+                            <UniformGrid Columns="2" Margin="0,14,0,0">
+                                <Button Content="{DynamicResource Str_ControlCenter_028}" Click="Suspend_Click" Margin="0,0,4,6" Padding="8,6" MinHeight="34" FontSize="12.5"
+                                        ToolTip="{DynamicResource Str_ControlCenter_044}">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource ProcessActionButton}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SelectedProcess.IsSuspended}" Value="True">
+                                                    <Setter Property="IsEnabled" Value="False"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                                <Button Content="{DynamicResource Str_ControlCenter_029}" Click="Resume_Click" Margin="4,0,0,6" Padding="8,6" MinHeight="34" FontSize="12.5"
+                                        ToolTip="{DynamicResource Str_ControlCenter_045}">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource ProcessActionButton}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SelectedProcess.IsSuspended}" Value="False">
+                                                    <Setter Property="IsEnabled" Value="False"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                                <Button Content="{DynamicResource Str_ControlCenter_030}" Click="TrimWorkingSet_Click" Style="{StaticResource ProcessActionButton}" Margin="0,0,4,0" Padding="8,6" MinHeight="34" FontSize="12.5"/>
+                                <Button Content="{DynamicResource Str_ControlCenter_031}" Click="OpenLocation_Click" Style="{StaticResource ProcessActionButton}" Margin="4,0,0,0" Padding="8,6" MinHeight="34" FontSize="12.5"/>
+                            </UniformGrid>
+
+                            <TextBlock Text="{DynamicResource Str_ControlCenter_010}" Style="{StaticResource FieldLabel}"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <ComboBox ItemsSource="{Binding PriorityOptions}" SelectedItem="{Binding SelectedPriority, Mode=TwoWay}" Height="36">
+                                    <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Converter={StaticResource LocalizeText}}"/></DataTemplate></ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <Button Grid.Column="1" Content="{DynamicResource Str_ControlCenter_032}" Click="ApplyPriority_Click" Style="{StaticResource ProcessActionButton}"
+                                        Margin="6,0,0,0" Padding="12,6" MinHeight="36" FontSize="12.5"/>
+                            </Grid>
+
+                            <TextBlock Text="{DynamicResource Str_ControlCenter_011}" Style="{StaticResource FieldLabel}"/>
+                            <TextBlock Text="{DynamicResource Str_ControlCenter_012}" Margin="0,0,0,6">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+                                        <Setter Property="FontSize" Value="11.5"/>
+                                        <Setter Property="TextWrapping" Value="Wrap"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Cores.Count}" Value="0">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <ItemsControl ItemsSource="{Binding Cores}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <CheckBox Content="{Binding Label}" IsChecked="{Binding IsSelected, Mode=TwoWay}" Margin="0,0,12,6" FontSize="12"/>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Button Content="{DynamicResource Str_ControlCenter_033}" Click="ApplyAffinity_Click" Style="{StaticResource ProcessActionButton}"
+                                    Margin="0,4,0,0" Padding="10,6" MinHeight="34" FontSize="12.5"/>
+
+                            <TextBlock Text="{DynamicResource Str_ControlCenter_013}" Style="{StaticResource FieldLabel}" Margin="0,12,0,4"/>
+                            <TextBlock Text="{Binding CpuTopology.SummaryText}" Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,0,0,6" TextWrapping="Wrap"/>
+                            <WrapPanel>
+                                <Button Content="{DynamicResource Str_ControlCenter_034}" Tag="CCD0 (3D V-Cache)" Click="TopologyPreset_Click" IsEnabled="{Binding CanUseDualCcdTopology}" ToolTip="{DynamicResource Str_ControlCenter_046}" Style="{StaticResource ProcessActionButton}" Padding="7,4" MinHeight="26" FontSize="11" Margin="0,0,4,4"/>
+                                <Button Content="{DynamicResource Str_ControlCenter_035}" Tag="P-Cores" Click="TopologyPreset_Click" IsEnabled="{Binding CanUseHybridTopology}" ToolTip="{DynamicResource Str_ControlCenter_047}" Style="{StaticResource ProcessActionButton}" Padding="7,4" MinHeight="26" FontSize="11" Margin="0,0,4,4"/>
+                                <Button Content="{DynamicResource Str_ControlCenter_036}" Tag="E-Cores" Click="TopologyPreset_Click" IsEnabled="{Binding CanUseHybridTopology}" ToolTip="{DynamicResource Str_ControlCenter_047}" Style="{StaticResource ProcessActionButton}" Padding="7,4" MinHeight="26" FontSize="11" Margin="0,0,4,4"/>
+                                <Button Content="{DynamicResource Str_ControlCenter_037}" Tag="Sin SMT/HT" Click="TopologyPreset_Click" IsEnabled="{Binding CanUseSmtTopology}" ToolTip="{DynamicResource Str_ControlCenter_048}" Style="{StaticResource ProcessActionButton}" Padding="7,4" MinHeight="26" FontSize="11" Margin="0,0,4,4"/>
+                                <Button Content="{DynamicResource Str_ControlCenter_038}" Tag="Todos" Click="TopologyPreset_Click" Style="{StaticResource ProcessActionButton}" Padding="7,4" MinHeight="26" FontSize="11" Margin="0,0,0,4"/>
+                            </WrapPanel>
+
+                            <Border Height="1" Background="{DynamicResource HairlineBrush}" Margin="0,15,0,13"/>
+                            <TextBlock Text="{DynamicResource Str_ControlCenter_014}" Style="{StaticResource SectionTitle}" FontSize="13"/>
+                            <TextBlock Text="{DynamicResource Str_ControlCenter_015}"
+                                       Style="{StaticResource MutedText}" FontSize="11.5" TextWrapping="Wrap"/>
+                            <Button Content="{Binding SaveRuleButtonText}" Click="SaveRule_Click" Margin="0,8,0,0" Padding="8,6" MinHeight="34" FontSize="12.5"
+                                    Style="{StaticResource ProcessActionButton}"
+                                    IsEnabled="{Binding CanSaveProcessRule}"
+                                    ToolTip="{DynamicResource Str_ControlCenter_049}"/>
+                            <TextBlock Text="{Binding PendingRuleSummary}" Style="{StaticResource MutedText}"
+                                       FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                            <TextBlock Text="{DynamicResource Str_ControlCenter_016}" FontSize="11.5" Margin="0,8,0,0">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding HasProcessRules}" Value="True">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <ItemsControl ItemsSource="{Binding ProcessRules}" Margin="0,4,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,0,0,1" Padding="0,6">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Margin="0,0,6,0">
+                                                    <TextBlock Text="{Binding ProcessName}" FontSize="12.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="{Binding DetailText}" Style="{StaticResource MutedText}" FontSize="11" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                                                </StackPanel>
+                                                <Button Grid.Column="1" Style="{StaticResource ClearSearchButton}" Margin="0" VerticalAlignment="Center"
+                                                        Click="RemoveRule_Click" Tag="{Binding}"
+                                                        AutomationProperties.Name="{DynamicResource Str_ControlCenter_057}"
+                                                        ToolTip="{DynamicResource Str_ControlCenter_050}"/>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <Border Height="1" Background="{DynamicResource HairlineBrush}" Margin="0,14,0,12"/>
+                            <Button Content="{DynamicResource Str_ControlCenter_039}" Click="KillProcess_Click" Padding="10,7" MinHeight="34" FontSize="12.5">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource SubtleDangerButton}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding SelectedProcess}" Value="{x:Null}">
+                                                <Setter Property="IsEnabled" Value="False"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                            <Border Style="{StaticResource InfoBar}" Margin="0,10,0,0" Padding="10">
+                                <TextBlock Style="{StaticResource MutedText}" FontSize="11.5" TextWrapping="Wrap"
+                                           Text="{DynamicResource Str_ControlCenter_017}"/>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
             </Border>
         </Grid>
         </Grid>
 
         <!-- Subpestaña 2: Turbo y RevLimiter -->
         <ScrollViewer x:Name="TurboProPanel" Grid.Row="1" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
-            <StackPanel MaxWidth="820" HorizontalAlignment="Left">
-                <Border Style="{StaticResource Card}" Padding="18" Margin="0,0,0,12">
+            <StackPanel Margin="0,0,0,8">
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12">
                     <StackPanel>
-                        <TextBlock Text="{DynamicResource Str_ControlCenter_018}" Style="{StaticResource MetricLabel}"/>
-                        <TextBlock Text="{Binding CpuTopology.SummaryText}" FontSize="13.5" FontWeight="SemiBold" Margin="0,6,0,0"/>
+                        <TextBlock Text="{DynamicResource Str_ControlCenter_018}" Style="{StaticResource SectionTitle}"/>
+                        <TextBlock Text="{Binding CpuTopology.SummaryText}" FontSize="13" Margin="0,8,0,0"/>
                         <CheckBox Content="{DynamicResource Str_ControlCenter_040}" IsChecked="{Binding TurboEnabled, Mode=TwoWay}" Margin="0,12,0,4"/>
                         <TextBlock Text="{DynamicResource Str_ControlCenter_019}"
                                    Style="{StaticResource MutedText}" FontSize="12" Margin="26,0,0,4" TextWrapping="Wrap"/>
                         <TextBlock Text="{Binding TurboStatusText}" Style="{StaticResource MutedText}" FontSize="12" Margin="26,0,0,0"/>
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource Card}" Padding="18">
+                <Border Style="{StaticResource Card}">
                     <StackPanel>
-                        <TextBlock Text="{DynamicResource Str_ControlCenter_020}" Style="{StaticResource MetricLabel}"/>
-                        <CheckBox Content="{DynamicResource Str_ControlCenter_041}" IsChecked="{Binding RevLimiterEnabled, Mode=TwoWay}" Margin="0,10,0,4"/>
+                        <TextBlock Text="{DynamicResource Str_ControlCenter_020}" Style="{StaticResource SectionTitle}"/>
+                        <CheckBox Content="{DynamicResource Str_ControlCenter_041}" IsChecked="{Binding RevLimiterEnabled, Mode=TwoWay}" Margin="0,12,0,4"/>
                         <TextBlock Text="{DynamicResource Str_ControlCenter_021}"
                                    Style="{StaticResource MutedText}" FontSize="12" Margin="26,0,0,4" TextWrapping="Wrap"/>
                         <TextBlock Text="{Binding RevLimiterStatusText}" Style="{StaticResource MutedText}" FontSize="12" Margin="26,0,0,0"/>

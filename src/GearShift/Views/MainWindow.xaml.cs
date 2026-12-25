@@ -49,6 +49,8 @@ public partial class MainWindow : Window
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
         _timer.Tick += async (_, _) => await OnTickAsync();
         _timer.Start();
+        // Primer muestreo inmediato: Inicio no debe esperar 3 s para mostrar CPU y telemetría.
+        _vm.RefreshV2TelemetryTick();
 
         // Siempre se abre en Inicio: la página GPU hace trabajo NVAPI y no debe cargarse sola.
         Navigate(0, animate: false);
@@ -227,7 +229,6 @@ public partial class MainWindow : Window
 
         PageTitleText.Text = header.Item1;
         PageDescriptionText.Text = header.Item2;
-        PageNumberText.Text = $"{index + 1:00}";
     }
 
     // ---------- Atajos de teclado ----------

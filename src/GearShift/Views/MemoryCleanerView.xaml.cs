@@ -29,9 +29,9 @@ public partial class MemoryCleanerView : UserControl, IPageActions
 
     private void SubTab_Changed(object sender, RoutedEventArgs e)
     {
-        if (PanelRam is null || PanelCleaner is null) return;
-        PanelRam.Visibility = TabRam.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        PanelCleaner.Visibility = TabCleaner.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        if (RamScroll is null || CleanerScroll is null) return;
+        RamScroll.Visibility = TabRam.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        CleanerScroll.Visibility = TabCleaner.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private async void PurgeStandby_Click(object sender, RoutedEventArgs e)

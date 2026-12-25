@@ -78,7 +78,7 @@ public partial class LatencyNetworkView : UserControl, IPageActions
         if (DataContext is not MainViewModel vm) return;
         if (PciList.SelectedItem is not PciInterruptDevice dev)
         {
-            vm.StatusText = "Selecciona primero un dispositivo PCIe de la lista.";
+            vm.StatusText = L.Tr("Selecciona primero un dispositivo PCIe de la lista.");
             return;
         }
         if (!int.TryParse(IrqCoreBox.Text.Trim(), out var core) || core < 0 || core >= Environment.ProcessorCount)
@@ -94,7 +94,7 @@ public partial class LatencyNetworkView : UserControl, IPageActions
         if (DataContext is not MainViewModel vm) return;
         if (PciList.SelectedItem is not PciInterruptDevice dev)
         {
-            vm.StatusText = "Selecciona primero un dispositivo PCIe de la lista.";
+            vm.StatusText = L.Tr("Selecciona primero un dispositivo PCIe de la lista.");
             return;
         }
         await vm.ResetPciInterruptPolicyAsync(dev);
@@ -105,7 +105,7 @@ public partial class LatencyNetworkView : UserControl, IPageActions
         if (DataContext is not MainViewModel vm) return;
         if (RssList.SelectedItem is not NicRssInfo nic)
         {
-            vm.StatusText = "Selecciona un adaptador de red de la lista.";
+            vm.StatusText = L.Tr("Selecciona un adaptador de red de la lista.");
             return;
         }
         if (!int.TryParse(RssBaseCoreBox.Text.Trim(), out var baseCore) || baseCore < 0) baseCore = 0;
@@ -118,7 +118,7 @@ public partial class LatencyNetworkView : UserControl, IPageActions
         if (DataContext is not MainViewModel vm) return;
         if (RssList.SelectedItem is not NicRssInfo nic)
         {
-            vm.StatusText = "Selecciona un adaptador de red de la lista.";
+            vm.StatusText = L.Tr("Selecciona un adaptador de red de la lista.");
             return;
         }
         await vm.ResetNicRssAsync(nic);

@@ -20,50 +20,82 @@
         </Border>
 
         <!-- Subpestaña 1: Monitor DPC / ISR y temporizador -->
-        <StackPanel x:Name="PanelDpc" Grid.Row="1">
-            <Border Style="{StaticResource Card}" Padding="18" Margin="0,0,0,12">
+        <ScrollViewer x:Name="PanelDpc" Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,0,4">
                 <Grid>
                     <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.15*"/>
                         <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <StackPanel>
-                        <TextBlock Text="{DynamicResource Str_LatencyNetwork_001}" Style="{StaticResource MetricLabel}"/>
-                        <TextBlock Text="{Binding DpcSummaryText}" FontFamily="{StaticResource DataFont}" FontSize="14" FontWeight="SemiBold" Margin="0,6,0,0"/>
-                        <TextBlock Text="{Binding CurrentDpc.TopDriverHint}" Style="{StaticResource MutedText}" FontSize="12" Margin="0,4,0,0"/>
-                        <TextBlock Text="{DynamicResource Str_LatencyNetwork_002}"
-                                   Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,3,0,0" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <Button Grid.Column="1" Content="{DynamicResource Str_LatencyNetwork_015}" Click="SampleDpc_Click" Style="{StaticResource ToolbarButton}" VerticalAlignment="Center"/>
-                </Grid>
-            </Border>
 
-            <Border Style="{StaticResource Card}" Padding="18">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <StackPanel>
-                        <TextBlock Text="{DynamicResource Str_LatencyNetwork_003}" Style="{StaticResource MetricLabel}"/>
-                        <TextBlock Text="{Binding TimerMeasureSummary}" FontSize="13" Margin="0,6,0,0" TextWrapping="Wrap"/>
-                        <TextBlock Text="{DynamicResource Str_LatencyNetwork_004}"
-                                   Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <Button Grid.Column="1" Content="{DynamicResource Str_LatencyNetwork_016}" Click="MeasureTimer_Click" Style="{StaticResource PrimaryButton}" VerticalAlignment="Center" Margin="14,0,0,0"/>
+                    <Border Grid.Column="0" Style="{StaticResource Card}" Padding="20" Margin="0,0,6,0">
+                        <StackPanel>
+                            <Grid>
+                                <TextBlock Text="{DynamicResource Str_LatencyNetwork_001}" Style="{StaticResource SectionTitle}"/>
+                                <Button Content="{DynamicResource Str_LatencyNetwork_015}" Click="SampleDpc_Click"
+                                        Style="{StaticResource ToolbarButton}" HorizontalAlignment="Right" VerticalAlignment="Top"/>
+                            </Grid>
+                            <Grid Margin="0,16,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="{DynamicResource Str_LatencyNetwork_026}" Style="{StaticResource MetricLabel}"/>
+                                    <TextBlock Text="{Binding CurrentDpc.DpcTimePercent, StringFormat={}{0:F2}%}" Style="{StaticResource DataValue}" FontSize="26" Margin="0,4,0,0"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="{DynamicResource Str_LatencyNetwork_027}" Style="{StaticResource MetricLabel}"/>
+                                    <TextBlock Text="{Binding CurrentDpc.InterruptTimePercent, StringFormat={}{0:F2}%}" Style="{StaticResource DataValue}" FontSize="26" Margin="0,4,0,0"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="{DynamicResource Str_LatencyNetwork_028}" Style="{StaticResource MetricLabel}"/>
+                                    <TextBlock Text="{Binding CurrentDpc.DpcsPerSec, StringFormat={}{0:N0}}" Style="{StaticResource DataValue}" FontSize="26" Margin="0,4,0,0"/>
+                                </StackPanel>
+                            </Grid>
+                            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                <Border Style="{StaticResource StatusChip}" Padding="8,3">
+                                    <TextBlock Text="{Binding CurrentDpc.HealthLabel}" FontSize="11.5" FontWeight="SemiBold"/>
+                                </Border>
+                                <TextBlock Text="{Binding CurrentDpc.TopDriverHint}" Style="{StaticResource MutedText}" FontSize="12"
+                                           VerticalAlignment="Center" Margin="10,0,0,0" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <TextBlock Text="{DynamicResource Str_LatencyNetwork_002}"
+                                       Style="{StaticResource MutedText}" FontSize="12" Margin="0,10,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="1" Style="{StaticResource Card}" Padding="20" Margin="6,0,0,0">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource Str_LatencyNetwork_003}" Style="{StaticResource SectionTitle}"/>
+                            <TextBlock Text="{Binding TimerMeasureSummary}" FontSize="13" Margin="0,10,0,0" TextWrapping="Wrap" LineHeight="19"/>
+                            <TextBlock Text="{DynamicResource Str_LatencyNetwork_004}"
+                                       Style="{StaticResource MutedText}" FontSize="12" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                            <Button Content="{DynamicResource Str_LatencyNetwork_016}" Click="MeasureTimer_Click"
+                                    Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Margin="0,16,0,0"/>
+                        </StackPanel>
+                    </Border>
                 </Grid>
-            </Border>
-        </StackPanel>
+
+                <Border Style="{StaticResource Card}" Padding="20,16" Margin="0,12,0,0">
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource Str_LatencyNetwork_029}" FontSize="14" FontWeight="SemiBold"/>
+                        <TextBlock Text="{DynamicResource Str_LatencyNetwork_030}" Style="{StaticResource MutedText}"
+                                   FontSize="12.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
 
         <!-- Subpestaña 2: Interrupt Affinity Policy & MSI-X -->
         <Grid x:Name="PanelIrq" Grid.Row="1" Visibility="Collapsed">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
-                <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
-            <Border Grid.Row="0" Style="{StaticResource InfoBar}" Padding="14,10" Margin="0,0,0,10">
+            <Border Grid.Row="0" Style="{StaticResource InfoBar}" Padding="14,10" Margin="0,0,0,12">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
@@ -79,53 +111,96 @@
                 </Grid>
             </Border>
 
-            <Grid Grid.Row="1">
-                <ListBox x:Name="PciList" ItemsSource="{Binding PciInterruptDevices}" BorderThickness="0" Background="Transparent" SelectionChanged="PciList_SelectionChanged">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate>
-                            <Border Style="{StaticResource Card}" Padding="12,9" Margin="0,0,0,6">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="120"/>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="180"/>
-                                        <ColumnDefinition Width="150"/>
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding CategoryText}" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource AccentTextBrush}"/>
-                                        <TextBlock Text="{Binding RiskLabel}" Style="{StaticResource MutedText}" FontSize="10.5"/>
-                                    </StackPanel>
-                                    <TextBlock Grid.Column="1" Text="{Binding FriendlyName}" FontSize="12.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="8,0"/>
-                                    <TextBlock Grid.Column="2" Text="{Binding MsiSummary}" Style="{StaticResource MutedText}" FontSize="11.5" VerticalAlignment="Center"/>
-                                    <TextBlock Grid.Column="3" Text="{Binding AffinitySummary}" FontFamily="{StaticResource DataFont}" FontSize="11.5" VerticalAlignment="Center" HorizontalAlignment="Right"/>
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-                <TextBlock Text="{DynamicResource Str_LatencyNetwork_006}"
-                           HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="13">
-                    <TextBlock.Style>
-                        <Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
-                            <Setter Property="Visibility" Value="Collapsed"/>
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding PciInterruptDevices.Count}" Value="0">
-                                    <Setter Property="Visibility" Value="Visible"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </TextBlock.Style>
-                </TextBlock>
-            </Grid>
+            <Border Grid.Row="1" Style="{StaticResource Card}" Padding="0" ClipToBounds="True">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Grid Grid.Row="0">
+                        <ListBox x:Name="PciList" ItemsSource="{Binding PciInterruptDevices}" Style="{StaticResource DataList}"
+                                 ScrollViewer.VerticalScrollBarVisibility="Auto" SelectionChanged="PciList_SelectionChanged">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource CompactListRow}" Padding="16,11" MinHeight="54">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="150"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="190"/>
+                                                <ColumnDefinition Width="140"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding CategoryText}" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource AccentTextBrush}" TextWrapping="NoWrap"/>
+                                                <TextBlock Text="{Binding RiskLabel}" Style="{StaticResource MutedText}" FontSize="10.5" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="1" Text="{Binding FriendlyName}" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="8,0,12,0"/>
+                                            <TextBlock Grid.Column="2" Text="{Binding MsiSummary}" Style="{StaticResource MutedText}" FontSize="11.5" VerticalAlignment="Center" Margin="0,0,12,0" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Grid.Column="3" Text="{Binding AffinitySummary}" FontSize="11.5" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <TextBlock Text="{DynamicResource Str_LatencyNetwork_006}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="13" Margin="16">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding PciInterruptDevices.Count}" Value="0">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
 
-            <Border Grid.Row="2" Style="{StaticResource Card}" Padding="14,10" Margin="0,10,0,0">
-                <WrapPanel VerticalAlignment="Center">
-                    <CheckBox x:Name="IrqMsiCheck" Content="{DynamicResource Str_LatencyNetwork_020}" IsChecked="True" VerticalAlignment="Center" Margin="0,0,16,0"/>
-                    <TextBlock Text="{DynamicResource Str_LatencyNetwork_007}" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                    <TextBox x:Name="IrqCoreBox" Text="2" Width="56" Style="{StaticResource CompactNumberBox}" Margin="0,0,12,0"/>
-                    <Button Content="{DynamicResource Str_LatencyNetwork_021}" Click="ApplyIrq_Click" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"/>
-                    <Button Content="{DynamicResource Str_LatencyNetwork_022}" Click="ResetIrq_Click" Style="{StaticResource ToolbarButton}"/>
-                </WrapPanel>
+                    <Border Grid.Row="1" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,1,0,0" Padding="16,12">
+                        <StackPanel>
+                            <WrapPanel VerticalAlignment="Center">
+                                <CheckBox x:Name="IrqMsiCheck" Content="{DynamicResource Str_LatencyNetwork_020}" IsChecked="True" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                                <TextBlock Text="{DynamicResource Str_LatencyNetwork_007}" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <TextBox x:Name="IrqCoreBox" Text="2" Width="56" Style="{StaticResource CompactNumberBox}" Margin="0,0,12,0"/>
+                                <Button Content="{DynamicResource Str_LatencyNetwork_021}" Click="ApplyIrq_Click" Margin="0,0,8,0">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SelectedItem, ElementName=PciList}" Value="{x:Null}">
+                                                    <Setter Property="IsEnabled" Value="False"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                                <Button Content="{DynamicResource Str_LatencyNetwork_022}" Click="ResetIrq_Click">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource ToolbarButton}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SelectedItem, ElementName=PciList}" Value="{x:Null}">
+                                                    <Setter Property="IsEnabled" Value="False"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                            </WrapPanel>
+                            <TextBlock Text="{DynamicResource Str_LatencyNetwork_031}" FontSize="11.5" Margin="0,8,0,0">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding SelectedItem, ElementName=PciList}" Value="{x:Null}">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+                </Grid>
             </Border>
         </Grid>
 
@@ -134,9 +209,8 @@
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
-                <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
-            <Border Grid.Row="0" Style="{StaticResource InfoBar}" Padding="14,10" Margin="0,0,0,10">
+            <Border Grid.Row="0" Style="{StaticResource InfoBar}" Padding="14,10" Margin="0,0,0,12">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
@@ -147,49 +221,94 @@
                     <Button Grid.Column="1" Content="{DynamicResource Str_LatencyNetwork_023}" Click="AutoAlignRss_Click" Style="{StaticResource PrimaryButton}" Margin="12,0,0,0" VerticalAlignment="Center"/>
                 </Grid>
             </Border>
-            <Grid Grid.Row="1">
-                <ListBox x:Name="RssList" ItemsSource="{Binding NicRssAdapters}" BorderThickness="0" Background="Transparent">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate>
-                            <Border Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,8">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel>
-                                        <TextBlock Text="{Binding AdapterName}" FontWeight="SemiBold" FontSize="13.5"/>
-                                        <TextBlock Text="{Binding InterfaceDescription}" Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,2,0,0"/>
-                                    </StackPanel>
-                                    <TextBlock Grid.Column="1" Text="{Binding Summary}" FontFamily="{StaticResource DataFont}" FontSize="12" VerticalAlignment="Center"/>
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-                <TextBlock Text="{DynamicResource Str_LatencyNetwork_009}"
-                           HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="13">
-                    <TextBlock.Style>
-                        <Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
-                            <Setter Property="Visibility" Value="Collapsed"/>
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding NicRssAdapters.Count}" Value="0">
-                                    <Setter Property="Visibility" Value="Visible"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </TextBlock.Style>
-                </TextBlock>
-            </Grid>
-            <Border Grid.Row="2" Style="{StaticResource Card}" Padding="14,10" Margin="0,10,0,0">
-                <WrapPanel VerticalAlignment="Center">
-                    <TextBlock Text="{DynamicResource Str_LatencyNetwork_010}" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                    <TextBox x:Name="RssBaseCoreBox" Text="4" Width="56" Style="{StaticResource CompactNumberBox}" Margin="0,0,14,0"/>
-                    <TextBlock Text="{DynamicResource Str_LatencyNetwork_011}" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                    <TextBox x:Name="RssQueuesBox" Text="2" Width="56" Style="{StaticResource CompactNumberBox}" Margin="0,0,14,0"/>
-                    <Button Content="{DynamicResource Str_LatencyNetwork_024}" Click="AlignRss_Click" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"/>
-                    <Button Content="{DynamicResource Str_LatencyNetwork_025}" Click="ResetRss_Click" Style="{StaticResource ToolbarButton}"/>
-                </WrapPanel>
+
+            <Border Grid.Row="1" Style="{StaticResource Card}" Padding="0" ClipToBounds="True" VerticalAlignment="Top">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Grid Grid.Row="0">
+                        <ListBox x:Name="RssList" ItemsSource="{Binding NicRssAdapters}" Style="{StaticResource DataList}" MaxHeight="380"
+                                 ScrollViewer.VerticalScrollBarVisibility="Auto">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource CompactListRow}" Padding="16,11" MinHeight="56">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Margin="0,0,14,0">
+                                                <TextBlock Text="{Binding AdapterName}" FontWeight="SemiBold" FontSize="13.5"/>
+                                                <TextBlock Text="{Binding InterfaceDescription}" Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="1" Text="{Binding Summary}" FontSize="12" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <TextBlock Text="{DynamicResource Str_LatencyNetwork_009}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="13" Margin="16">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding NicRssAdapters.Count}" Value="0">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+
+                    <Border Grid.Row="1" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,1,0,0" Padding="16,12">
+                        <StackPanel>
+                            <WrapPanel VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Str_LatencyNetwork_010}" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <TextBox x:Name="RssBaseCoreBox" Text="4" Width="56" Style="{StaticResource CompactNumberBox}" Margin="0,0,14,0"/>
+                                <TextBlock Text="{DynamicResource Str_LatencyNetwork_011}" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <TextBox x:Name="RssQueuesBox" Text="2" Width="56" Style="{StaticResource CompactNumberBox}" Margin="0,0,14,0"/>
+                                <Button Content="{DynamicResource Str_LatencyNetwork_024}" Click="AlignRss_Click" Margin="0,0,8,0">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SelectedItem, ElementName=RssList}" Value="{x:Null}">
+                                                    <Setter Property="IsEnabled" Value="False"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                                <Button Content="{DynamicResource Str_LatencyNetwork_025}" Click="ResetRss_Click">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource ToolbarButton}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SelectedItem, ElementName=RssList}" Value="{x:Null}">
+                                                    <Setter Property="IsEnabled" Value="False"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                            </WrapPanel>
+                            <TextBlock Text="{DynamicResource Str_LatencyNetwork_032}" FontSize="11.5" Margin="0,8,0,0">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding SelectedItem, ElementName=RssList}" Value="{x:Null}">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+                </Grid>
             </Border>
         </Grid>
     </Grid>

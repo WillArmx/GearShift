@@ -48,58 +48,58 @@
         <Grid x:Name="PanelDebloat" Grid.Row="1" Visibility="Collapsed">
             <Grid.RowDefinitions>
                 <RowDefinition Height="*"/>
-                <RowDefinition Height="180"/>
+                <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
             <views:DebloatView x:Name="DebloatHost" Grid.Row="0"/>
             <Border Grid.Row="1" Style="{StaticResource Card}" Padding="14,12" Margin="0,10,0,0">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
+                <StackPanel>
                     <Grid Margin="0,0,0,8">
-                        <StackPanel>
+                        <StackPanel Margin="0,0,110,0">
                             <TextBlock Text="{DynamicResource Str_Optimizations_003}" FontSize="13" FontWeight="SemiBold"/>
                             <TextBlock Text="{DynamicResource Str_Optimizations_004}"
-                                       Style="{StaticResource MutedText}" FontSize="11.5"/>
+                                       Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,2,0,0"/>
                         </StackPanel>
-                        <Button Content="{DynamicResource Str_Optimizations_013}" Click="ScanFolders_Click" Style="{StaticResource ToolbarButton}" HorizontalAlignment="Right"/>
+                        <Button Content="{DynamicResource Str_Optimizations_013}" Click="ScanFolders_Click" Style="{StaticResource ToolbarButton}" HorizontalAlignment="Right" VerticalAlignment="Top"/>
                     </Grid>
-                    <Grid Grid.Row="1">
-                        <ListBox ItemsSource="{Binding GameFolders}" BorderThickness="0" Background="Transparent">
-                            <ListBox.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid Margin="0,2">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="105"/>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock Text="{Binding Platform}" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center"/>
-                                        <TextBlock Grid.Column="1" Text="{Binding Path}" Style="{StaticResource MutedText}" FontSize="12"
-                                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                        <Button Grid.Column="2" Click="ToggleDefenderFolder_Click" Style="{StaticResource ToolbarButton}" Padding="10,4" Margin="8,0,0,0">
-                                            <Button.Content>
-                                                <TextBlock FontSize="11.5">
-                                                    <TextBlock.Style>
-                                                        <Style TargetType="TextBlock">
-                                                            <Setter Property="Text" Value="{DynamicResource Str_Optimizations_014}"/>
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding IsExcludedInDefender}" Value="True">
-                                                                    <Setter Property="Text" Value="{DynamicResource Str_Optimizations_015}"/>
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </TextBlock.Style>
-                                                </TextBlock>
-                                            </Button.Content>
-                                        </Button>
-                                    </Grid>
-                                </DataTemplate>
-                            </ListBox.ItemTemplate>
-                        </ListBox>
+                    <Grid>
+                        <ScrollViewer MaxHeight="112" VerticalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{Binding GameFolders}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource CompactListRow}" Padding="10,7" MinHeight="42">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="105"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="{Binding Platform}" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding Path}" Style="{StaticResource MutedText}" FontSize="12"
+                                                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                                <Button Grid.Column="2" Click="ToggleDefenderFolder_Click" Style="{StaticResource ToolbarButton}" Padding="10,4" MinHeight="28" FontSize="12">
+                                                    <Button.Content>
+                                                        <TextBlock FontSize="12">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Setter Property="Text" Value="{DynamicResource Str_Optimizations_014}"/>
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsExcludedInDefender}" Value="True">
+                                                                            <Setter Property="Text" Value="{DynamicResource Str_Optimizations_015}"/>
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                    </Button.Content>
+                                                </Button>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
                         <!-- Estado vacío: la tarjeta ya no queda en blanco antes del primer escaneo. -->
-                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Margin="0,0,0,2">
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Margin="0,8,0,4">
                             <StackPanel.Style>
                                 <Style TargetType="StackPanel">
                                     <Setter Property="Visibility" Value="Collapsed"/>
@@ -115,7 +115,7 @@
                                        Style="{StaticResource ListMeta}" FontSize="11.5" TextAlignment="Center" MaxWidth="560" Margin="0,3,0,0"/>
                         </StackPanel>
                     </Grid>
-                </Grid>
+                </StackPanel>
             </Border>
         </Grid>
 
