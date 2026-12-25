@@ -218,7 +218,7 @@ public partial class App : Application
             MainWindow = window;
             window.Show();
             if (maximize) window.WindowState = WindowState.Maximized;
-            await Task.Delay(1500);
+            await Task.Delay(2600);
 
             if (window.Content is FrameworkElement content)
             {
@@ -264,6 +264,82 @@ public partial class App : Application
                 SaveWindow(window, Path.Combine(directory, "page-1-risk.png"));
             }
 
+            // Subpestañas secundarias: cada una tiene su propio estado vacío, tabla o acciones.
+            window.SelectPage(0);
+            await Task.Delay(350);
+            if (await SelectSubTabAsync(window, "TabTelemetry"))
+                SaveWindow(window, Path.Combine(directory, "page-0-telemetry.png"));
+
+            window.SelectPage(1);
+            await Task.Delay(350);
+            if (await SelectSubTabAsync(window, "TabDebloat"))
+                SaveWindow(window, Path.Combine(directory, "page-1-debloat.png"));
+            if (await SelectSubTabAsync(window, "TabRevert"))
+                SaveWindow(window, Path.Combine(directory, "page-1-revert.png"));
+
+            window.SelectPage(2);
+            await Task.Delay(350);
+            foreach (var (tab, file) in new[]
+            {
+                ("TabTurboPro", "page-2-turbo.png"),
+                ("TabGame", "page-2-game.png"),
+                ("TabStartup", "page-2-startup.png")
+            })
+                if (await SelectSubTabAsync(window, tab))
+                    SaveWindow(window, Path.Combine(directory, file));
+            if (await SelectSubTabAsync(window, "TabGame")
+                && FindNamed<GameEngineView>(window, "GamePanel") is { } gamePanel
+                && FindNamed<ScrollViewer>(gamePanel, "PageScroll") is { } gameScroll)
+            {
+                gameScroll.ScrollToEnd();
+                await Task.Delay(250);
+                window.UpdateLayout();
+                SaveWindow(window, Path.Combine(directory, "page-2-game-bottom.png"));
+                gameScroll.ScrollToTop();
+            }
+            if (await SelectSubTabAsync(window, "TabProcesses")
+                && FindNamed<DataGrid>(window, "ProcessGrid") is { } processGrid && processGrid.Items.Count > 0)
+            {
+                processGrid.SelectedIndex = 0;
+                await Task.Delay(300);
+                window.UpdateLayout();
+                SaveWindow(window, Path.Combine(directory, "page-2-selected.png"));
+            }
+
+            window.SelectPage(3);
+            await Task.Delay(350);
+            foreach (var (tab, file) in new[]
+            {
+                ("TabIrq", "page-3-irq.png"),
+                ("TabRss", "page-3-rss.png")
+            })
+                if (await SelectSubTabAsync(window, tab))
+                    SaveWindow(window, Path.Combine(directory, file));
+
+            window.SelectPage(4);
+            await Task.Delay(350);
+            if (await SelectSubTabAsync(window, "TabCleaner"))
+                SaveWindow(window, Path.Combine(directory, "page-4-cleaner.png"));
+
+            window.SelectPage(5);
+            await Task.Delay(350);
+            if (await SelectSubTabAsync(window, "TabNvDrs"))
+                SaveWindow(window, Path.Combine(directory, "page-5-drs.png"));
+
+            window.SelectPage(6);
+            await Task.Delay(350);
+            if (await SelectSubTabAsync(window, "TabLog"))
+                SaveWindow(window, Path.Combine(directory, "page-6-log.png"));
+            if (await SelectSubTabAsync(window, "TabPrefs")
+                && FindNamed<ScrollViewer>(window, "PrefsScroll") is { } prefs)
+            {
+                prefs.ScrollToEnd();
+                await Task.Delay(250);
+                window.UpdateLayout();
+                SaveWindow(window, Path.Combine(directory, "page-6-bottom.png"));
+                prefs.ScrollToTop();
+            }
+
             // Diálogos con el tema propio: una confirmación destructiva y un aviso informativo.
             var samples = new (string File, string Text, string Caption, MessageBoxButton Buttons, MessageBoxImage Image, MessageBoxResult Default)[]
             {
@@ -282,6 +358,13 @@ public partial class App : Application
                 SaveWindow(dialog, Path.Combine(directory, sample.File));
                 dialog.Close();
             }
+
+            var shortcuts = new ShortcutsDialog { Owner = window };
+            shortcuts.Show();
+            await Task.Delay(400);
+            shortcuts.UpdateLayout();
+            SaveWindow(shortcuts, Path.Combine(directory, "dialog-shortcuts.png"));
+            shortcuts.Close();
 
             window.Close();
         }
@@ -310,6 +393,24 @@ public partial class App : Application
             out var value) && value is >= 600 and <= 5000
                 ? value
                 : fallback;
+    }
+
+    private static async Task<bool> SelectSubTabAsync(MainWindow window, string radioName)
+    {
+        if (FindNamed<RadioButton>(window, radioName) is not { } radio) return false;
+        radio.IsChecked = true;
+        await Task.Delay(350);
+        window.UpdateLayout();
+        return true;
+    }
+
+    private static T? FindNamed<T>(DependencyObject root, string name) where T : FrameworkElement
+    {
+        if (root is T match && match.Name == name) return match;
+        foreach (var child in LogicalTreeHelper.GetChildren(root))
+            if (child is DependencyObject dependency && FindNamed<T>(dependency, name) is { } found)
+                return found;
+        return null;
     }
 
     private static ScrollViewer? FindScrollViewer(DependencyObject root)

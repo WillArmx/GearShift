@@ -38,11 +38,14 @@ pwsh -File ./bump-version.ps1 -Part Revision
 
 Actualiza `GearShift.csproj`, el instalador Inno Setup y los readmes en un solo paso; la versión que se ve dentro de la app se lee del ensamblado, así que no hay literales que mantener.
 
-Prueba rápida de los modos:
+Prueba rápida de los modos y de las comprobaciones internas:
 
 ```powershell
 dotnet run --project tests/GearShift.ModeTests/GearShift.ModeTests.csproj
+dotnet run --project tests/GearShift.AuditTests/GearShift.AuditTests.csproj
 ```
+
+Para revisar la interfaz sin guardar cambios en la configuración real: `GearShift.exe --ui-shot=<carpeta>` (acepta `--theme=dark|light`, `--ui-shot-width=<px>` y `--ui-shot-height=<px>`). Un build de depuración con `-p:SkipElevation=true` no pide administrador.
 
 ## Estructura
 
@@ -61,4 +64,5 @@ src/GearShift/
 ├── ViewModels/             # ViewModels parciales por dominio
 └── Views/                  # Páginas, diálogos y controles WPF (gráficas y medidores)
 tests/GearShift.ModeTests/  # Pruebas de detección de modo instalado/portátil
+tests/GearShift.AuditTests/ # Comprobaciones de robustez, efectos, motor de juego y fase 3
 ```
