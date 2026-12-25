@@ -289,9 +289,10 @@ public sealed class ProcessManagerService
             try { threads = process.Threads.Count.ToString(); } catch { }
             var handles = "—";
             try { handles = process.HandleCount.ToString(); } catch { }
-            return $"Ruta: {path}\nInicio: {started}  ·  Subprocesos: {threads}  ·  Identificadores: {handles}";
+            return LocalizationService.Tr("Ruta: {0}\nInicio: {1}  ·  Subprocesos: {2}  ·  Identificadores: {3}",
+                path, started, threads, handles);
         }
-        catch { return "No se pudo leer la información del proceso."; }
+        catch { return LocalizationService.Tr("No se pudo leer la información del proceso."); }
     }
 
     public void RestoreBoosted()

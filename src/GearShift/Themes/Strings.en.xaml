@@ -1,4 +1,4 @@
-﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
     <!-- Navigation -->
@@ -135,9 +135,9 @@
     <sys:String x:Key="Str_Cleaner_031">Discord, classic Teams, and Spotify. Skipped while open.</sys:String>
 
     <!-- ControlCenterView.xaml -->
-    <sys:String x:Key="Str_ControlCenter_001">SYSTEM CPU</sys:String>
-    <sys:String x:Key="Str_ControlCenter_002">MEMORY IN USE</sys:String>
-    <sys:String x:Key="Str_ControlCenter_003">VISIBLE PROCESSES</sys:String>
+    <sys:String x:Key="Str_ControlCenter_001">System CPU</sys:String>
+    <sys:String x:Key="Str_ControlCenter_002">Memory in use</sys:String>
+    <sys:String x:Key="Str_ControlCenter_003">Visible processes</sys:String>
     <sys:String x:Key="Str_ControlCenter_004">Search for a process</sys:String>
     <sys:String x:Key="Str_ControlCenter_005">Critical processes and detected games are protected</sys:String>
     <sys:String x:Key="Str_ControlCenter_006">Saved</sys:String>
@@ -148,13 +148,13 @@
     <sys:String x:Key="Str_ControlCenter_011">Allowed cores</sys:String>
     <sys:String x:Key="Str_ControlCenter_012">Select a process to load its cores.</sys:String>
     <sys:String x:Key="Str_ControlCenter_013">CPU TOPOLOGY (CPU SETS)</sys:String>
-    <sys:String x:Key="Str_ControlCenter_014">PERSISTENT RULES</sys:String>
+    <sys:String x:Key="Str_ControlCenter_014">Persistent rules</sys:String>
     <sys:String x:Key="Str_ControlCenter_015">Priority and cores applied when the program opens.</sys:String>
     <sys:String x:Key="Str_ControlCenter_016">No saved rules yet.</sys:String>
     <sys:String x:Key="Str_ControlCenter_017">Suspend freezes the process temporarily. Turbo Mode tunes the foreground process.</sys:String>
-    <sys:String x:Key="Str_ControlCenter_018">TURBO MODE AND TOPOLOGY</sys:String>
+    <sys:String x:Key="Str_ControlCenter_018">Turbo Mode and topology</sys:String>
     <sys:String x:Key="Str_ControlCenter_019">Automatically prioritizes the active game or application by giving it higher CPU and I/O priority.</sys:String>
-    <sys:String x:Key="Str_ControlCenter_020">DYNAMIC REVLIMITER</sys:String>
+    <sys:String x:Key="Str_ControlCenter_020">Dynamic RevLimiter</sys:String>
     <sys:String x:Key="Str_ControlCenter_021">Automatically throttles background processes that hog the CPU, protecting your game, the active window, and critical services.</sys:String>
     <sys:String x:Key="Str_ControlCenter_022">Processes &amp; CPU Topology</sys:String>
     <sys:String x:Key="Str_ControlCenter_023">Turbo &amp; RevLimiter</sys:String>
@@ -394,12 +394,12 @@
     <sys:String x:Key="Str_Home_032">Network</sys:String>
     <sys:String x:Key="Str_Home_033">Recent activity</sys:String>
     <sys:String x:Key="Str_Home_034">Actions you run will appear here.</sys:String>
-    <sys:String x:Key="Str_Home_035">LIVE MONITOR (CPU · GPU · LATENCY · RAM)</sys:String>
+    <sys:String x:Key="Str_Home_035">Live monitor (CPU · GPU · latency · RAM)</sys:String>
     <sys:String x:Key="Str_Home_036">CPU</sys:String>
     <sys:String x:Key="Str_Home_037">GPU (NVAPI)</sys:String>
     <sys:String x:Key="Str_Home_038">DPC / ISR</sys:String>
     <sys:String x:Key="Str_Home_039">STANDBY / FREE</sys:String>
-    <sys:String x:Key="Str_Home_040">BEFORE / AFTER COMPARISON (REAL METRICS)</sys:String>
+    <sys:String x:Key="Str_Home_040">Before and after comparison</sys:String>
     <sys:String x:Key="Str_Home_041">Reproducibility note: close downloads or heavy background apps and wait for thermal stability before comparing Before vs. After. FPS, 1%/0.1% lows, and frametimes require an external provider (ETW/PresentMon) and are not estimated here.</sys:String>
     <sys:String x:Key="Str_Home_042">Overview &amp; Autopilot</sys:String>
     <sys:String x:Key="Str_Home_043">Telemetry &amp; A/B Benchmark</sys:String>
@@ -423,9 +423,9 @@
     <sys:String x:Key="Str_Home_061">Get PresentMon</sys:String>
 
     <!-- LatencyNetworkView.xaml -->
-    <sys:String x:Key="Str_LatencyNetwork_001">SYSTEM LATENCY (DPC / ISR)</sys:String>
+    <sys:String x:Key="Str_LatencyNetwork_001">System latency (DPC / ISR)</sys:String>
     <sys:String x:Key="Str_LatencyNetwork_002">Measures how long drivers hold the processor. Low values prevent micro-stutter in audio, mouse input, and games.</sys:String>
-    <sys:String x:Key="Str_LatencyNetwork_003">WINDOWS TIMER PRECISION</sys:String>
+    <sys:String x:Key="Str_LatencyNetwork_003">Windows timer precision</sys:String>
     <sys:String x:Key="Str_LatencyNetwork_004">Checks the current system clock resolution and the real wake-up response time.</sys:String>
     <sys:String x:Key="Str_LatencyNetwork_005">Isolates GPU, USB xHCI (mouse/keyboard), and Network on separate cores to avoid interrupt contention. Requires restart.</sys:String>
     <sys:String x:Key="Str_LatencyNetwork_006">No devices listed yet. Click “Rescan PCIe” to detect them.</sys:String>
@@ -448,6 +448,13 @@
     <sys:String x:Key="Str_LatencyNetwork_023">Align optimal RSS</sys:String>
     <sys:String x:Key="Str_LatencyNetwork_024">Align adapter RSS</sys:String>
     <sys:String x:Key="Str_LatencyNetwork_025">Restore previous RSS</sys:String>
+    <sys:String x:Key="Str_LatencyNetwork_026">DPC time</sys:String>
+    <sys:String x:Key="Str_LatencyNetwork_027">ISR time</sys:String>
+    <sys:String x:Key="Str_LatencyNetwork_028">DPCs per second</sys:String>
+    <sys:String x:Key="Str_LatencyNetwork_029">If latency is high</sys:String>
+    <sys:String x:Key="Str_LatencyNetwork_030">Update chipset, GPU, and network drivers. If the issue persists, try interrupt routing (MSI-X) and RSS queues in their tabs.</sys:String>
+    <sys:String x:Key="Str_LatencyNetwork_031">Select a device from the list to apply changes.</sys:String>
+    <sys:String x:Key="Str_LatencyNetwork_032">Select an adapter from the list to tune its queues.</sys:String>
 
     <!-- LogView.xaml -->
     <sys:String x:Key="Str_Log_001">Filter by text</sys:String>
@@ -542,11 +549,11 @@
     <!-- RevertView.xaml -->
     <sys:String x:Key="Str_Revert_001">Search for an applied change</sys:String>
     <sys:String x:Key="Str_Revert_002">REVERSIBLE CHANGE</sys:String>
-    <sys:String x:Key="Str_Revert_003">SOURCE</sys:String>
+    <sys:String x:Key="Str_Revert_003">Status</sys:String>
     <sys:String x:Key="Str_Revert_004">Reversible</sys:String>
     <sys:String x:Key="Str_Revert_005">Nothing to revert</sys:String>
     <sys:String x:Key="Str_Revert_006">Try another term or refresh system states.</sys:String>
-    <sys:String x:Key="Str_Revert_007">RECOVERY</sys:String>
+    <sys:String x:Key="Str_Revert_007">Recovery</sys:String>
     <sys:String x:Key="Str_Revert_008">changes with restore data available</sys:String>
     <sys:String x:Key="Str_Revert_009">What can be restored</sys:String>
     <sys:String x:Key="Str_Revert_010">Windows Registry</sys:String>
@@ -567,13 +574,14 @@
     <!-- SettingsView.xaml -->
     <sys:String x:Key="Str_Settings_001">Inter typeface · SIL Open Font License.</sys:String>
     <sys:String x:Key="Str_Settings_002">Keeps running after closing this window; use Stop engine to end it. Checks RAM and cleanup every 5 s and GPU curves every 3 s, reloads saved settings, and waits for CPU to drop below 85% before cleaning RAM. When GPU customization is enabled, on Windows startup it re-applies confirmed clocks, voltage, and the V/F curve, and keeps the fan curve. Turbo Mode detects the running game and adjusts its priority; changes are restored when you disable it or stop the engine.</sys:String>
-    <sys:String x:Key="Str_Settings_003">Preferences &amp; JSON Profiles</sys:String>
-    <sys:String x:Key="Str_Settings_004">Session Log</sys:String>
+    <sys:String x:Key="Str_Settings_003">Preferences</sys:String>
+    <sys:String x:Key="Str_Settings_004">Session log</sys:String>
     <sys:String x:Key="Str_Settings_005">Export JSON profile</sys:String>
     <sys:String x:Key="Str_Settings_006">Follows the Windows light or dark theme</sys:String>
     <sys:String x:Key="Str_Settings_007">When disabled, GearShift's own accent is kept.</sys:String>
     <sys:String x:Key="Str_Settings_008">The license is embedded in the executable, with no extra files</sys:String>
     <sys:String x:Key="Str_Settings_009">Custom executable</sys:String>
+    <sys:String x:Key="Str_Settings_RemoveTurboExe">Remove executable</sys:String>
 
     <!-- ShortcutsDialog.xaml -->
     <sys:String x:Key="Str_Shortcuts_001">Keyboard shortcuts</sys:String>
@@ -600,7 +608,7 @@
     <sys:String x:Key="Str_Startup_014">Enable</sys:String>
 
     <!-- TweaksView.xaml -->
-    <sys:String x:Key="Str_Tweaks_001">SELECTION PROFILE</sys:String>
+    <sys:String x:Key="Str_Tweaks_001">Selection profile</sys:String>
     <sys:String x:Key="Str_Tweaks_002">Search by name, description, or notes</sys:String>
     <sys:String x:Key="Str_Tweaks_003">TWEAK</sys:String>
     <sys:String x:Key="Str_Tweaks_004">STATUS</sys:String>
@@ -654,15 +662,16 @@
     <sys:String x:Key="Str_ControlCenter_058">Game engine</sys:String>
     <sys:String x:Key="Str_ControlCenter_059">Game-session memory guard</sys:String>
     <sys:String x:Key="Str_ControlCenter_060">Restore suspended apps</sys:String>
+    <sys:String x:Key="Str_ControlCenter_062">Pick a row in the table to see details, priority, and CPU affinity.</sys:String>
     <sys:String x:Key="Str_ControlCenter_061">When a game is open, GearShift suspends and trims browsers and cloud sync to free RAM, and resumes them when the session ends. It never touches the game, the system, audio, or communication/media apps.</sys:String>
-    <sys:String x:Key="Str_GameEngine_001">GAME ENGINE</sys:String>
+    <sys:String x:Key="Str_GameEngine_001">Game engine</sys:String>
     <sys:String x:Key="Str_GameEngine_002">Applies optional settings when a game starts and restores them when it closes. With no active game, nothing on the system changes.</sys:String>
     <sys:String x:Key="Str_GameEngine_003">Enable automatic per-game profiles</sys:String>
     <sys:String x:Key="Str_GameEngine_004">Apply to automatically detected games</sys:String>
     <sys:String x:Key="Str_GameEngine_005">Games without a custom profile use the automatic settings below. Everything is restored when the game closes.</sys:String>
     <sys:String x:Key="Str_GameEngine_006">Only on AC power</sys:String>
     <sys:String x:Key="Str_GameEngine_007">The timer and power plan are not changed while the device runs on battery.</sys:String>
-    <sys:String x:Key="Str_GameEngine_008">AUTOMATIC SETTINGS</sys:String>
+    <sys:String x:Key="Str_GameEngine_008">Automatic settings</sys:String>
     <sys:String x:Key="Str_GameEngine_009">Defaults for games without a profile or with «Use automatic settings».</sys:String>
     <sys:String x:Key="Str_GameEngine_010">CPU affinity by topology</sys:String>
     <sys:String x:Key="Str_GameEngine_011">High-resolution timer</sys:String>
@@ -683,7 +692,7 @@
     <sys:String x:Key="Str_GameEngine_026">High performance</sys:String>
     <sys:String x:Key="Str_GameEngine_027">Ultimate performance</sys:String>
     <sys:String x:Key="Str_GameEngine_028">Balanced</sys:String>
-    <sys:String x:Key="Str_GameEngine_029">PER-GAME PROFILES</sys:String>
+    <sys:String x:Key="Str_GameEngine_029">Per-game profiles</sys:String>
     <sys:String x:Key="Str_GameEngine_030">Create custom profiles per executable. If you do not customize a profile, it inherits the automatic settings.</sys:String>
     <sys:String x:Key="Str_GameEngine_031">Add profile</sys:String>
     <sys:String x:Key="Str_GameEngine_032">E.g.: Cyberpunk2077.exe</sys:String>

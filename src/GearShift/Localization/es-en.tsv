@@ -30,9 +30,9 @@ Guardar configuración	Save settings
 Edge, Chrome, Brave, Firefox y Opera. Se omiten si están abiertos.	Edge, Chrome, Brave, Firefox, and Opera. Skipped while open.
 Cachés D3D, NVIDIA, AMD e Intel; se reconstruyen al abrir el juego o la app.	D3D, NVIDIA, AMD, and Intel caches; rebuilt when you open the game or app.
 Discord, Teams clásico y Spotify. Se omiten si están abiertos.	Discord, classic Teams, and Spotify. Skipped while open.
-CPU DEL SISTEMA	SYSTEM CPU
-MEMORIA EN USO	MEMORY IN USE
-PROCESOS VISIBLES	VISIBLE PROCESSES
+CPU del sistema	System CPU
+Memoria en uso	Memory in use
+Procesos visibles	Visible processes
 Buscar un proceso	Search for a process
 Procesos críticos y juegos detectados protegidos	Critical processes and detected games are protected
 Guardada	Saved
@@ -43,13 +43,13 @@ Prioridad	Priority
 Núcleos permitidos	Allowed cores
 Selecciona un proceso para cargar sus núcleos.	Select a process to load its cores.
 TOPOLOGÍA CPU (CPU SETS)	CPU TOPOLOGY (CPU SETS)
-REGLAS PERMANENTES	PERSISTENT RULES
+Reglas permanentes	Persistent rules
 Prioridad y núcleos aplicados al abrir el programa.	Priority and cores applied when the program opens.
 Aún no hay reglas guardadas.	No saved rules yet.
 Suspender congela el proceso temporalmente. El Modo Turbo ajusta el proceso en primer plano.	Suspend freezes the process temporarily. Turbo Mode tunes the foreground process.
-MODO TURBO Y TOPOLOGÍA	TURBO MODE AND TOPOLOGY
+Modo Turbo y topología	Turbo Mode and topology
 Prioriza automáticamente el juego o la aplicación activa asignándole mayor prioridad de CPU y E/S.	Automatically prioritizes the active game or application by giving it higher CPU and I/O priority.
-REVLIMITER DINÁMICO	DYNAMIC REVLIMITER
+RevLimiter dinámico	Dynamic RevLimiter
 Limita automáticamente procesos en segundo plano que acaparan procesador, protegiendo tu juego, la ventana activa y los servicios críticos.	Automatically throttles background processes that hog the CPU, protecting your game, the active window, and critical services.
 Procesos y Topología CPU	Processes & CPU Topology
 Turbo y RevLimiter	Turbo & RevLimiter
@@ -273,11 +273,11 @@ Gráficos	Graphics
 Red	Network
 Actividad reciente	Recent activity
 Las acciones que ejecutes aparecerán aquí.	Actions you run will appear here.
-MONITOR EN VIVO (CPU · GPU · LATENCIA · RAM)	LIVE MONITOR (CPU · GPU · LATENCY · RAM)
+Monitor en vivo (CPU · GPU · latencia · RAM)	Live monitor (CPU · GPU · latency · RAM)
 GPU (NVAPI)	GPU (NVAPI)
 DPC / ISR	DPC / ISR
 STANDBY / LIBRE	STANDBY / FREE
-COMPARATIVA ANTES / DESPUÉS (MÉTRICAS REALES)	BEFORE / AFTER COMPARISON (REAL METRICS)
+Comparativa antes y después	Before and after comparison
 Nota de reproducibilidad: cierra descargas o apps pesadas en segundo plano y espera estabilidad térmica antes de comparar Antes vs. Después. FPS, 1%/0.1% lows y frametimes requieren un proveedor externo (ETW/PresentMon) y no se estiman aquí.	Reproducibility note: close downloads or heavy background apps and wait for thermal stability before comparing Before vs. After. FPS, 1%/0.1% lows, and frametimes require an external provider (ETW/PresentMon) and are not estimated here.
 Resumen y Autopilot	Overview & Autopilot
 Telemetría y Benchmark A/B	Telemetry & A/B Benchmark
@@ -295,9 +295,9 @@ Actualizar muestra	Refresh sample
 Medir precisión del reloj	Measure clock precision
 GPU y reglas en pausa	GPU and rules paused
 GPU y reglas activas	GPU and rules active
-LATENCIA DEL SISTEMA (DPC / ISR)	SYSTEM LATENCY (DPC / ISR)
+Latencia del sistema (DPC / ISR)	System latency (DPC / ISR)
 Mide el tiempo que los controladores retienen el procesador. Valores bajos evitan micro-tirones en audio, ratón y juegos.	Measures how long drivers hold the processor. Low values prevent micro-stutter in audio, mouse input, and games.
-PRECISIÓN DEL TEMPORIZADOR DE WINDOWS	WINDOWS TIMER PRECISION
+Precisión del temporizador de Windows	Windows timer precision
 Comprueba la resolución actual del reloj del sistema y el tiempo real de respuesta al despertar.	Checks the current system clock resolution and the real wake-up response time.
 Aísla GPU, USB xHCI (ratón/teclado) y Red en núcleos separados para evitar competencia de interrupciones. Requiere reiniciar.	Isolates GPU, USB xHCI (mouse/keyboard), and Network on separate cores to avoid interrupt contention. Requires restart.
 No se han listado dispositivos todavía. Pulsa «Reescanear PCIe» para detectarlos.	No devices listed yet. Click “Rescan PCIe” to detect them.
@@ -317,6 +317,11 @@ Reescanear PCIe	Rescan PCIe
 Activar MSI/MSI-X	Enable MSI/MSI-X
 Aplicar al dispositivo seleccionado	Apply to selected device
 Restaurar a automático	Restore to automatic
+Tiempo DPC	DPC time
+Tiempo ISR	ISR time
+DPC por segundo	DPCs per second
+Si la latencia es alta	If latency is high
+Actualiza los controladores de chipset, GPU y red. Si el problema continúa, prueba el enrutamiento de interrupciones (MSI-X) y las colas RSS en sus pestañas.	Update chipset, GPU, and network drivers. If the issue persists, try interrupt routing (MSI-X) and RSS queues in their tabs.
 Alinear RSS óptimo	Align optimal RSS
 Alinear RSS del adaptador	Align adapter RSS
 Restaurar RSS previo	Restore previous RSS
@@ -418,13 +423,14 @@ Buscar cambios aplicados	Search applied changes
 Lista de cambios reversibles	List of reversible changes
 Tipografía Inter · SIL Open Font License.	Inter typeface · SIL Open Font License.
 Sigue activo al cerrar esta ventana; usa Detener motor para finalizarlo. Revisa RAM y limpieza cada 5 s y las curvas de GPU cada 3 s, recarga la configuración guardada y espera a que la CPU baje del 82% antes de limpiar RAM. Al iniciar Windows reaplica los relojes, el voltaje y la curva V/F confirmados, y mantiene la curva del ventilador. El Modo Turbo detecta el juego en ejecución y ajusta su prioridad; los cambios se restauran al desactivarlo o al detener el motor.	Keeps running after closing this window; use Stop engine to end it. Checks RAM and cleanup every 5 s and GPU curves every 3 s, reloads saved settings, and waits for CPU to drop below 82% before cleaning RAM. On Windows startup it re-applies confirmed clocks, voltage, and the V/F curve, and keeps the fan curve. Turbo Mode detects the running game and adjusts its priority; changes are restored when you disable it or stop the engine.
-Preferencias y Perfiles JSON	Preferences & JSON Profiles
-Registro de Sesión	Session Log
+Preferencias	Preferences
+Registro de sesión	Session log
 Exportar perfil JSON	Export JSON profile
 Sigue el tema claro u oscuro de Windows	Follows the Windows light or dark theme
 Al desactivarlo se mantiene el acento de GearShift.	When disabled, GearShift's own accent is kept.
 La licencia viaja dentro del ejecutable, sin archivos adicionales	The license is embedded in the executable, with no extra files
 Ejecutable personalizado	Custom executable
+Quitar ejecutable	Remove executable
 Atajos de teclado	Keyboard shortcuts
 Todo se puede manejar sin ratón.	Everything can be done without a mouse.
 Sobre GearShift	About GearShift
@@ -441,7 +447,7 @@ Restaurar todo	Restore all
 Devuelve a su estado original todas las entradas que GearShift haya cambiado.	Returns every entry changed by GearShift to its original state.
 Desactivar	Disable
 Activar	Enable
-PERFIL DE SELECCIÓN	SELECTION PROFILE
+Perfil de selección	Selection profile
 Buscar por nombre, descripción o notas	Search by name, description, or notes
 AJUSTE	TWEAK
 Recomendado	Recommended
@@ -1171,10 +1177,13 @@ Se volverá a abrir al iniciar sesión.	It will open again at sign-in.
 Secundaria	Secondary
 Selecciona al menos un núcleo.	Select at least one core.
 Selecciona primero un dispositivo PCIe de la lista.	Select a PCIe device from the list first.
+Selecciona un dispositivo de la lista para aplicar cambios.	Select a device from the list to apply changes.
+Selecciona un adaptador de la lista para ajustar sus colas.	Select an adapter from the list to tune its queues.
 Selecciona todos los tweaks disponibles excepto Debloat y acciones puntuales; incluye ajustes moderados y avanzados que requieren criterio. Quedan fuera los que reducen la seguridad o dependen del hardware (integridad de memoria, modo de baja latencia de la red y pausa de la indexación): márcalos a mano si los necesitas.	Selects all available tweaks except Debloat and one-off actions; includes moderate and advanced tweaks that require judgment. Those that reduce security or depend on hardware (memory integrity, network low-latency mode, and indexing pause) are excluded: select them manually if needed.
 Selecciona un adaptador de red de la lista.	Select a network adapter from the list.
 Selecciona un proceso	Select a process
 Selecciona un proceso para ver su ruta y detalles.	Select a process to view its path and details.
+Ruta: {0}\nInicio: {1}  ·  Subprocesos: {2}  ·  Identificadores: {3}	Path: {0}\nStarted: {1}  ·  Threads: {2}  ·  Handles: {3}
 Selecciona un proceso.	Select a process.
 Selección conservadora: privacidad y ajustes seguros recomendados para el uso diario.	Conservative selection: privacy and recommended safe tweaks for daily use.
 Servicios Xbox deshabilitados: {0}.	Xbox services disabled: {0}.

@@ -1,4 +1,4 @@
-﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
     <!-- Navegación -->
@@ -135,9 +135,9 @@
     <sys:String x:Key="Str_Cleaner_031">Discord, Teams clásico y Spotify. Se omiten si están abiertos.</sys:String>
 
     <!-- ControlCenterView.xaml -->
-    <sys:String x:Key="Str_ControlCenter_001">CPU DEL SISTEMA</sys:String>
-    <sys:String x:Key="Str_ControlCenter_002">MEMORIA EN USO</sys:String>
-    <sys:String x:Key="Str_ControlCenter_003">PROCESOS VISIBLES</sys:String>
+    <sys:String x:Key="Str_ControlCenter_001">CPU del sistema</sys:String>
+    <sys:String x:Key="Str_ControlCenter_002">Memoria en uso</sys:String>
+    <sys:String x:Key="Str_ControlCenter_003">Procesos visibles</sys:String>
     <sys:String x:Key="Str_ControlCenter_004">Buscar un proceso</sys:String>
     <sys:String x:Key="Str_ControlCenter_005">Procesos críticos y juegos detectados protegidos</sys:String>
     <sys:String x:Key="Str_ControlCenter_006">Guardada</sys:String>
@@ -148,13 +148,13 @@
     <sys:String x:Key="Str_ControlCenter_011">Núcleos permitidos</sys:String>
     <sys:String x:Key="Str_ControlCenter_012">Selecciona un proceso para cargar sus núcleos.</sys:String>
     <sys:String x:Key="Str_ControlCenter_013">TOPOLOGÍA CPU (CPU SETS)</sys:String>
-    <sys:String x:Key="Str_ControlCenter_014">REGLAS PERMANENTES</sys:String>
+    <sys:String x:Key="Str_ControlCenter_014">Reglas permanentes</sys:String>
     <sys:String x:Key="Str_ControlCenter_015">Prioridad y núcleos aplicados al abrir el programa.</sys:String>
     <sys:String x:Key="Str_ControlCenter_016">Aún no hay reglas guardadas.</sys:String>
     <sys:String x:Key="Str_ControlCenter_017">Suspender congela el proceso temporalmente. El Modo Turbo ajusta el proceso en primer plano.</sys:String>
-    <sys:String x:Key="Str_ControlCenter_018">MODO TURBO Y TOPOLOGÍA</sys:String>
+    <sys:String x:Key="Str_ControlCenter_018">Modo Turbo y topología</sys:String>
     <sys:String x:Key="Str_ControlCenter_019">Prioriza automáticamente el juego o la aplicación activa asignándole mayor prioridad de CPU y E/S.</sys:String>
-    <sys:String x:Key="Str_ControlCenter_020">REVLIMITER DINÁMICO</sys:String>
+    <sys:String x:Key="Str_ControlCenter_020">RevLimiter dinámico</sys:String>
     <sys:String x:Key="Str_ControlCenter_021">Limita automáticamente procesos en segundo plano que acaparan procesador, protegiendo tu juego, la ventana activa y los servicios críticos.</sys:String>
     <sys:String x:Key="Str_ControlCenter_022">Procesos y Topología CPU</sys:String>
     <sys:String x:Key="Str_ControlCenter_023">Turbo y RevLimiter</sys:String>
@@ -394,12 +394,12 @@
     <sys:String x:Key="Str_Home_032">Red</sys:String>
     <sys:String x:Key="Str_Home_033">Actividad reciente</sys:String>
     <sys:String x:Key="Str_Home_034">Las acciones que ejecutes aparecerán aquí.</sys:String>
-    <sys:String x:Key="Str_Home_035">MONITOR EN VIVO (CPU · GPU · LATENCIA · RAM)</sys:String>
+    <sys:String x:Key="Str_Home_035">Monitor en vivo (CPU · GPU · latencia · RAM)</sys:String>
     <sys:String x:Key="Str_Home_036">CPU</sys:String>
     <sys:String x:Key="Str_Home_037">GPU (NVAPI)</sys:String>
     <sys:String x:Key="Str_Home_038">DPC / ISR</sys:String>
     <sys:String x:Key="Str_Home_039">STANDBY / LIBRE</sys:String>
-    <sys:String x:Key="Str_Home_040">COMPARATIVA ANTES / DESPUÉS (MÉTRICAS REALES)</sys:String>
+    <sys:String x:Key="Str_Home_040">Comparativa antes y después</sys:String>
     <sys:String x:Key="Str_Home_041">Nota de reproducibilidad: cierra descargas o apps pesadas en segundo plano y espera estabilidad térmica antes de comparar Antes vs. Después. FPS, 1%/0.1% lows y frametimes requieren un proveedor externo (ETW/PresentMon) y no se estiman aquí.</sys:String>
     <sys:String x:Key="Str_Home_042">Resumen y Autopilot</sys:String>
     <sys:String x:Key="Str_Home_043">Telemetría y Benchmark A/B</sys:String>
@@ -423,9 +423,9 @@
     <sys:String x:Key="Str_Home_061">Descargar PresentMon</sys:String>
 
     <!-- LatencyNetworkView.xaml -->
-    <sys:String x:Key="Str_LatencyNetwork_001">LATENCIA DEL SISTEMA (DPC / ISR)</sys:String>
+    <sys:String x:Key="Str_LatencyNetwork_001">Latencia del sistema (DPC / ISR)</sys:String>
     <sys:String x:Key="Str_LatencyNetwork_002">Mide el tiempo que los controladores retienen el procesador. Valores bajos evitan micro-tirones en audio, ratón y juegos.</sys:String>
-    <sys:String x:Key="Str_LatencyNetwork_003">PRECISIÓN DEL TEMPORIZADOR DE WINDOWS</sys:String>
+    <sys:String x:Key="Str_LatencyNetwork_003">Precisión del temporizador de Windows</sys:String>
     <sys:String x:Key="Str_LatencyNetwork_004">Comprueba la resolución actual del reloj del sistema y el tiempo real de respuesta al despertar.</sys:String>
     <sys:String x:Key="Str_LatencyNetwork_005">Aísla GPU, USB xHCI (ratón/teclado) y Red en núcleos separados para evitar competencia de interrupciones. Requiere reiniciar.</sys:String>
     <sys:String x:Key="Str_LatencyNetwork_006">No se han listado dispositivos todavía. Pulsa «Reescanear PCIe» para detectarlos.</sys:String>
@@ -448,6 +448,13 @@
     <sys:String x:Key="Str_LatencyNetwork_023">Alinear RSS óptimo</sys:String>
     <sys:String x:Key="Str_LatencyNetwork_024">Alinear RSS del adaptador</sys:String>
     <sys:String x:Key="Str_LatencyNetwork_025">Restaurar RSS previo</sys:String>
+    <sys:String x:Key="Str_LatencyNetwork_026">Tiempo DPC</sys:String>
+    <sys:String x:Key="Str_LatencyNetwork_027">Tiempo ISR</sys:String>
+    <sys:String x:Key="Str_LatencyNetwork_028">DPC por segundo</sys:String>
+    <sys:String x:Key="Str_LatencyNetwork_029">Si la latencia es alta</sys:String>
+    <sys:String x:Key="Str_LatencyNetwork_030">Actualiza los controladores de chipset, GPU y red. Si el problema continúa, prueba el enrutamiento de interrupciones (MSI-X) y las colas RSS en sus pestañas.</sys:String>
+    <sys:String x:Key="Str_LatencyNetwork_031">Selecciona un dispositivo de la lista para aplicar cambios.</sys:String>
+    <sys:String x:Key="Str_LatencyNetwork_032">Selecciona un adaptador de la lista para ajustar sus colas.</sys:String>
 
     <!-- LogView.xaml -->
     <sys:String x:Key="Str_Log_001">Filtrar por texto</sys:String>
@@ -542,11 +549,11 @@
     <!-- RevertView.xaml -->
     <sys:String x:Key="Str_Revert_001">Buscar un cambio aplicado</sys:String>
     <sys:String x:Key="Str_Revert_002">CAMBIO REVERSIBLE</sys:String>
-    <sys:String x:Key="Str_Revert_003">ORIGEN</sys:String>
+    <sys:String x:Key="Str_Revert_003">Estado</sys:String>
     <sys:String x:Key="Str_Revert_004">Reversible</sys:String>
     <sys:String x:Key="Str_Revert_005">Nada que revertir</sys:String>
     <sys:String x:Key="Str_Revert_006">Prueba otro término o actualiza los estados del sistema.</sys:String>
-    <sys:String x:Key="Str_Revert_007">RECUPERACIÓN</sys:String>
+    <sys:String x:Key="Str_Revert_007">Recuperación</sys:String>
     <sys:String x:Key="Str_Revert_008">cambios con restauración disponible</sys:String>
     <sys:String x:Key="Str_Revert_009">Qué se puede recuperar</sys:String>
     <sys:String x:Key="Str_Revert_010">Registro de Windows</sys:String>
@@ -567,13 +574,14 @@
     <!-- SettingsView.xaml -->
     <sys:String x:Key="Str_Settings_001">Tipografía Inter · SIL Open Font License.</sys:String>
     <sys:String x:Key="Str_Settings_002">Sigue activo al cerrar esta ventana; usa Detener motor para finalizarlo. Revisa RAM y limpieza cada 5 s y las curvas de GPU cada 3 s, recarga la configuración guardada y espera a que la CPU baje del 85% antes de limpiar RAM. Si la personalización de GPU está activada, al iniciar Windows reaplica los relojes, el voltaje y la curva V/F confirmados, y mantiene la curva del ventilador. El Modo Turbo detecta el juego en ejecución y ajusta su prioridad; los cambios se restauran al desactivarlo o al detener el motor.</sys:String>
-    <sys:String x:Key="Str_Settings_003">Preferencias y Perfiles JSON</sys:String>
-    <sys:String x:Key="Str_Settings_004">Registro de Sesión</sys:String>
+    <sys:String x:Key="Str_Settings_003">Preferencias</sys:String>
+    <sys:String x:Key="Str_Settings_004">Registro de sesión</sys:String>
     <sys:String x:Key="Str_Settings_005">Exportar perfil JSON</sys:String>
     <sys:String x:Key="Str_Settings_006">Sigue el tema claro u oscuro de Windows</sys:String>
     <sys:String x:Key="Str_Settings_007">Al desactivarlo se mantiene el acento de GearShift.</sys:String>
     <sys:String x:Key="Str_Settings_008">La licencia viaja dentro del ejecutable, sin archivos adicionales</sys:String>
     <sys:String x:Key="Str_Settings_009">Ejecutable personalizado</sys:String>
+    <sys:String x:Key="Str_Settings_RemoveTurboExe">Quitar ejecutable</sys:String>
 
     <!-- ShortcutsDialog.xaml -->
     <sys:String x:Key="Str_Shortcuts_001">Atajos de teclado</sys:String>
@@ -600,7 +608,7 @@
     <sys:String x:Key="Str_Startup_014">Activar</sys:String>
 
     <!-- TweaksView.xaml -->
-    <sys:String x:Key="Str_Tweaks_001">PERFIL DE SELECCIÓN</sys:String>
+    <sys:String x:Key="Str_Tweaks_001">Perfil de selección</sys:String>
     <sys:String x:Key="Str_Tweaks_002">Buscar por nombre, descripción o notas</sys:String>
     <sys:String x:Key="Str_Tweaks_003">AJUSTE</sys:String>
     <sys:String x:Key="Str_Tweaks_004">ESTADO</sys:String>
@@ -654,15 +662,16 @@
     <sys:String x:Key="Str_ControlCenter_058">Motor de juego</sys:String>
     <sys:String x:Key="Str_ControlCenter_059">Guarda de memoria por sesión de juego</sys:String>
     <sys:String x:Key="Str_ControlCenter_060">Restaurar apps suspendidas</sys:String>
+    <sys:String x:Key="Str_ControlCenter_062">Elige una fila de la tabla para ver detalles, prioridad y afinidad de CPU.</sys:String>
     <sys:String x:Key="Str_ControlCenter_061">Con un juego abierto, GearShift suspende y recorta los navegadores y la sincronización en la nube para liberar RAM, y los reanuda al terminar la sesión. Nunca toca el juego, el sistema, el audio, ni las apps de comunicación o multimedia.</sys:String>
-    <sys:String x:Key="Str_GameEngine_001">MOTOR DE JUEGO</sys:String>
+    <sys:String x:Key="Str_GameEngine_001">Motor de juego</sys:String>
     <sys:String x:Key="Str_GameEngine_002">Aplica ajustes opcionales al abrir un juego y los restaura al cerrarlo. Sin juegos activos no cambia nada del sistema.</sys:String>
     <sys:String x:Key="Str_GameEngine_003">Activar perfiles automáticos por juego</sys:String>
     <sys:String x:Key="Str_GameEngine_004">Aplicar a juegos detectados automáticamente</sys:String>
     <sys:String x:Key="Str_GameEngine_005">Sin perfil propio se usan los ajustes automáticos de abajo. Al cerrar el juego se restaura todo.</sys:String>
     <sys:String x:Key="Str_GameEngine_006">Solo con batería conectada (AC)</sys:String>
     <sys:String x:Key="Str_GameEngine_007">El temporizador y el plan de energía no se cambian cuando el equipo usa batería.</sys:String>
-    <sys:String x:Key="Str_GameEngine_008">AJUSTES AUTOMÁTICOS</sys:String>
+    <sys:String x:Key="Str_GameEngine_008">Ajustes automáticos</sys:String>
     <sys:String x:Key="Str_GameEngine_009">Valores por defecto para juegos sin perfil o con «Usar ajustes automáticos».</sys:String>
     <sys:String x:Key="Str_GameEngine_010">Afinidad CPU por topología</sys:String>
     <sys:String x:Key="Str_GameEngine_011">Temporizador de alta resolución</sys:String>
@@ -683,7 +692,7 @@
     <sys:String x:Key="Str_GameEngine_026">Alto rendimiento</sys:String>
     <sys:String x:Key="Str_GameEngine_027">Máximo rendimiento</sys:String>
     <sys:String x:Key="Str_GameEngine_028">Equilibrado</sys:String>
-    <sys:String x:Key="Str_GameEngine_029">PERFILES POR JUEGO</sys:String>
+    <sys:String x:Key="Str_GameEngine_029">Perfiles por juego</sys:String>
     <sys:String x:Key="Str_GameEngine_030">Crea perfiles propios por ejecutable. Si no personalizas un perfil, hereda los ajustes automáticos.</sys:String>
     <sys:String x:Key="Str_GameEngine_031">Añadir perfil</sys:String>
     <sys:String x:Key="Str_GameEngine_032">Ej.: Cyberpunk2077.exe</sys:String>
