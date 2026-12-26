@@ -46,7 +46,7 @@ public static partial class TweakCatalog
                     Remove-AppxPackage -Package $package.PackageFullName -AllUsers -ErrorAction Stop
                 }
                 foreach ($package in $provisioned) {
-                    Remove-AppxProvisionedPackage -Online -PackageName $package.PackageName -AllUsers -ErrorAction Stop | Out-Null
+                    Remove-AppxProvisionedPackage -Online -PackageName $package.PackageName -ErrorAction Stop | Out-Null
                 }
 
                 $remaining = @(Get-AppxPackage -AllUsers -ErrorAction Stop | Where-Object { $names -contains $_.Name })
@@ -58,13 +58,6 @@ public static partial class TweakCatalog
                 Get-Process -Name 'WidgetService', 'Widgets', 'WindowsWidgets' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
                 'Paquetes de Widgets retirados para todos los usuarios.'
                 """;
-            var removed = ShellRunner.PowerShell(removeScript, 120000);
-            if (!removed.ok)
-            {
-                ctx.Backup.RestoreRegistryForTweak(id);
-                return new(false, L.Tr("No se pudieron retirar los paquetes de Widgets. Se restauraron las directivas: {0}", removed.msg));
-            }
-
             var taskbarSet = RegistryHelper.SetValue(RegistryHive.CurrentUser, "64", advanced,
                 "TaskbarDa", 0, RegistryValueKind.DWord);
             var allowSet = RegistryHelper.SetValue(RegistryHive.LocalMachine, "64", dsh,
@@ -74,7 +67,14 @@ public static partial class TweakCatalog
             if (!taskbarSet || !allowSet || !boardSet)
             {
                 ctx.Backup.RestoreRegistryForTweak(id);
-                return new(false, "Los paquetes se retiraron, pero no se pudieron escribir todas las directivas. Se restauró el estado anterior de las directivas; vuelve a aplicar para completar el bloqueo.");
+                return new(false, "No se pudieron escribir las directivas de Widgets (¿se ejecuta como administrador?). No se hicieron cambios.");
+            }
+
+            var removed = ShellRunner.PowerShell(removeScript, 120000);
+            if (!removed.ok)
+            {
+                ctx.Backup.RestoreRegistryForTweak(id);
+                return new(false, L.Tr("No se pudieron retirar los paquetes de Widgets. Se restauraron las directivas: {0}", removed.msg));
             }
 
             var verified = DetectWidgetsRemoval();
@@ -150,7 +150,7 @@ public static partial class TweakCatalog
                         Remove-AppxPackage -Package $package.PackageFullName -AllUsers -ErrorAction Stop
                     }
                     foreach ($package in @($provisioned | Where-Object { $_.DisplayName -eq $name })) {
-                        Remove-AppxProvisionedPackage -Online -PackageName $package.PackageName -AllUsers -ErrorAction Stop | Out-Null
+                        Remove-AppxProvisionedPackage -Online -PackageName $package.PackageName -ErrorAction Stop | Out-Null
                     }
                 }
                 foreach ($service in @('GamingServices', 'GamingServicesNet')) {
@@ -326,7 +326,9 @@ public static partial class TweakCatalog
                 $candidates = @(
                     "$env:windir\SysWOW64\OneDriveSetup.exe",
                     "$env:windir\System32\OneDriveSetup.exe",
-                    "$env:LOCALAPPDATA\Microsoft\OneDrive\Update\OneDriveSetup.exe"
+                    "$env:LOCALAPPDATA\Microsoft\OneDrive\Update\OneDriveSetup.exe",
+                    "$env:ProgramFiles\Microsoft OneDrive\OneDriveSetup.exe",
+                    "${env:ProgramFiles(x86)}\Microsoft OneDrive\OneDriveSetup.exe"
                 )
                 $appRoot = Join-Path $env:LOCALAPPDATA 'Microsoft\OneDrive'
                 if (Test-Path -LiteralPath $appRoot) {
@@ -336,7 +338,11 @@ public static partial class TweakCatalog
                 $installer = $candidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -Unique | Select-Object -First 1
                 if ($installer) {
                     $process = Start-Process -FilePath $installer -ArgumentList '/uninstall' -Wait -PassThru -WindowStyle Hidden
-                    if ($process.ExitCode -ne 0) { throw "El desinstalador de OneDrive terminó con código $($process.ExitCode)." }
+                    # OneDriveSetup.exe puede devolver un código distinto de cero aunque la desinstalación se complete.
+                    # No se trata como fatal: la verificación final confirmará si OneDrive sigue presente.
+                    if ($process.ExitCode -ne 0) {
+                        Write-Warning "El desinstalador de OneDrive terminó con código $($process.ExitCode)."
+                    }
                 } else {
                     $winget = Get-Command winget.exe -ErrorAction SilentlyContinue
                     if ($winget) {
