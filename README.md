@@ -1,68 +1,146 @@
-﻿# GearShift 2.7.1
+﻿# GearShift 2.7.2
 
-Optimizador para Windows 11, con soporte básico de Windows 10. Está hecho en WPF y .NET 11. Reúne ajustes reversibles, limpieza, liberación de RAM, control de procesos y arranque, y afinado de GPU NVIDIA sin instalar runtimes aparte.
+**Windows optimization made safe, reversible, and human.**
 
-## Dos entregas
+GearShift is a Windows 10/11 optimizer built in WPF and .NET 11. It brings together performance tweaks, system cleanup, RAM management, process control, startup management, and NVIDIA GPU tuning — all without requiring extra runtimes. Every change is tracked and reversible, so you can tune your system with confidence.
 
-- **Portátil**: descomprime el ZIP y abre `GearShift.exe` como administrador. Todo queda en esa carpeta: no instala motor ni tareas. Si mueves el EXE, llévate también las DLL.
-- **Instalador**: copia la app a `Program Files\GearShift`; la configuración va a `%AppData%\GearShift` y los respaldos a `%ProgramData%\GearShift`. Puede mantener el motor en segundo plano y arrancar con Windows. Al desinstalar eliges entre restaurar lo que tenga respaldo y borrar todo (**Full Remove**) o quitar la app dejando los ajustes (**Keep tweaks**).
+## Who is this for
 
-## Qué trae
+GearShift is built for anyone who wants their Windows PC to run smoother — gamers looking for lower latency, power users debloating their system, or anyone who just wants their computer to feel faster without installing a dozen separate tools. It's designed for people who care about control and safety: nothing is applied blindly, and every tweak can be undone.
 
-- **Ajustes y perfiles**: rendimiento, red, sistema y debloat. Cada cambio guarda el estado anterior cuando se puede revertir, y los perfiles marcan el riesgo. Incluye un ajuste de velocidad de descarga que revisa la ventana TCP, los búferes de red y la reserva QoS.
-- **Turbo y reglas**: sube al juego que está en marcha (CPU, hilo principal, E/S y sin EcoQoS). Las reglas de prioridad y afinidad se aplican por programa.
-- **GPU NVIDIA**: telemetría, curvas de ventilador y curva V/F leída de la tarjeta con NVAPI. La curva V/F usa puntos fijos cada 25 mV desde 450 mV y un límite de voltaje máximo que aplana la curva para undervolt y control térmico. Comprueba lo que escribe y bloquea el ventilador manual en portátiles por seguridad. La curva del ventilador usa histéresis para no ir dando saltos. En Ajustes puedes decidir si el motor reaplica la personalización de GPU al arrancar.
-- **Limpieza y RAM**: una única optimización automática combina el recorte de working sets y la purga de la lista Standby cuando hay presión de memoria, la CPU está por debajo del 85 % y ha pasado al menos 1 minuto. Con un juego abierto protege el juego y sus procesos hijos, recorta solo procesos secundarios ocultos y conserva Standby para evitar tirones; nunca toca el compositor, el audio, el shell ni la ventana activa. También quedan disponibles la limpieza manual y la purga de Standby.
-- **Reposo**: el motor no carga NVAPI si no hay curvas activas, reutiliza la detección de procesos y solo mira telemetría en las páginas que la enseñan.
+## What makes GearShift different
 
-## Idioma
+Most Windows optimizers are black boxes: they apply changes, leave clutter behind, and are hard to undo. GearShift takes a different approach:
 
-La interfaz está disponible en español e inglés. El selector de **Ajustes → Idioma de la interfaz** cambia al instante, sin reiniciar, los textos de la interfaz, los diálogos y los nombres y descripciones de ajustes y perfiles. Los mensajes nuevos (estado, avisos y registro) usan el idioma activo; las entradas ya generadas conservan el idioma con el que se mostraron.
+- **Reversible by design** — Every tweak saves the previous state before changing anything. You can roll back any change individually, or restore everything at uninstall.
+- **Two clean editions** — Use the **portable** ZIP (no installation, no resident engine, everything stays in one folder) or the **installer** (Program Files, background engine, optional startup with Windows).
+- **Bilingual interface** — Spanish and English, switched instantly without restarting.
+- **NVIDIA GPU tuning** — Real NVAPI telemetry, fan curves with hysteresis, and V/F curve editing with safety guards (manual fan control is locked on laptops).
+- **Smart cleanup** — RAM optimization that protects active games, never touches the compositor, audio, shell, or your active window.
+- **Turbo mode** — Boost the game you're playing right now with CPU, I/O, and EcoQoS priority adjustments.
 
-## Compilar
+## Key features
 
-Hace falta el SDK de .NET 11 e Inno Setup 6 o superior.
+### Tweaks and profiles
+
+Performance, network, system, and debloat tweaks organized by category. Each change saves its previous state when reversible, and profiles show the risk level so you know what you're getting into. Includes a network speed tweak that reviews the TCP window, network buffers, and QoS reservation.
+
+### Turbo and game rules
+
+Boost the game currently running with CPU priority, main thread boost, I/O priority, and EcoQoS exemption. Priority and affinity rules can be applied per program.
+
+### NVIDIA GPU control
+
+Telemetry, fan curves, and V/F curve reading via NVAPI. The V/F curve uses fixed points every 25 mV starting at 450 mV with a maximum voltage limit that flattens the curve for undervolting and thermal control. Input is validated, and manual fan control is blocked on laptops for safety. Fan curves use hysteresis to avoid constant switching. In Settings, you can choose whether the engine re-applies GPU customization at startup.
+
+### Cleanup and RAM
+
+A single automatic optimization combines working set trimming and Standby list purge when there's memory pressure, CPU is under 85%, and at least one minute has passed. With a game open, it protects the game and its child processes, trims only hidden secondary processes, and preserves Standby to avoid stutters — never touching the compositor, audio, shell, or active window. Manual cleanup and Standby purge are also available.
+
+### Debloat
+
+Remove Windows bloat safely:
+
+- **Widgets and News Panel (Win11)** — Removes Web Experience Pack and Widgets Platform Runtime for all users, blocks the panel with Group Policy.
+- **Xbox apps and Gaming Services** — Removes Xbox App, Game Bar, Identity Provider, and Gaming Services components.
+- **Xbox Live services** — Disables XblAuthManager, XblGameSave, XboxNetApiSvc, and XboxGipSvc (reversible).
+- **OneDrive** — Uninstalls the client, stops processes, removes the update task, disables auto-start and sync.
+- **Microsoft Edge** — Disables the sidebar, shopping assistant, and sponsored new tab content via Group Policy.
+- **AppX packages** — Remove individual provisioned and installed packages.
+
+### Language
+
+Interface available in Spanish and English. Switch instantly in **Settings → Interface language** without restarting. All interface text, dialogs, tweak names, and descriptions change immediately. New messages use the active language; existing log entries keep the language they were shown in.
+
+### Safety and reversibility
+
+- Every tweak that can be reversed saves its previous state first.
+- At uninstall, choose **Full Remove** (restore all backed-up tweaks and delete configuration) or **Keep tweaks** (remove the app but leave settings and backups intact).
+- The engine doesn't load NVAPI unless there are active curves, reuses process detection, and only checks telemetry on pages that display it.
+
+## Two editions
+
+| | Portable | Installer |
+|---|---|---|
+| **How to use** | Extract ZIP, run `GearShift.exe` as administrator | Install to `Program Files\GearShift` |
+| **Configuration** | Saved in the same folder | `%AppData%\GearShift` |
+| **Backups** | Same folder | `%ProgramData%\GearShift` |
+| **Background engine** | No | Optional, can start with Windows |
+| **Resident tasks** | None | Optional engine service |
+| **Move it** | Take the whole folder | Fixed installation |
+| **Uninstall** | Delete the folder | Uninstaller with Full Remove / Keep tweaks options |
+
+## Requirements
+
+- Windows 10 or Windows 11 (64-bit)
+- .NET 11 runtime (bundled with the installer, self-contained)
+- Administrator privileges (required for most tweaks)
+- For NVIDIA GPU control: NVIDIA driver with NVAPI support
+- On laptops, manual fan control is locked for safety
+
+## Building from source
+
+You need the .NET 11 SDK and Inno Setup 6 or later.
 
 ```powershell
 pwsh -File ./build-release.ps1
 ```
 
-Salen dos entregas separadas: `publish/win-x64` para el instalador y `publish/portable-win-x64` para el ZIP. El ZIP lleva `.portable` y la instalación `.installed`, así que no se mezclan.
+This produces two separate outputs:
 
-Para cambiar la versión (formato Major.Minor.Revision) antes de compilar:
+- `publish/win-x64` — for the installer
+- `publish/GearShift-Portable-<version>.zip` — the portable ZIP
+
+The ZIP carries a `.portable` marker and the installation carries `.installed`, so the two editions never mix.
+
+### Changing the version
+
+Version format is Major.Minor.Revision:
 
 ```powershell
-pwsh -File ./bump-version.ps1 2.6.2      # versión explícita
-pwsh -File ./bump-version.ps1 -Part Revision
+pwsh -File ./bump-version.ps1 2.6.2            # explicit version
+pwsh -File ./bump-version.ps1 -Part Revision   # bump revision from current
 ```
 
-Actualiza `GearShift.csproj`, el instalador Inno Setup y los readmes en un solo paso; la versión que se ve dentro de la app se lee del ensamblado, así que no hay literales que mantener.
+This updates `GearShift.csproj`, the Inno Setup installer script, and all readmes in one step. The in-app version is read from the assembly, so there are no version literals in C# code.
 
-Prueba rápida de los modos y de las comprobaciones internas:
+### Running tests
 
 ```powershell
 dotnet run --project tests/GearShift.ModeTests/GearShift.ModeTests.csproj
 dotnet run --project tests/GearShift.AuditTests/GearShift.AuditTests.csproj
 ```
 
-Para revisar la interfaz sin guardar cambios en la configuración real: `GearShift.exe --ui-shot=<carpeta>` (acepta `--theme=dark|light`, `--ui-shot-width=<px>` y `--ui-shot-height=<px>`). Un build de depuración con `-p:SkipElevation=true` no pide administrador.
+### UI screenshot mode
 
-## Estructura
+Review the interface without saving real settings:
 
-```text
-GearShift.slnx              # Solución principal (.NET 11)
-bump-version.ps1            # Actualiza Major.Minor.Revision en proyecto, instalador y readmes
-build-release.ps1           # Publica, empaqueta el ZIP portátil y compila el instalador
-src/GearShift/
-├── Assets/                 # Iconos y fuente Inter embebida
-├── Converters/             # Convertidores XAML
-├── Models/                 # Modelos de configuración, GPU, ajustes y procesos
-├── Services/               # Motor, NVAPI, respaldos, Turbo, RAM y limpieza
-├── Setup/                  # Script de Inno Setup y marcador .installed
-├── Themes/                 # Estilos y pinceles WPF
-├── Tweaks/                 # Catálogo de ajustes y perfiles
-├── ViewModels/             # ViewModels parciales por dominio
-└── Views/                  # Páginas, diálogos y controles WPF (gráficas y medidores)
-tests/GearShift.ModeTests/  # Pruebas de detección de modo instalado/portátil
-tests/GearShift.AuditTests/ # Comprobaciones de robustez, efectos, motor de juego y fase 3
+```powershell
+GearShift.exe --ui-shot=<folder>
 ```
+
+Accepts `--theme=dark|light`, `--ui-shot-width=<px>`, and `--ui-shot-height=<px>`. A debug build with `-p:SkipElevation=true` doesn't request administrator privileges.
+
+## Project structure
+
+```
+GearShift.slnx              # Main solution (.NET 11)
+bump-version.ps1            # Updates Major.Minor.Revision across project, installer, and readmes
+build-release.ps1           # Publishes, packages the portable ZIP, and compiles the installer
+src/GearShift/
+├── Assets/                 # Icons and embedded Inter font
+├── Converters/             # XAML value converters
+├── Models/                 # Configuration, GPU, tweak, and process models
+├── Services/               # Engine, NVAPI, backups, Turbo, RAM, cleanup
+├── Setup/                  # Inno Setup script and .installed marker
+├── Themes/                 # WPF styles and brushes
+├── Tweaks/                 # Tweak catalog and profiles
+├── ViewModels/             # ViewModels by domain
+└── Views/                  # WPF pages, dialogs, and controls
+tests/GearShift.ModeTests/  # Installed/portable mode detection tests
+tests/GearShift.AuditTests/ # Robustness, effects, game engine, and phase 3 audits
+```
+
+## License
+
+See the [LICENSE](LICENSE) file included with the application.
