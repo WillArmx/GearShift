@@ -1,6 +1,6 @@
-﻿# GearShift 2.7.2
+﻿# GearShift
 
-**Windows optimization made safe, reversible, and human.**
+**Deep, customizable and complete windows optimization.**
 
 GearShift is a Windows 10/11 optimizer built in WPF and .NET 11. It brings together performance tweaks, system cleanup, RAM management, process control, startup management, and NVIDIA GPU tuning — all without requiring extra runtimes. Every change is tracked and reversible, so you can tune your system with confidence.
 
@@ -14,7 +14,6 @@ Most Windows optimizers are black boxes: they apply changes, leave clutter behin
 
 - **Reversible by design** — Every tweak saves the previous state before changing anything. You can roll back any change individually, or restore everything at uninstall.
 - **Two clean editions** — Use the **portable** ZIP (no installation, no resident engine, everything stays in one folder) or the **installer** (Program Files, background engine, optional startup with Windows).
-- **Bilingual interface** — Spanish and English, switched instantly without restarting.
 - **NVIDIA GPU tuning** — Real NVAPI telemetry, fan curves with hysteresis, and V/F curve editing with safety guards (manual fan control is locked on laptops).
 - **Smart cleanup** — RAM optimization that protects active games, never touches the compositor, audio, shell, or your active window.
 - **Turbo mode** — Boost the game you're playing right now with CPU, I/O, and EcoQoS priority adjustments.
@@ -48,15 +47,15 @@ Remove Windows bloat safely:
 - **Microsoft Edge** — Disables the sidebar, shopping assistant, and sponsored new tab content via Group Policy.
 - **AppX packages** — Remove individual provisioned and installed packages.
 
-### Language
-
-Interface available in Spanish and English. Switch instantly in **Settings → Interface language** without restarting. All interface text, dialogs, tweak names, and descriptions change immediately. New messages use the active language; existing log entries keep the language they were shown in.
-
 ### Safety and reversibility
 
 - Every tweak that can be reversed saves its previous state first.
 - At uninstall, choose **Full Remove** (restore all backed-up tweaks and delete configuration) or **Keep tweaks** (remove the app but leave settings and backups intact).
 - The engine doesn't load NVAPI unless there are active curves, reuses process detection, and only checks telemetry on pages that display it.
+
+### Language
+
+Interface available in Spanish and English. Switch instantly in **Settings → Interface language** without restarting. All interface text, dialogs, tweak names, and descriptions change immediately. New messages use the active language; existing log entries keep the language they were shown in.
 
 ## Two editions
 
@@ -93,33 +92,6 @@ This produces two separate outputs:
 
 The ZIP carries a `.portable` marker and the installation carries `.installed`, so the two editions never mix.
 
-### Changing the version
-
-Version format is Major.Minor.Revision:
-
-```powershell
-pwsh -File ./bump-version.ps1 2.6.2            # explicit version
-pwsh -File ./bump-version.ps1 -Part Revision   # bump revision from current
-```
-
-This updates `GearShift.csproj`, the Inno Setup installer script, and all readmes in one step. The in-app version is read from the assembly, so there are no version literals in C# code.
-
-### Running tests
-
-```powershell
-dotnet run --project tests/GearShift.ModeTests/GearShift.ModeTests.csproj
-dotnet run --project tests/GearShift.AuditTests/GearShift.AuditTests.csproj
-```
-
-### UI screenshot mode
-
-Review the interface without saving real settings:
-
-```powershell
-GearShift.exe --ui-shot=<folder>
-```
-
-Accepts `--theme=dark|light`, `--ui-shot-width=<px>`, and `--ui-shot-height=<px>`. A debug build with `-p:SkipElevation=true` doesn't request administrator privileges.
 
 ## Project structure
 
