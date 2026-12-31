@@ -698,11 +698,17 @@ public partial class GpuView : UserControl, IPageActions
             var graphPoints = VfGraph.GetPoints();
             var (minFrequency, maxFrequency) = GpuVfCurveMath.GetFrequencyLimits(_vfBase.Values);
             var step = VfFrequencyStep;
+            var offset = Vm.GpuVfFrequencyOffsetMhz;
             for (var i = 0; i < _vfControlPoints.Count && i < graphPoints.Count; i++)
             {
+                // La gráfica dibuja frecuencia + desplazamiento global: un punto que sigue donde
+                // se dibujó no cambia, y en los demás se resta el desplazamiento antes de guardar.
+                var drawn = Math.Clamp(_vfControlPoints[i].FrequencyMhz + offset, minFrequency, maxFrequency);
+                if (Math.Abs(graphPoints[i].Y - drawn) < 0.5) continue;
+
                 // El voltaje permanece bloqueado en el escalón real detectado; el arrastre
                 // vertical solo cambia la frecuencia de ese punto.
-                var frequency = Math.Clamp((int)Math.Round(graphPoints[i].Y), minFrequency, maxFrequency);
+                var frequency = Math.Clamp((int)Math.Round(graphPoints[i].Y) - offset, minFrequency, maxFrequency);
                 _vfControlPoints[i].FrequencyMhz = GpuVfCurveMath.SnapDeltaToStep(
                     frequency, _vfControlPoints[i].BaseFrequencyMhz, step);
             }

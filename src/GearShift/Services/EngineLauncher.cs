@@ -14,6 +14,8 @@ public sealed class EngineLauncher
 {
     public const string SemaphoreName = @"Local\GearShiftEngine";
     public const string StopEventName = @"Local\GearShiftEngineStop";
+    /// <summary>Distingue el arranque desde la interfaz del inicio de sesión de Windows.</summary>
+    public const string StartedFromUiArgument = "--from-ui";
 
     private static readonly string DataDirectory = AppDataPaths.SharedDirectory;
     private static readonly string PidPath = Path.Combine(DataDirectory, "engine.pid");
@@ -43,7 +45,7 @@ public sealed class EngineLauncher
             using var process = Process.Start(new ProcessStartInfo
             {
                 FileName = executable,
-                Arguments = arguments,
+                Arguments = arguments + " " + StartedFromUiArgument,
                 WorkingDirectory = AppContext.BaseDirectory,
                 UseShellExecute = false,
                 CreateNoWindow = true,

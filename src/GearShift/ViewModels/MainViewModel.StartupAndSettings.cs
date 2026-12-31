@@ -81,6 +81,7 @@ public sealed partial class MainViewModel
         {
             if (Settings.GpuApplyOnStartup == value) return;
             Settings.GpuApplyOnStartup = value;
+            if (value) ResetGpuStartupGuard();
             _settingsService.ScheduleSave();
             OnPropertyChanged();
             OnPropertyChanged(nameof(GpuStartupStatusText));

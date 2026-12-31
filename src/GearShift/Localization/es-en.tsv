@@ -1706,3 +1706,12 @@ Se aplicarán {0} ajustes del nivel «{1}».\n\nCada cambio reversible guarda un
 El motor de GearShift se iniciará en segundo plano al terminar.	The GearShift engine will start in the background when it finishes.
 Configuración guiada aplicada: {0} ajustes y {1} limpiezas.	Guided setup applied: {0} tweaks and {1} cleanups.
 Configuración completada: {0} cambios aplicados y {1} no pudieron aplicarse. Revisa el registro para más detalles.	Setup completed: {0} changes applied and {1} could not be applied. Check the log for details.
+El perfil «{0}» no se aplicó por completo: {1}	The profile “{0}” was not fully applied: {1}
+La curva V/F se restauró, pero la memoria sigue con su desplazamiento: {0}	The V/F curve was restored, but the memory still has its offset: {0}
+MPO, Core Parking, Defender y NVIDIA: {0} restaurados, {1} con error.	MPO, Core Parking, Defender and NVIDIA: {0} restored, {1} with errors.
+MPO, Core Parking, Defender y el perfil NVIDIA	MPO, Core Parking, Defender and the NVIDIA profile
+No se pudo anotar la exclusión para poder retirarla después; no se cambió nada: {0}	Could not record the exclusion so it can be removed later; nothing was changed: {0}
+Windows no creó un punto nuevo: normalmente solo permite uno cada 24 horas. El último que existe es anterior a este momento.	Windows did not create a new restore point: it normally allows only one every 24 hours. The latest one is from before now.
+Windows Defender está desactivado y GearShift no pudo retirar estas exclusiones:\n\n{0}\n\nLa desinstalación continúa. Si vuelves a usar Defender, quítalas desde Seguridad de Windows.	Windows Defender is turned off and GearShift could not remove these exclusions:\n\n{0}\n\nThe uninstall will continue. If you use Defender again, remove them from Windows Security.
+Exclusiones de Defender: {0} sin retirar porque Defender está desactivado. Quedan anotadas para retirarlas cuando vuelva a estar activo.	Defender exclusions: {0} not removed because Defender is turned off. They stay on record so they can be removed when it is active again.
+La carpeta de datos {0} no es de confianza (es un enlace o tiene permisos ajenos) y no se pudo reemplazar. GearShift no la usará por seguridad: elimínala y vuelve a abrir la aplicación.	The data folder {0} is not trusted (it is a link or has someone else's permissions) and could not be replaced. For safety, GearShift will not use it: delete it and open the app again.

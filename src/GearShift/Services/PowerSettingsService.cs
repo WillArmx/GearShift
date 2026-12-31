@@ -20,7 +20,81 @@ public static class PowerSettingsService
         @":\s*0x([0-9a-fA-F]+)",
         RegexOptions.Compiled);
 
-    private sealed record PowerSettingBackup(string SchemeGuid, uint OriginalAcValue);
+    /// <summary>Valor AC original de una opción en un plan. Cada respaldo guarda uno por plan.</summary>
+    internal sealed record PlanValue(string SchemeGuid, uint OriginalAcValue);
+
+    /// <summary>
+    /// Lee los valores originales. Admite los formatos anteriores, que guardaban un solo plan
+    /// («OriginalAcValue» o «PreviousAcPercent»). Lanza si el archivo no es válido.
+    /// </summary>
+    internal static List<PlanValue> LoadPlanValues(string path)
+    {
+        using var document = JsonDocument.Parse(File.ReadAllText(path));
+        var root = document.RootElement;
+        var result = new List<PlanValue>();
+        foreach (var item in root.ValueKind == JsonValueKind.Array ? root.EnumerateArray().ToArray() : new[] { root })
+        {
+            // Los respaldos más antiguos de Core Parking no guardaban el plan: se usa el activo.
+            var scheme = item.TryGetProperty("SchemeGuid", out var guid) ? guid.GetString() : null;
+            var value = item.TryGetProperty("OriginalAcValue", out var original)
+                ? original.GetUInt32()
+                : item.GetProperty("PreviousAcPercent").GetUInt32();
+            result.Add(new PlanValue(string.IsNullOrWhiteSpace(scheme) ? "SCHEME_CURRENT" : scheme, value));
+        }
+        if (result.Count == 0) throw new JsonException("Respaldo sin planes.");
+        return result;
+    }
+
+    internal static void SavePlanValues(string path, List<PlanValue> values)
+    {
+        if (values.Count == 0) { File.Delete(path); return; }
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, JsonSerializer.Serialize(values));
+    }
+
+    /// <summary>Añade el valor del plan si aún no se conoce. Devuelve true si la entrada es nueva.</summary>
+    internal static bool RememberPlanValue(string path, string scheme, uint value)
+    {
+        var values = File.Exists(path) ? LoadPlanValues(path) : new List<PlanValue>();
+        // Un respaldo antiguo sin plan (SCHEME_CURRENT) puede ser de este mismo: no se añade otro.
+        if (values.Any(v => v.SchemeGuid.Equals(scheme, StringComparison.OrdinalIgnoreCase)
+            || v.SchemeGuid == "SCHEME_CURRENT")) return false;
+        values.Add(new PlanValue(scheme, value));
+        SavePlanValues(path, values);
+        return true;
+    }
+
+    internal static void ForgetPlanValue(string path, string scheme)
+    {
+        try
+        {
+            var values = LoadPlanValues(path);
+            values.RemoveAll(v => v.SchemeGuid.Equals(scheme, StringComparison.OrdinalIgnoreCase));
+            SavePlanValues(path, values);
+        }
+        catch { }
+    }
+
+    /// <summary>
+    /// Devuelve cada plan a su valor. Un plan que ya no existe se da por resuelto; los que
+    /// fallan se conservan en el respaldo. Mensaje vacío si todo se restauró.
+    /// </summary>
+    internal static string RestorePlanValues(string path, string subgroupGuid, string settingGuid)
+    {
+        var pending = new List<PlanValue>();
+        var error = "";
+        foreach (var plan in LoadPlanValues(path))
+        {
+            var result = ShellRunner.Run("powercfg",
+                $"/setacvalueindex {plan.SchemeGuid} {subgroupGuid} {settingGuid} {plan.OriginalAcValue}");
+            if (result.ok || !QueryAcIndex(plan.SchemeGuid, subgroupGuid, settingGuid).HasValue) continue;
+            pending.Add(plan);
+            error = string.IsNullOrWhiteSpace(result.msg) ? "powercfg" : result.msg;
+        }
+        ShellRunner.Run("powercfg", "/setactive SCHEME_CURRENT");
+        SavePlanValues(path, pending);
+        return error;
+    }
 
     private static string BackupPathFor(string tweakId)
         => Path.Combine(AppDataPaths.SharedDirectory, $"power-tweak-{tweakId}.json");
@@ -30,9 +104,7 @@ public static class PowerSettingsService
         try
         {
             var path = BackupPathFor(tweakId);
-            if (!File.Exists(path)) return false;
-            var backup = JsonSerializer.Deserialize<PowerSettingBackup>(File.ReadAllText(path));
-            return backup is not null && !string.IsNullOrWhiteSpace(backup.SchemeGuid);
+            return File.Exists(path) && LoadPlanValues(path).Count > 0;
         }
         catch { return false; }
     }
@@ -67,39 +139,21 @@ public static class PowerSettingsService
                 : (true, L.Tr("{0} ya estaba desactivado; no se creó un respaldo porque no hubo cambios.", label));
         }
 
-        if (hadBackup)
+        // No pisamos el valor original de un plan ya guardado; un plan nuevo se añade al respaldo.
+        bool newPlan;
+        try { newPlan = RememberPlanValue(backupPath, scheme, current.Value); }
+        catch (Exception ex)
         {
-            // No pisamos el respaldo: reaplicar no debe convertir el valor original en 0.
-            try
-            {
-                var existing = JsonSerializer.Deserialize<PowerSettingBackup>(File.ReadAllText(backupPath));
-                if (existing is null || string.IsNullOrWhiteSpace(existing.SchemeGuid))
-                    return (false, L.Tr("El respaldo de {0} no es válido; no se cambió nada.", label));
-            }
-            catch (Exception ex)
-            {
-                return (false, L.Tr("No se pudo leer el respaldo de {0}: {1}", label, ex.Message));
-            }
-        }
-        else
-        {
-            try
-            {
-                var dir = Path.GetDirectoryName(backupPath);
-                if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-                File.WriteAllText(backupPath, JsonSerializer.Serialize(new PowerSettingBackup(scheme, current.Value)));
-            }
-            catch (Exception ex)
-            {
-                return (false, L.Tr("No se pudo guardar el respaldo de {0}: {1}", label, ex.Message));
-            }
+            return (false, hadBackup
+                ? L.Tr("No se pudo leer el respaldo de {0}: {1}", label, ex.Message)
+                : L.Tr("No se pudo guardar el respaldo de {0}: {1}", label, ex.Message));
         }
 
         var setRes = ShellRunner.Run("powercfg", $"/setacvalueindex {scheme} {subgroupGuid} {settingGuid} 0");
         if (!setRes.ok)
         {
             // No se escribió nada: si el respaldo es nuevo, no debe quedar como si hubiera cambio.
-            if (!hadBackup) { try { File.Delete(backupPath); } catch { } }
+            if (newPlan) ForgetPlanValue(backupPath, scheme);
             return (false, L.Tr("No se pudo desactivar {0} en corriente alterna: {1}", label, setRes.msg));
         }
 
@@ -113,7 +167,7 @@ public static class PowerSettingsService
             ShellRunner.Run("powercfg", $"/setactive {scheme}");
             if (rollback.ok)
             {
-                if (!hadBackup) { try { File.Delete(backupPath); } catch { } }
+                if (newPlan) ForgetPlanValue(backupPath, scheme);
                 return (false, L.Tr("Windows no confirmó el cambio en {0}. Se recuperó el valor anterior.", label));
             }
             return (false, L.Tr("Windows no confirmó el cambio en {0}. El respaldo se conserva para reintentar la reversión.", label));
@@ -129,29 +183,15 @@ public static class PowerSettingsService
         if (!File.Exists(path))
             return (false, L.Tr("No se encontró respaldo previo de {0}.", label));
 
-        PowerSettingBackup? backup;
-        try
-        {
-            backup = JsonSerializer.Deserialize<PowerSettingBackup>(File.ReadAllText(path));
-        }
+        string error;
+        try { error = RestorePlanValues(path, subgroupGuid, settingGuid); }
         catch (Exception ex)
         {
             return (false, L.Tr("El respaldo de {0} no es válido: {1}", label, ex.Message));
         }
+        if (error.Length > 0)
+            return (false, L.Tr("No se pudo restaurar {0}: {1}", label, error));
 
-        if (backup is null || string.IsNullOrWhiteSpace(backup.SchemeGuid))
-            return (false, L.Tr("El respaldo de {0} está incompleto.", label));
-
-        var setRes = ShellRunner.Run("powercfg",
-            $"/setacvalueindex {backup.SchemeGuid} {subgroupGuid} {settingGuid} {backup.OriginalAcValue}");
-        if (!setRes.ok)
-            return (false, L.Tr("No se pudo restaurar {0}: {1}", label, setRes.msg));
-
-        var active = GetActiveSchemeGuid();
-        if (string.Equals(active, backup.SchemeGuid, StringComparison.OrdinalIgnoreCase))
-            ShellRunner.Run("powercfg", $"/setactive {backup.SchemeGuid}");
-
-        try { File.Delete(path); } catch { }
         return (true, L.Tr("Se restauró la configuración original de {0}.", label));
     }
 

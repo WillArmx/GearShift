@@ -54,7 +54,7 @@ public static class NvApiDrsService
     private const uint SettingUltraLowLatencyEnabled = 0x10835000;
     private const uint SettingMaxPreRenderedFrames = 0x007BA09E;
     private const uint SettingFrameLimiterV3 = 0x10835002;
-    private const uint SettingShaderCacheSize = 0x00D89813;
+    private const uint SettingShaderCacheSize = 0x00AC8497; // PS_SHADERDISKCACHE_MAX_SIZE_ID (MB)
     private const uint SettingPowerManagement = 0x1057EB71;
 
     // Layout exacto de _NVDRS_SETTING_V1 en nvapi.h:
@@ -85,6 +85,7 @@ public static class NvApiDrsService
     private const int OffAppFlags = 16392;
     private const int OffAppCommandLine = 16396;
     private const int NvapiIncompatibleStructVersion = -9;
+    private const int NvapiDeviceNotFound = -6;
     private const int NvapiSettingNotFound = -160;
     private const int NvapiProfileNotFound = -163;
 
@@ -137,6 +138,7 @@ public static class NvApiDrsService
     private static IntPtr _lib;
     private static QueryInterfaceFn? _query;
     private static bool _probed;
+    private static int _initStatus;
 
     private static bool EnsureReady()
     {
@@ -153,7 +155,8 @@ public static class NvApiDrsService
         var initPtr = _query(IdInitialize);
         if (initPtr == IntPtr.Zero) return false;
         var init = Marshal.GetDelegateForFunctionPointer<InitFn>(initPtr);
-        return init() == 0;
+        _initStatus = init();
+        return _initStatus == 0;
     }
 
     private static T? Resolve<T>(uint id) where T : Delegate
@@ -202,7 +205,9 @@ public static class NvApiDrsService
             var preRender = ReadDword(getSetting, session, profile, SettingMaxPreRenderedFrames, 0);
             var lowLat = ull == 1 ? 2 : (preRender == 1 ? 1 : 0);
             var fps = (int)ReadDword(getSetting, session, profile, SettingFrameLimiterV3, 0);
-            var cacheRaw = ReadDword(getSetting, session, profile, SettingShaderCacheSize, 0);
+            // El valor de fábrica ya supera los 10 GB: solo cuenta uno fijado por el usuario.
+            var cacheRaw = TryReadSetting(getSetting, session, profile, SettingShaderCacheSize, out var cacheValue, out var cacheDefault)
+                && !cacheDefault ? cacheValue : 0u;
             var power = (int)ReadDword(getSetting, session, profile, SettingPowerManagement, 0);
 
             var cachePreset = cacheRaw switch
@@ -229,7 +234,40 @@ public static class NvApiDrsService
         }
     }
 
+    /// <summary>
+    /// Hay valores previos del perfil global y una GPU NVIDIA donde devolverlos. Una DLL que quedó
+    /// de un controlador anterior no cuenta: sin GPU no hay perfil que restaurar.
+    /// </summary>
+    public static bool HasPreviousBackup
+    {
+        get
+        {
+            if (!File.Exists(BackupPath)) return false;
+            return EnsureReady() || (_query is not null && _initStatus != NvapiDeviceNotFound);
+        }
+    }
+
+    // Valores en bruto del perfil global antes del primer cambio. Los respaldos anteriores
+    // guardaban NvDrsSettingsSnapshot (valores simplificados) y no traen «Settings».
+    private sealed class GlobalBackup
+    {
+        public Dictionary<string, GameSettingBackup>? Settings { get; set; }
+    }
+
+    private static readonly uint[] GlobalSettingIds =
+    {
+        SettingRebarEnable, SettingRebarOptions, SettingUltraLowLatencyEnabled, SettingMaxPreRenderedFrames,
+        SettingFrameLimiterV3, SettingShaderCacheSize, SettingPowerManagement
+    };
+
+    /// <summary>
+    /// Escribe solo las opciones que difieren de la configuración actual; las demás conservan su
+    /// valor en bruto aunque la página las muestre simplificadas.
+    /// </summary>
     public static bool ApplyGlobalSettings(NvDrsSettingsSnapshot settings, out string message)
+        => ApplyGlobalSettings(settings, writeAll: false, out message);
+
+    private static bool ApplyGlobalSettings(NvDrsSettingsSnapshot settings, bool writeAll, out string message)
     {
         if (!EnsureReady())
         {
@@ -244,8 +282,9 @@ public static class NvApiDrsService
         var getBaseProfile = Resolve<GetBaseProfileFn>(IdDrsGetBaseProfile);
         var getSetting = Resolve<GetSetSettingFn>(IdDrsGetSetting);
         var setSetting = Resolve<SetSettingFn>(IdDrsSetSetting);
+        var deleteSetting = Resolve<DeleteProfileSettingFn>(IdDrsDeleteProfileSetting);
 
-        if (createSession is null || destroySession is null || loadSettings is null ||
+        if (createSession is null || destroySession is null || loadSettings is null || deleteSetting is null ||
             saveSettings is null || getBaseProfile is null || getSetting is null || setSetting is null)
         {
             message = L.Tr("Funciones DRS no disponibles en este driver.");
@@ -273,19 +312,20 @@ public static class NvApiDrsService
                 return false;
             }
 
+            var current = ReadGlobalSettings();
+            if (!current.Available)
+            {
+                message = L.Tr("No se pudo leer la configuración actual para crear el respaldo; no se aplicó nada.");
+                return false;
+            }
+
             if (!File.Exists(BackupPath))
             {
-                var prev = ReadGlobalSettings();
-                if (!prev.Available)
-                {
-                    message = L.Tr("No se pudo leer la configuración actual para crear el respaldo; no se aplicó nada.");
-                    return false;
-                }
-
+                var backup = new GlobalBackup { Settings = ReadRawSettings(getSetting, session, profile, GlobalSettingIds) };
                 try
                 {
                     Directory.CreateDirectory(AppDataPaths.SharedDirectory);
-                    File.WriteAllText(BackupPath, JsonSerializer.Serialize(prev, new JsonSerializerOptions { WriteIndented = true }));
+                    File.WriteAllText(BackupPath, JsonSerializer.Serialize(backup, new JsonSerializerOptions { WriteIndented = true }));
                 }
                 catch (Exception ex)
                 {
@@ -311,25 +351,30 @@ public static class NvApiDrsService
             }
 
             var rc = 0;
-            rc |= WriteDword(setSetting, session, profile, SettingRebarEnable, settings.RebarEnabled ? 1u : 0u);
-            rc |= WriteDword(setSetting, session, profile, SettingRebarOptions, settings.RebarEnabled ? 1u : 0u);
-            var lowLatency = Math.Clamp(settings.LowLatencyMode, 0, 2);
-            var currentUll = ReadDword(getSetting, session, profile, SettingUltraLowLatencyEnabled, 0);
-            if (lowLatency == 2)
-                rc |= WriteDword(setSetting, session, profile, SettingUltraLowLatencyEnabled, 1u);
-            else if (currentUll != 0)
-                rc |= WriteDword(setSetting, session, profile, SettingUltraLowLatencyEnabled, 0u);
-            rc |= WriteDword(setSetting, session, profile, SettingMaxPreRenderedFrames, lowLatency >= 1 ? 1u : 0u);
-            rc |= WriteDword(setSetting, session, profile, SettingFrameLimiterV3, settings.FrameRateLimitFps > 0 ? (uint)settings.FrameRateLimitFps : 0u);
-
-            var cacheVal = settings.ShaderCachePreset switch
+            if (writeAll || settings.RebarEnabled != current.RebarEnabled)
             {
-                1 => 0x2800u,
-                2 => 0xFFFFFFFFu,
-                _ => 0u
-            };
-            rc |= WriteDword(setSetting, session, profile, SettingShaderCacheSize, cacheVal);
-            rc |= WriteDword(setSetting, session, profile, SettingPowerManagement, settings.PowerMode == 1 ? 1u : 0u);
+                rc |= WriteDword(setSetting, session, profile, SettingRebarEnable, settings.RebarEnabled ? 1u : 0u);
+                rc |= WriteDword(setSetting, session, profile, SettingRebarOptions, settings.RebarEnabled ? 1u : 0u);
+            }
+            var lowLatency = Math.Clamp(settings.LowLatencyMode, 0, 2);
+            if (writeAll || lowLatency != current.LowLatencyMode)
+            {
+                var currentUll = ReadDword(getSetting, session, profile, SettingUltraLowLatencyEnabled, 0);
+                if (lowLatency == 2)
+                    rc |= WriteDword(setSetting, session, profile, SettingUltraLowLatencyEnabled, 1u);
+                else if (currentUll != 0)
+                    rc |= WriteDword(setSetting, session, profile, SettingUltraLowLatencyEnabled, 0u);
+                rc |= WriteDword(setSetting, session, profile, SettingMaxPreRenderedFrames, lowLatency >= 1 ? 1u : 0u);
+            }
+            if (writeAll || settings.FrameRateLimitFps != current.FrameRateLimitFps)
+                rc |= WriteDword(setSetting, session, profile, SettingFrameLimiterV3, settings.FrameRateLimitFps > 0 ? (uint)settings.FrameRateLimitFps : 0u);
+            if (writeAll || settings.ShaderCachePreset != current.ShaderCachePreset)
+                rc |= WriteShaderCache(setSetting, deleteSetting, session, profile, settings.ShaderCachePreset);
+            // «Normal» es el valor de fábrica del controlador; 0 sería el modo adaptable.
+            if (writeAll || settings.PowerMode != current.PowerMode)
+                rc |= settings.PowerMode == 1
+                    ? WriteDword(setSetting, session, profile, SettingPowerManagement, 1u)
+                    : DeleteSetting(deleteSetting, session, profile, SettingPowerManagement);
 
             var saveRc = saveSettings(session);
             if (saveRc != 0)
@@ -358,13 +403,17 @@ public static class NvApiDrsService
         }
         try
         {
-            var prev = JsonSerializer.Deserialize<NvDrsSettingsSnapshot>(File.ReadAllText(BackupPath));
-            if (prev is null)
+            var json = File.ReadAllText(BackupPath);
+            var raw = JsonSerializer.Deserialize<GlobalBackup>(json)?.Settings;
+            var prev = JsonSerializer.Deserialize<NvDrsSettingsSnapshot>(json);
+            if (raw is not { Count: > 0 } && prev is not { Available: true })
             {
                 message = L.Tr("El respaldo de NvAPI_DRS está dañado.");
                 return false;
             }
-            var ok = ApplyGlobalSettings(prev, out message);
+            var ok = raw is { Count: > 0 }
+                ? RestoreGlobalRaw(raw, out message)
+                : ApplyGlobalSettings(prev!, writeAll: true, out message);
             if (ok)
             {
                 try { File.Delete(BackupPath); } catch { }
@@ -376,6 +425,38 @@ public static class NvApiDrsService
         {
             message = ex.Message;
             return false;
+        }
+    }
+
+    private static bool RestoreGlobalRaw(Dictionary<string, GameSettingBackup> settings, out string message)
+    {
+        var getBaseProfile = EnsureReady() ? Resolve<GetBaseProfileFn>(IdDrsGetBaseProfile) : null;
+        var fns = getBaseProfile is null ? null : ResolveGameFunctions();
+        if (getBaseProfile is null || fns is null)
+        {
+            message = L.Tr("Funciones DRS no disponibles en este driver.");
+            return false;
+        }
+        if (fns.CreateSession(out var session) != 0 || session == IntPtr.Zero)
+        {
+            message = L.Tr("No se pudo crear sesión DRS.");
+            return false;
+        }
+        try
+        {
+            if (fns.LoadSettings(session) != 0 || getBaseProfile(session, out var profile) != 0 || profile == IntPtr.Zero)
+            {
+                message = L.Tr("No se pudo abrir el perfil global de NVIDIA.");
+                return false;
+            }
+            var rc = RestoreSettingsInSession(fns, session, profile, GlobalSettingIds, settings);
+            if (rc == 0) rc = fns.SaveSettings(session);
+            message = rc == 0 ? "" : L.Tr("Error al guardar perfil DRS (código {0}).", rc);
+            return rc == 0;
+        }
+        finally
+        {
+            fns.DestroySession(session);
         }
     }
 
@@ -649,7 +730,31 @@ public static class NvApiDrsService
         }
     }
 
-    private static bool TryReadSetting(GameDrsFunctions fns, IntPtr session, IntPtr profile, uint settingId,
+    /// <summary>Valor en bruto de cada ajuste y si es el de fábrica o uno fijado en el perfil.</summary>
+    private static Dictionary<string, GameSettingBackup> ReadRawSettings(
+        GetSetSettingFn getSetting, IntPtr session, IntPtr profile, uint[] settingIds)
+        => settingIds.ToDictionary(id => id.ToString(), id =>
+            TryReadSetting(getSetting, session, profile, id, out var value, out var predefined)
+                ? new GameSettingBackup { Value = value, Predefined = predefined }
+                : new GameSettingBackup { Value = 0, Predefined = true });
+
+    /// <summary>Vuelve al valor del controlador. Si el ajuste no estaba en el perfil, ya lo tiene.</summary>
+    private static int DeleteSetting(DeleteProfileSettingFn deleteSetting, IntPtr session, IntPtr profile, uint settingId)
+    {
+        var rc = deleteSetting(session, profile, settingId);
+        return rc == NvapiSettingNotFound ? 0 : rc;
+    }
+
+    /// <summary>0 = valor del controlador (se borra el ajuste: escribir 0 sería el tamaño mínimo).</summary>
+    private static int WriteShaderCache(SetSettingFn setSetting, DeleteProfileSettingFn deleteSetting,
+        IntPtr session, IntPtr profile, int preset) => preset switch
+    {
+        1 => WriteDword(setSetting, session, profile, SettingShaderCacheSize, 0x2800u),
+        2 => WriteDword(setSetting, session, profile, SettingShaderCacheSize, 0xFFFFFFFFu),
+        _ => DeleteSetting(deleteSetting, session, profile, SettingShaderCacheSize)
+    };
+
+    private static bool TryReadSetting(GetSetSettingFn getSetting, IntPtr session, IntPtr profile, uint settingId,
         out uint value, out bool predefined)
     {
         value = 0;
@@ -658,7 +763,7 @@ public static class NvApiDrsService
         try
         {
             Marshal.WriteInt32(ptr, 0, (int)NvdrsSettingVersion);
-            if (fns.GetSetting(session, profile, settingId, ptr) != 0) return false;
+            if (getSetting(session, profile, settingId, ptr) != 0) return false;
             value = (uint)Marshal.ReadInt32(ptr, OffCurrentValue);
             predefined = Marshal.ReadInt32(ptr, OffIsCurrentPredefined) != 0;
             return true;
@@ -721,12 +826,13 @@ public static class NvApiDrsService
         }
     }
 
-    private static int RestoreSettingsInSession(GameDrsFunctions fns, IntPtr session, IntPtr profile, GameProfileBackup backup)
+    private static int RestoreSettingsInSession(GameDrsFunctions fns, IntPtr session, IntPtr profile,
+        uint[] settingIds, Dictionary<string, GameSettingBackup> settings)
     {
         var rc = 0;
-        foreach (var settingId in GameSettingIds)
+        foreach (var settingId in settingIds)
         {
-            if (!backup.Settings.TryGetValue(settingId.ToString(), out var original))
+            if (!settings.TryGetValue(settingId.ToString(), out var original))
                 continue;
             if (original.Predefined)
             {
@@ -863,21 +969,7 @@ public static class NvApiDrsService
                     backup.CreatedProfile = created;
                 }
 
-                foreach (var settingId in GameSettingIds)
-                {
-                    if (TryReadSetting(fns, session, profile, settingId, out var originalValue, out var originalPredefined))
-                    {
-                        backup.Settings[settingId.ToString()] = new GameSettingBackup
-                        {
-                            Value = originalValue,
-                            Predefined = originalPredefined
-                        };
-                    }
-                    else
-                    {
-                        backup.Settings[settingId.ToString()] = new GameSettingBackup { Value = 0, Predefined = true };
-                    }
-                }
+                backup.Settings = ReadRawSettings(fns.GetSetting, session, profile, GameSettingIds);
 
                 if (!SaveGameBackup(backupPath, backup, out var saveBackupError))
                 {
@@ -906,14 +998,13 @@ public static class NvApiDrsService
                 settings.FrameRateLimitFps > 0 ? (uint)settings.FrameRateLimitFps : 0u);
             // Caché de shaders por juego: 10 GB o ilimitada evitan que los shaders de los
             // juegos grandes se expulsen y provoquen tirones al recargar escenas.
-            var cacheVal = settings.ShaderCachePreset switch { 1 => 0x2800u, 2 => 0xFFFFFFFFu, _ => 0u };
-            var rcCache = WriteDword(fns.SetSetting, session, profile, SettingShaderCacheSize, cacheVal);
+            var rcCache = WriteShaderCache(fns.SetSetting, fns.DeleteProfileSetting, session, profile, settings.ShaderCachePreset);
             var rc = rcPre | rcPower | rcFps | rcCache | (lowLatency == 2 ? 0 : rcUll);
 
             var saveRc = fns.SaveSettings(session);
             if (saveRc != 0)
             {
-                RestoreSettingsInSession(fns, session, profile, backup);
+                RestoreSettingsInSession(fns, session, profile, GameSettingIds, backup.Settings);
                 fns.SaveSettings(session);
                 if (backup.CreatedProfile)
                 {
@@ -999,7 +1090,7 @@ public static class NvApiDrsService
             }
             else
             {
-                rc = RestoreSettingsInSession(fns, session, profile, backup);
+                rc = RestoreSettingsInSession(fns, session, profile, GameSettingIds, backup.Settings);
             }
             if (rc != 0)
             {

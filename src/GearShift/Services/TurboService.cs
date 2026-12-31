@@ -43,6 +43,7 @@ public sealed class TurboService : IDisposable
     {
         public int ProcessId;
         public DateTime StartTimeUtc;
+        public bool IsGame;
         public ProcessPriorityClass PriorityClass;
         public bool PriorityChanged;
         public uint IoPriority;
@@ -149,9 +150,10 @@ public sealed class TurboService : IDisposable
             var targets = FindTargets(out var gameDetected);
             foreach (var id in _boosted.Keys.ToList())
             {
-                if (!targets.Contains(id)) RestoreLocked(id);
+                // Una app en primer plano que pasa a ser juego (o al revés) parte de su valor original.
+                if (!targets.Contains(id) || _boosted[id].IsGame != gameDetected) RestoreLocked(id);
             }
-            foreach (var id in targets) BoostLocked(id);
+            foreach (var id in targets) BoostLocked(id, gameDetected);
 
             WriteStatus(targets, gameDetected);
         }
@@ -345,7 +347,7 @@ public sealed class TurboService : IDisposable
     private static bool IsOwnProcess(string name) =>
         name.Contains("GearShift", StringComparison.OrdinalIgnoreCase);
 
-    private void BoostLocked(int processId)
+    private void BoostLocked(int processId, bool isGame)
     {
         var handle = OpenProcess(ProcessQueryLimitedInformation | ProcessSetInformation, false, processId);
         if (handle == IntPtr.Zero) return;
@@ -369,6 +371,7 @@ public sealed class TurboService : IDisposable
                 state = new BoostedProcess
                 {
                     ProcessId = processId,
+                    IsGame = isGame,
                     PriorityClass = current,
                     IoPriority = ReadIoPriority(handle)
                 };
@@ -382,12 +385,13 @@ public sealed class TurboService : IDisposable
             }
 
             // La prioridad de CPU solo se toca si el proceso no está ya por encima. El Modo
-            // Turbo agresivo sube el juego a High: pasa por delante de casi todo el sistema.
+            // Turbo agresivo sube el juego a High: pasa por delante de casi todo el sistema. Una app
+            // normal en primer plano se queda en AboveNormal para no ahogar el audio.
             if (canReadPriority && current < ProcessPriorityClass.High && process is not null)
             {
                 try
                 {
-                    process.PriorityClass = ProcessPriorityClass.High;
+                    process.PriorityClass = isGame ? ProcessPriorityClass.High : ProcessPriorityClass.AboveNormal;
                     state.PriorityChanged = true;
                 }
                 catch { ReportOnce(processId, "no se pudo subir la prioridad de CPU"); }

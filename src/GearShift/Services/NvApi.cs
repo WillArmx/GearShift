@@ -45,6 +45,7 @@ internal static class NvApi
     private const uint IdGetTachReading = 0x5F608315;
     private const uint IdGetCurrentFanSpeedLevel = 0xBD71F0C9;
     private const uint IdGetCurrentVoltage = 0x465F9BCF;
+    private const uint IdGetDynamicPstatesInfoEx = 0x60DED2ED;
     private const uint IdGetPstates20 = 0x6FF81213;
     private const uint IdSetPstates20 = 0x0F4DAE6B;
     // API privada de rieles de voltaje (confirmada en NVIDIA RTX 2080 / driver 621.24).
@@ -202,6 +203,22 @@ internal static class NvApi
         var status = fn is null ? NotSupported : fn(gpu, ref statusStruct);
         microVolts = status == Ok ? statusStruct.ValueMicroVolts : 0;
         return status;
+    }
+
+    /// <summary>
+    /// Carga del motor gráfico en el último segundo (NvAPI_GPU_GetDynamicPstatesInfoEx).
+    /// NV_GPU_DYNAMIC_PSTATES_INFO_EX: versión, flags y 8 pares {presente, porcentaje}; el 0 es la GPU.
+    /// </summary>
+    public static int GetGpuUtilization(IntPtr gpu, out int percent)
+    {
+        percent = 0;
+        var info = new byte[8 + 8 * 8];
+        WriteVersion(info, 1);
+        var status = CallRaw(gpu, IdGetDynamicPstatesInfoEx, info);
+        if (status != Ok) return status;
+        if ((ReadU32(info, 8) & 1) == 0) return NotSupported;
+        percent = (int)Math.Min(100u, ReadU32(info, 12));
+        return Ok;
     }
 
     public static int GetCoolerSettings(IntPtr gpu, uint target, out CoolerSettings settings)

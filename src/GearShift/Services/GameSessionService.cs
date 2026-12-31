@@ -36,6 +36,11 @@ public sealed class GameSessionService : IDisposable
     public static readonly string StatusPath = Path.Combine(
         AppDataPaths.SharedDirectory, "game-session-status.txt");
 
+    // Plan original (línea 1) y plan puesto por la sesión (línea 2): permite devolverlo aunque
+    // el motor termine a la fuerza en mitad de una partida.
+    private static readonly string PowerPlanStatePath = Path.Combine(
+        AppDataPaths.SharedDirectory, "game-power-plan.txt");
+
     public const string HighPerformanceGuid = "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c";
     public const string UltimatePerformanceGuid = "e9a42b02-d5df-448d-aa00-03f14749eb61";
     public const string BalancedGuid = "381b4222-f694-41f0-9685-ff5bb260df2e";
@@ -72,6 +77,7 @@ public sealed class GameSessionService : IDisposable
     private IReadOnlyList<string>? _availableSchemes;
     private string _lastStatus = "";
     private bool _recoveredStaleDrs;
+    private bool _recoveredStalePlan;
     private bool _disposed;
 
     [StructLayout(LayoutKind.Sequential)]
@@ -183,6 +189,12 @@ public sealed class GameSessionService : IDisposable
         lock (_sync)
         {
             if (_disposed) return;
+
+            if (!_recoveredStalePlan)
+            {
+                _recoveredStalePlan = true;
+                RecoverStalePowerPlan();
+            }
 
             if (!settings.GameEngineEnabled)
             {
@@ -450,6 +462,17 @@ public sealed class GameSessionService : IDisposable
         {
             _previousPlanGuid = active;
         }
+        // Sin poder guardar el plan original no se cambia: quedaría puesto tras un fallo.
+        try
+        {
+            Directory.CreateDirectory(AppDataPaths.SharedDirectory);
+            File.WriteAllLines(PowerPlanStatePath, new[] { _previousPlanGuid ?? active, target });
+        }
+        catch
+        {
+            if (!_planChanged) _previousPlanGuid = null;
+            return;
+        }
         var res = ShellRunner.Run("powercfg", $"/setactive {target}");
         if (res.ok)
         {
@@ -458,6 +481,7 @@ public sealed class GameSessionService : IDisposable
         else if (!_planChanged)
         {
             _previousPlanGuid = null;
+            DeletePowerPlanState();
         }
     }
 
@@ -467,8 +491,34 @@ public sealed class GameSessionService : IDisposable
         var previous = _previousPlanGuid;
         _planChanged = false;
         _previousPlanGuid = null;
-        if (!string.IsNullOrWhiteSpace(previous))
-            ShellRunner.Run("powercfg", $"/setactive {previous}");
+        if (string.IsNullOrWhiteSpace(previous) || ShellRunner.Run("powercfg", $"/setactive {previous}").ok)
+            DeletePowerPlanState();
+    }
+
+    /// <summary>
+    /// Devuelve el plan original si una sesión anterior terminó sin restaurarlo. Si el usuario
+    /// ya eligió otro plan desde entonces, se respeta.
+    /// </summary>
+    private static void RecoverStalePowerPlan()
+    {
+        try
+        {
+            if (!File.Exists(PowerPlanStatePath)) return;
+            var lines = File.ReadAllLines(PowerPlanStatePath);
+            if (lines.Length >= 2 && Guid.TryParse(lines[0], out var previous) && Guid.TryParse(lines[1], out var applied)
+                && Guid.TryParse(PowerSettingsService.GetActiveSchemeGuid(), out var active) && active == applied)
+            {
+                if (!ShellRunner.Run("powercfg", $"/setactive {previous}").ok) return;
+                EngineLog.Write("[JUEGO] Plan de energía original restaurado tras un cierre inesperado.");
+            }
+            DeletePowerPlanState();
+        }
+        catch { }
+    }
+
+    private static void DeletePowerPlanState()
+    {
+        try { File.Delete(PowerPlanStatePath); } catch { }
     }
 
     private static string ChooseCombinedPowerMode(IEnumerable<string> modes)
@@ -494,7 +544,7 @@ public sealed class GameSessionService : IDisposable
         return result;
     }
 
-    private static bool IsOnAcPower()
+    internal static bool IsOnAcPower()
     {
         try
         {

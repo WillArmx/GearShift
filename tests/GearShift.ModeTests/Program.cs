@@ -58,7 +58,28 @@ try
     }, 0);
     AssertEqual("un punto que baja se corrige al aplicar", 60, falling[1].FanPercent);
 
-    Console.WriteLine("OK: curva de ventilador validada (sin mínimo global, 100 % desde 83 °C).");
+    // Curvas de versiones anteriores: los extremos fijos no deben enfriar menos que la original.
+    var older = new List<GpuFanPoint> { new(40, 30), new(50, 40), new(55, 50), new(60, 60), new(70, 70), new(80, 100) };
+    var converted = FanCurvePolicy.ToFixedPoints(older, 6);
+    AssertEqual("la curva convertida tiene seis puntos", 6, converted.Count);
+    AssertEqual("el primer extremo queda a 30 °C", 30, converted[0].TemperatureC);
+    AssertEqual("el último extremo queda a 100 °C", 100, converted[^1].TemperatureC);
+    AssertEqual("a 80 °C se conserva el 100 %", 100, FanCurvePolicy.PercentAt(converted, 80));
+    AssertEqual("a 70 °C se conserva el 70 %", 70, FanCurvePolicy.PercentAt(converted, 70));
+    // Con dos extremos nuevos sobran dos puntos: se admite enfriar hasta un 5 % de más, nunca de menos.
+    for (var temp = 30; temp <= 100; temp++)
+        if (FanCurvePolicy.PercentAt(converted, temp) - FanCurvePolicy.PercentAt(older, temp) is < 0 or > 5)
+            throw new InvalidOperationException($"Falló: la conversión cambió la curva a {temp} °C.");
+
+    var again = FanCurvePolicy.ToFixedPoints(converted, 6);
+    if (!again.Select(p => (p.TemperatureC, p.FanPercent)).SequenceEqual(converted.Select(p => (p.TemperatureC, p.FanPercent))))
+        throw new InvalidOperationException("Falló: una curva ya convertida no debe cambiar al abrir de nuevo.");
+    AssertEqual("dos puntos se completan sin cambiar la forma", 50,
+        FanCurvePolicy.PercentAt(FanCurvePolicy.ToFixedPoints(new List<GpuFanPoint> { new(30, 0), new(100, 100) }, 6), 65));
+    AssertEqual("una curva sin puntos no rompe el arranque", 6,
+        FanCurvePolicy.ToFixedPoints(new List<GpuFanPoint>(), 6).Count);
+
+    Console.WriteLine("OK: curva de ventilador validada (sin mínimo global, 100 % desde 83 °C, conversión de curvas antiguas).");
 
     // Guarda de arranque de GPU: marcador atómico, ventana de estabilidad e incidencias.
     var guardDir = Path.Combine(root, "gpu-guard");
@@ -91,7 +112,7 @@ try
     System.Threading.Thread.Sleep(TimeSpan.FromSeconds(2.5));
     if (guard.IsBlocked)
         throw new InvalidOperationException("Falló: la ventana de estabilidad debería haber limpiado el marcador.");
-    if (guard.Incidents != 0) throw new InvalidOperationException("Falló: las incidencias se reinician tras la ventana.");
+    if (guard.Incidents != 0) throw new InvalidOperationException("Falló: una ventana limpia no suma incidencias.");
 
     // Dos incidencias desactivan el arranque automático y se conservan entre sesiones.
     guard.RecordIncident();
@@ -222,6 +243,70 @@ try
             throw new InvalidOperationException("Falló: ClearActiveProfile debe limpiar la sesión activa.");
     }
 
+    // Un perfil que supera la ventana pero bloquea el equipo más tarde: cada arranque suma una
+    // incidencia, la ventana completada no la borra y la segunda desactiva el arranque.
+    var lateDir = Path.Combine(root, "gpu-late-crash");
+    Directory.CreateDirectory(lateDir);
+    foreach (var (token, expected) in new[] { ("arranque-1", 0), ("arranque-2", 1), ("arranque-3", 2) })
+    {
+        using var late = new GpuStartupGuard(lateDir, isSafeMode: () => false,
+            stabilityWindow: TimeSpan.FromMilliseconds(200), sessionToken: () => token);
+        if (late.RecordUnexpectedShutdown() != expected > 0)
+            throw new InvalidOperationException($"Falló: cierre inesperado mal detectado en {token}.");
+        AssertEqual($"incidencias acumuladas en {token}", expected, late.Incidents);
+        if (late.StartupDisabledByIncidents) break;
+        if (!late.BeginApply("perfil-1", "GPU 1", "531.79") || !late.MarkProfileActive("perfil-1", "GPU 1", "531.79"))
+            throw new InvalidOperationException("Falló: el perfil debería aplicarse con menos de dos incidencias.");
+        for (var i = 0; i < 50 && late.IsBlocked; i++) System.Threading.Thread.Sleep(100);
+        if (late.IsBlocked) throw new InvalidOperationException("Falló: la ventana debería haberse completado.");
+        // Si solo se reinicia el motor, el arranque de Windows es el mismo: no es una incidencia.
+        using var sameBoot = new GpuStartupGuard(lateDir, isSafeMode: () => false, sessionToken: () => token);
+        if (sameBoot.RecordUnexpectedShutdown())
+            throw new InvalidOperationException("Falló: reiniciar el motor no es un cierre inesperado del equipo.");
+        if (!late.MarkProfileActive("perfil-1", "GPU 1", "531.79"))
+            throw new InvalidOperationException("Falló: debería volver a guardarse la sesión activa.");
+    }
+    using (var late = new GpuStartupGuard(lateDir, isSafeMode: () => false, sessionToken: () => "arranque-4"))
+        if (!late.StartupDisabledByIncidents)
+            throw new InvalidOperationException("Falló: dos cierres inesperados deben desactivar el arranque.");
+
+    // Elegir otro perfil no debe borrar el marcador de una aplicación en curso; un bloqueo de otro
+    // arranque, o uno cuya ventana ya pasó, sí se retira.
+    var staleDir = Path.Combine(root, "gpu-stale-marker");
+    Directory.CreateDirectory(staleDir);
+    var staleNow = DateTimeOffset.UtcNow;
+    using (var engine = new GpuStartupGuard(staleDir, isSafeMode: () => false, now: () => staleNow, sessionToken: () => "a"))
+    using (var ui = new GpuStartupGuard(staleDir, isSafeMode: () => false, now: () => staleNow, sessionToken: () => "a"))
+    using (var nextBoot = new GpuStartupGuard(staleDir, isSafeMode: () => false, now: () => staleNow, sessionToken: () => "b"))
+    {
+        if (!engine.BeginApply("perfil-1", "GPU 1", "531.79")) throw new InvalidOperationException("Falló: BeginApply.");
+        staleNow = staleNow.AddSeconds(60);
+        ui.ClearStaleMarker();
+        if (!ui.IsBlocked) throw new InvalidOperationException("Falló: se borró el marcador de una aplicación en curso.");
+        nextBoot.ClearStaleMarker();
+        if (nextBoot.IsBlocked) throw new InvalidOperationException("Falló: el bloqueo de otro arranque debe poder retirarse.");
+        engine.ClearMarker();
+        if (!engine.BeginApply("perfil-1", "GPU 1", "531.79")) throw new InvalidOperationException("Falló: segundo BeginApply.");
+        staleNow = staleNow.AddSeconds(121);
+        ui.ClearStaleMarker();
+        if (ui.IsBlocked) throw new InvalidOperationException("Falló: un marcador con la ventana vencida debe retirarse.");
+    }
+
+    // Corregir el reloj de Windows desplaza BootTime y BootTimeBias por igual: el arranque es el mismo.
+    static byte[] TimeOfDay(long boot, long bias)
+    {
+        var info = new byte[48];
+        BitConverter.GetBytes(boot).CopyTo(info, 0);
+        BitConverter.GetBytes(bias).CopyTo(info, 32);
+        return info;
+    }
+    var bootToken = GpuStartupGuard.BootToken(TimeOfDay(133_000_000_000_000_000, 0));
+    if (GpuStartupGuard.BootToken(TimeOfDay(133_000_000_050_000_000, 50_000_000)) != bootToken
+        || GpuStartupGuard.BootToken(TimeOfDay(132_999_999_950_000_000, -50_000_000)) != bootToken)
+        throw new InvalidOperationException("Falló: corregir el reloj no debe parecer un reinicio.");
+    if (GpuStartupGuard.BootToken(TimeOfDay(133_000_000_600_000_000, 0)) == bootToken)
+        throw new InvalidOperationException("Falló: un arranque posterior debe tener otro identificador.");
+
     Console.WriteLine("OK: escenarios de fallo, corrupción, bypass y sesión activa validados.");
 
     // Validación de perfil de arranque: solo tras aplicar y superar la ventana sin incidencias.
@@ -259,6 +344,17 @@ try
     validationNow = validationNow.AddSeconds(121);
     if (validation.PromoteIfStable() || validation.IsValidated("perfil-1", "GPU 1", "550.00"))
         throw new InvalidOperationException("Falló: una incidencia debe cancelar la validación pendiente.");
+
+    // Una validación pendiente de otro arranque no se promueve: el equipo se reinició antes.
+    var session = "arranque-1";
+    var crashed = new GpuProfileValidationStore(validationDir, now: () => validationNow,
+        stabilityWindow: TimeSpan.FromSeconds(120), sessionToken: () => session);
+    if (!crashed.StartValidation("perfil-3", "GPU 1", "531.79"))
+        throw new InvalidOperationException("Falló: debería registrarse la validación del perfil 3.");
+    session = "arranque-2";
+    validationNow = validationNow.AddSeconds(600);
+    if (crashed.PromoteIfStable() || crashed.HasPending || crashed.IsValidated("perfil-3", "GPU 1", "531.79"))
+        throw new InvalidOperationException("Falló: un reinicio dentro de la ventana no valida el perfil.");
 
     Console.WriteLine("OK: validación de perfil de arranque (ventana, incidencias, hardware) validada.");
     return 0;

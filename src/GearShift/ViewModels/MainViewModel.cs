@@ -560,11 +560,24 @@ public sealed partial class MainViewModel : INotifyPropertyChanged, IDisposable
             if (tweaks.Unavailable > 0)
                 lines.Add(L.Tr("Sin restauración automática: {0} ajustes.", tweaks.Unavailable));
 
-            var (startupOk, startupRestored) = RestoreStartup();
-            lines.Add(startupOk
-                ? L.Tr("Programas de inicio: {0} restaurados.", startupRestored)
-                : L.Tr("Programas de inicio: no se pudieron restaurar."));
-            if (!startupOk) complete = false;
+            if (HasStartupBackup)
+            {
+                var (startupOk, startupRestored) = RestoreStartup();
+                lines.Add(startupOk
+                    ? L.Tr("Programas de inicio: {0} restaurados.", startupRestored)
+                    : L.Tr("Programas de inicio: no se pudieron restaurar."));
+                if (!startupOk) complete = false;
+            }
+
+            var (systemRestored, systemFailed, exclusionsLeft) = await Task.Run(() =>
+                DefenderAndStorageService.RestoreAllStored(message => AppendLog(message)));
+            if (systemRestored > 0 || systemFailed > 0)
+                lines.Add(L.Tr("MPO, Core Parking, Defender y NVIDIA: {0} restaurados, {1} con error.", systemRestored, systemFailed));
+            if (exclusionsLeft.Count > 0)
+                lines.Add(L.Tr("Exclusiones de Defender: {0} sin retirar porque Defender está desactivado. Quedan anotadas para retirarlas cuando vuelva a estar activo.", exclusionsLeft.Count));
+            if (systemFailed > 0 || exclusionsLeft.Count > 0) complete = false;
+            // La página NVIDIA conserva lo último leído: sin esto, «Aplicar» volvería a escribirlo.
+            if (NvDrsSettings.Available) NvDrsSettings = await Task.Run(NvApiDrsService.ReadGlobalSettings);
 
             var (irqRestored, irqFailed) = await Task.Run(() =>
                 _latencyService.RestoreAllStored(message => AppendLog(message)));

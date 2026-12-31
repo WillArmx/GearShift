@@ -240,6 +240,7 @@ public static partial class TweakCatalog
 
     private static Tweak RegToggle(string id, string name, string desc, TweakCategory cat, RiskLevel risk, bool recommended, WindowsTarget target, int minBuild, params (RegistryHive hive, string view, string subKey, string valueName, object onValue, RegistryValueKind kind, object? offValue)[] entries)
     {
+        foreach (var e in entries) Own(id, e.hive, e.subKey, e.valueName);
         return new Tweak
         {
             Id = id,

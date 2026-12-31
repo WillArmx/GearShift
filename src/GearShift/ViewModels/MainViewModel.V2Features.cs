@@ -347,7 +347,8 @@ public sealed partial class MainViewModel
     public void SyncResidentServicesLoop()
     {
         var shouldRunInUi = !EngineRunning && (Settings.RevLimiterEnabled || Settings.RamAutoEnabled
-            || Settings.GameEngineEnabled || Settings.GameMemoryGuardEnabled);
+            || Settings.GameEngineEnabled || Settings.GameMemoryGuardEnabled
+            || Settings.ProcessRules.Count > 0);
         lock (_residentLock)
         {
             if (!shouldRunInUi)
@@ -357,6 +358,8 @@ public sealed partial class MainViewModel
                 // El motor independiente toma el relevo de las sesiones de juego; si no hay
                 // motor, aquí se restauran afinidad, temporizador, plan y perfiles DRS.
                 try { _gameSessionService.EndAll(); } catch { }
+                // Sin motor ni bucle, nadie más reanudaría las apps que suspendió la guarda.
+                if (!EngineRunning) try { _gameMemoryGuard.RestoreAll(); } catch { }
                 return;
             }
             if (_residentTask is not null && !_residentTask.IsCompleted)
@@ -474,6 +477,10 @@ public sealed partial class MainViewModel
                     }
                 }
 
+                // Sin motor, las reglas guardadas se aplican mientras la ventana siga abierta.
+                if (Settings.ProcessRules.Count > 0)
+                    try { _processRules.Apply(Settings, _processService, message => AppendLog(message)); } catch { }
+
                 if (Settings.RevLimiterEnabled)
                 {
                     var customGames = Settings.CustomTurboExecutables.Count > 0
@@ -518,12 +525,13 @@ public sealed partial class MainViewModel
         }
 
         var cpuPct = _systemCpuPercent;
-        var gpuLoad = GpuStatus.IsAvailable ? (double?)GpuStatus.GpuLoadPercent : null;
 
         _ = Task.Run(() =>
         {
             try
             {
+                // Con batería no se consulta: leer la GPU NVIDIA de un portátil puede impedir que se apague.
+                var gpuLoad = System.IsLaptop && !GameSessionService.IsOnAcPower() ? null : ReadGpuLoad();
                 var memList = StandbyListService.GetMemoryListSnapshot();
                 var dpc = _latencyService.SampleDpc();
                 var bottleneck = TelemetryAndBenchmarkService.CaptureBottleneckSample(cpuPct, gpuLoad, dpc, memList);
@@ -542,6 +550,11 @@ public sealed partial class MainViewModel
             }
         });
     }
+
+    /// <summary>Carga actual de la GPU para el diagnóstico, o null si no hay un dato real.</summary>
+    private double? ReadGpuLoad() => _gpuControl.IsAvailable
+        ? _gpuControl.TryReadLoadPercent()
+        : GpuStatus.HasGpuLoadData ? GpuStatus.GpuLoadPercent : null;
 
     public async Task RunTimerMeasureAsync()
     {
@@ -867,9 +880,9 @@ public sealed partial class MainViewModel
         for (var i = 0; i < 8; i++)
         {
             var cpuPct = _systemCpuPercent;
-            var gpuLoad = GpuStatus.IsAvailable ? (double?)GpuStatus.GpuLoadPercent : null;
             var sample = await Task.Run(() =>
             {
+                var gpuLoad = ReadGpuLoad();
                 var dpc = _latencyService.SampleDpc();
                 var sb = StandbyListService.GetMemoryListSnapshot();
                 return TelemetryAndBenchmarkService.CaptureBottleneckSample(cpuPct, gpuLoad, dpc, sb);
@@ -922,6 +935,7 @@ public sealed partial class MainViewModel
         }
         Settings.ProcessRules = ProcessRules.ToList();
         SaveSettings(silent: true);
+        SyncResidentServicesLoop();
         OnPropertyChanged(nameof(HasProcessRules));
         StatusText = ok
             ? L.Tr("Topología «{0}» aplicada y guardada para {1}.", preset, row.Name)

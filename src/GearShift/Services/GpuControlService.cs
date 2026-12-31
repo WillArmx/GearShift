@@ -100,8 +100,9 @@ public sealed class GpuControlService : IDisposable
 
     // NVAPI no ofrece cancelación: si el controlador no responde, el hilo queda atrapado
     // dentro de la llamada nativa. Como máximo se espera este tiempo a la sección crítica y
-    // luego se desactivan nuevas escrituras para no acumular hilos colgados.
-    private const int GpuLockTimeoutMs = 5000;
+    // luego se desactivan nuevas escrituras para no acumular hilos colgados. Debe superar lo que
+    // la interfaz concede a una escritura lenta (6 s), o una espera normal parecería un bloqueo.
+    private const int GpuLockTimeoutMs = 7000;
 
     /// <summary>Cada adaptador conserva su propia línea base; no se sobrescriben entre GPU.</summary>
     private string BackupFileName => $"gpu-backup-{_selectedGpuIndex}.json";
@@ -187,6 +188,17 @@ public sealed class GpuControlService : IDisposable
 
     /// <summary>Nombres de todas las GPU NVIDIA detectadas.</summary>
     public IReadOnlyList<string> GpuNames => _gpus.Select(g => g.Name).ToList();
+
+    /// <summary>
+    /// Solo la carga de la GPU, sin temperatura, relojes ni ventilador. No espera: devuelve null si
+    /// NVAPI no está lista, si hay otra operación en curso o si el controlador no informa la carga.
+    /// </summary>
+    public double? TryReadLoadPercent()
+    {
+        if (_faulted || _disposed || _gpu == IntPtr.Zero || !Monitor.TryEnter(_sync)) return null;
+        try { return NvApi.GetGpuUtilization(_gpu, out var percent) == NvApi.Ok ? percent : null; }
+        finally { Monitor.Exit(_sync); }
+    }
 
     /// <summary>Nombre de la GPU seleccionada.</summary>
     public string SelectedGpuName => _gpuName;
@@ -399,6 +411,8 @@ public sealed class GpuControlService : IDisposable
             var voltageStatus = NvApi.GetCurrentVoltage(_gpu, out var microVolts);
             if (voltageStatus == NvApi.Ok) voltageMv = (int)(microVolts / 1000);
 
+            var loadStatus = NvApi.GetGpuUtilization(_gpu, out var loadPercent);
+
             var fanPercent = 0;
             var fanRpm = 0;
             var fanManual = _fanManualActive;
@@ -479,6 +493,8 @@ public sealed class GpuControlService : IDisposable
                 FanMinimumLevel = _minFanPercent,
                 CoreClockMhz = coreMhz,
                 MemoryClockMhz = memoryMhz,
+                GpuLoadPercent = loadPercent,
+                HasGpuLoadData = loadStatus == NvApi.Ok,
                 VoltageMv = voltageMv,
                 FanMode = fanMode,
                 FanIsManual = fanManual,
@@ -844,10 +860,7 @@ public sealed class GpuControlService : IDisposable
                 return GpuControlResult.Fail(L.Tr("No se pudieron leer los Pstates20 ({0}).", NvApi.StatusText(getStatus)));
 
             // Validar contra los límites reportados por el controlador antes de escribir.
-            var driverLimits = GetDriverClockLimits(info);
-            var useDriverLimits = driverLimits is { };
-            var limits = driverLimits ?? (CoreOffsetMinMhz * 1000, CoreOffsetMaxMhz * 1000, MemoryOffsetMinMhz * 1000, MemoryOffsetMaxMhz * 1000);
-            var (minCoreKhz, maxCoreKhz, minMemoryKhz, maxMemoryKhz) = limits;
+            var (minCoreKhz, maxCoreKhz, minMemoryKhz, maxMemoryKhz) = GetDriverClockLimits(info);
 
             var requestedCoreKhz = settings.CoreOffsetMhz * 1000;
             var requestedMemoryKhz = settings.MemoryOffsetMhz * 1000;
@@ -930,17 +943,27 @@ public sealed class GpuControlService : IDisposable
                 }
             }
             var appliedVoltageMv = hasVoltageRail ? settings.VoltageOffsetMv : 0;
+            // Se informa lo que quedó en la GPU, no lo pedido: el controlador puede haberlo recortado.
+            var appliedCoreMhz = coreKhz / 1000;
+            var appliedMemoryMhz = memoryKhz / 1000;
             var summary = hasVoltageRail
                 ? L.Tr("Desplazamientos aplicados y verificados: núcleo {0:+0;-0;0} MHz, memoria {1:+0;-0;0} MHz, voltaje {2:+0;-0;0} mV (techo del riel).",
-                    settings.CoreOffsetMhz, settings.MemoryOffsetMhz, settings.VoltageOffsetMv)
+                    appliedCoreMhz, appliedMemoryMhz, settings.VoltageOffsetMv)
                 : voltageOmitted
                     ? L.Tr("Desplazamientos aplicados y verificados: núcleo {0:+0;-0;0} MHz, memoria {1:+0;-0;0} MHz. Voltaje omitido: esta GPU/controlador no expone voltaje configurable.",
-                        settings.CoreOffsetMhz, settings.MemoryOffsetMhz)
+                        appliedCoreMhz, appliedMemoryMhz)
                     : L.Tr("Desplazamientos aplicados y verificados: núcleo {0:+0;-0;0} MHz, memoria {1:+0;-0;0} MHz, voltaje no configurable en esta GPU.",
-                        settings.CoreOffsetMhz, settings.MemoryOffsetMhz);
+                        appliedCoreMhz, appliedMemoryMhz);
             SetStatus(summary);
             RaiseLog(GpuLogLevel.Info, L.Tr("[GPU] {0}", summary));
-            return new GpuControlResult { Success = true, Message = summary, VoltageOffsetAppliedMv = appliedVoltageMv };
+            return new GpuControlResult
+            {
+                Success = true,
+                Message = summary,
+                VoltageOffsetAppliedMv = appliedVoltageMv,
+                CoreOffsetAppliedMhz = appliedCoreMhz,
+                MemoryOffsetAppliedMhz = appliedMemoryMhz
+            };
         }
         finally { Exit(); }
     }
@@ -997,20 +1020,21 @@ public sealed class GpuControlService : IDisposable
 
     /// <summary>
     /// Lee los límites de desplazamiento reportados por el controlador (en kHz) para los
-    /// dominios de núcleo y memoria desde Pstates20. Devuelve null si el controlador no
-    /// expone límites para algún dominio.
+    /// dominios de núcleo y memoria desde Pstates20. Si el controlador no informa un rango
+    /// (o devuelve uno vacío, como 0 a 0) se usan los límites propios de la aplicación.
     /// </summary>
-    private (int MinCoreKhz, int MaxCoreKhz, int MinMemoryKhz, int MaxMemoryKhz)? GetDriverClockLimits(NvApi.PstatesInfo info)
+    private static (int MinCoreKhz, int MaxCoreKhz, int MinMemoryKhz, int MaxMemoryKhz) GetDriverClockLimits(NvApi.PstatesInfo info)
     {
-        if (info.Pstates.Length == 0) return null;
+        var (minCore, maxCore) = (CoreOffsetMinMhz * 1000, CoreOffsetMaxMhz * 1000);
+        var (minMemory, maxMemory) = (MemoryOffsetMinMhz * 1000, MemoryOffsetMaxMhz * 1000);
+        if (info.Pstates.Length == 0) return (minCore, maxCore, minMemory, maxMemory);
         var state = info.Pstates[0];
-
-        int? minCore = null, maxCore = null, minMemory = null, maxMemory = null;
 
         for (var c = 0; c < state.Clocks.Length && c < info.ClockCount; c++)
         {
             var clock = state.Clocks[c];
             var delta = clock.FrequencyDelta;
+            if (delta.Min >= delta.Max) continue;
             if (clock.DomainId == ClockDomainGraphics)
             {
                 minCore = delta.Min;
@@ -1023,10 +1047,7 @@ public sealed class GpuControlService : IDisposable
             }
         }
 
-        if (minCore is null || maxCore is null || minMemory is null || maxMemory is null)
-            return null;
-
-        return (minCore.Value, maxCore.Value, minMemory.Value, maxMemory.Value);
+        return (minCore, maxCore, minMemory, maxMemory);
     }
 
     private static int FirstRailSlot(uint mask)
@@ -1105,9 +1126,13 @@ public sealed class GpuControlService : IDisposable
         // Si aún no se ha leído el estado de los enfriadores, se conserva el ID que
         // publica el propio control en lugar de enviar un ID 0 inválido.
         if (_fanCoolerId == 0) _fanCoolerId = control.Entries[0].CoolerId;
-        control.Entries[0].CoolerId = _fanCoolerId;
-        control.Entries[0].Level = level;
-        control.Entries[0].ControlMode = FanControlManual;
+        // Una tarjeta puede exponer varios enfriadores: todos siguen la curva, cada uno con su ID.
+        for (var i = 0; i < control.Count && i < control.Entries.Length; i++)
+        {
+            control.Entries[i].Level = level;
+            control.Entries[i].ControlMode = FanControlManual;
+        }
+        if (control.Entries[0].CoolerId == 0) control.Entries[0].CoolerId = _fanCoolerId;
         var setStatus = NvApi.ClientFanCoolersSetControl(_gpu, ref control);
         if (setStatus != NvApi.Ok) return null;
 
@@ -1417,13 +1442,6 @@ public sealed class GpuControlService : IDisposable
         catch { }
         finally { _disposed = true; }
         // No llamamos a NvAPI_Unload: otros componentes del proceso pueden seguir usando NVAPI.
-    }
-
-    private static int ClampDelta(int desired, NvApi.ParameterDelta range)
-    {
-        if (range.Min < range.Max && range.Max > 0)
-            return Math.Clamp(desired, range.Min, range.Max);
-        return desired;
     }
 
     private bool EnsureBackup(

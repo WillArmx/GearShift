@@ -41,6 +41,7 @@ public static class DefenderAndStorageService
     private const string CpMinCores = "0cc5b647-c1df-4637-891a-dec35c318583";
 
     private static string CoreParkingBackupFile => Path.Combine(AppDataPaths.SharedDirectory, "core-parking-backup.json");
+    private static string DefenderBackupFile => Path.Combine(AppDataPaths.SharedDirectory, "defender-exclusions.json");
     private static string MpoBackupFile => Path.Combine(AppDataPaths.SharedDirectory, "mpo-backup.json");
 
     public static List<GameLibraryFolder> DetectGameFolders()
@@ -104,6 +105,17 @@ public static class DefenderAndStorageService
 
     public static bool SetDefenderExclusion(string path, bool exclude, out string message)
     {
+        // Solo se anota lo que GearShift añade: al deshacer no se retiran exclusiones del usuario.
+        if (exclude && !GetCurrentDefenderExclusions().Contains(path))
+        {
+            try { SaveAddedExclusions(LoadAddedExclusions().Append(path)); }
+            catch (Exception ex)
+            {
+                message = L.Tr("No se pudo anotar la exclusión para poder retirarla después; no se cambió nada: {0}", ex.Message);
+                return false;
+            }
+        }
+
         var escaped = path.Replace("'", "''");
         var cmd = exclude
             ? $"Add-MpPreference -ExclusionPath '{escaped}'"
@@ -112,7 +124,67 @@ public static class DefenderAndStorageService
         message = res.ok
             ? (exclude ? L.Tr("Exclusión añadida en Defender: {0}", path) : L.Tr("Exclusión retirada de Defender: {0}", path))
             : (string.IsNullOrWhiteSpace(res.msg) ? L.Tr("No se pudo modificar Windows Defender.") : res.msg);
+        if (res.ok && !exclude)
+            try { SaveAddedExclusions(LoadAddedExclusions().Where(p => !p.Equals(path, StringComparison.OrdinalIgnoreCase))); } catch { }
         return res.ok;
+    }
+
+    private static List<string> LoadAddedExclusions() => File.Exists(DefenderBackupFile)
+        ? JsonSerializer.Deserialize<List<string>>(File.ReadAllText(DefenderBackupFile)) ?? new()
+        : new();
+
+    private static void SaveAddedExclusions(IEnumerable<string> paths)
+    {
+        var list = paths.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (list.Count == 0) { File.Delete(DefenderBackupFile); return; }
+        Directory.CreateDirectory(AppDataPaths.SharedDirectory);
+        File.WriteAllText(DefenderBackupFile, JsonSerializer.Serialize(list));
+    }
+
+    /// <summary>Hay cambios de esta página o del perfil global NVIDIA que se pueden deshacer.</summary>
+    public static bool HasStoredChanges => File.Exists(MpoBackupFile) || File.Exists(CoreParkingBackupFile)
+        || File.Exists(DefenderBackupFile) || NvApiDrsService.HasPreviousBackup;
+
+    /// <summary>
+    /// Deshace MPO, Core Parking, las exclusiones añadidas a Defender y el perfil global NVIDIA.
+    /// Los usan «Deshacer todo» y la desinstalación completa; un fallo conserva su respaldo.
+    /// Con otro antivirus activo Defender no admite cambios: esas exclusiones no son un fallo que
+    /// se arregle reintentando y se devuelven aparte para avisar al usuario.
+    /// </summary>
+    public static (int Restored, int Failed, List<string> ExclusionsLeft) RestoreAllStored(Action<string>? log = null)
+    {
+        var restored = 0;
+        var failed = 0;
+        var exclusionsLeft = new List<string>();
+        bool? defenderRunning = null;
+        void Count(bool ok, string message)
+        {
+            if (ok) restored++; else failed++;
+            log?.Invoke("[SISTEMA] " + message);
+        }
+
+        if (File.Exists(MpoBackupFile)) Count(SetMpoDisabled(false, out var mpo), mpo);
+        if (File.Exists(CoreParkingBackupFile)) Count(RestoreCoreParking(out var parking), parking);
+        if (NvApiDrsService.HasPreviousBackup) Count(NvApiDrsService.RestorePreviousBackup(out var nvidia), nvidia);
+        try
+        {
+            foreach (var path in LoadAddedExclusions())
+            {
+                var removed = SetDefenderExclusion(path, false, out var defender);
+                if (removed || (defenderRunning ??= IsDefenderRunning())) { Count(removed, defender); continue; }
+                exclusionsLeft.Add(path);
+                log?.Invoke("[SISTEMA] Defender está desactivado; la exclusión no se pudo retirar: " + path);
+            }
+        }
+        catch (Exception ex) { Count(false, ex.Message); }
+        return (restored, failed, exclusionsLeft);
+    }
+
+    /// <summary>true también si no se pudo comprobar: ante la duda, el fallo cuenta como fallo.</summary>
+    private static bool IsDefenderRunning()
+    {
+        var res = ShellRunner.PowerShell("(Get-Service WinDefend -ErrorAction SilentlyContinue).Status -eq 'Running'");
+        return !res.ok || !res.stdout.Contains("False", StringComparison.OrdinalIgnoreCase);
     }
 
     public static StorageAndDisplayStatus GetStatus()
@@ -268,32 +340,24 @@ public static class DefenderAndStorageService
     {
         var clamped = Math.Clamp(percent, 5, 100);
 
-        if (!File.Exists(CoreParkingBackupFile))
+        // Sin valor actual no hay reversión posible: no se aplica ningún cambio.
+        // Se guarda el valor original de cada plan de energía; si el usuario cambia de plan
+        // después, la reversión debe escribir en el plan correcto y no en el activo.
+        var prev = ReadCurrentCoreParking();
+        if (prev is not { } snapshot)
         {
-            // Sin valor actual no hay reversión posible: no se aplica ningún cambio.
-            // Se guarda también el plan de energía; si el usuario cambia de plan después,
-            // la reversión debe escribir en el plan correcto y no en el activo.
-            var prev = ReadCurrentCoreParking();
-            if (prev is not { } snapshot)
-            {
-                message = L.Tr("Este plan de energía no expone Core Parking; no se aplicó ningún cambio.");
-                return false;
-            }
+            message = L.Tr("Este plan de energía no expone Core Parking; no se aplicó ningún cambio.");
+            return false;
+        }
 
-            try
-            {
-                Directory.CreateDirectory(AppDataPaths.SharedDirectory);
-                File.WriteAllText(CoreParkingBackupFile, JsonSerializer.Serialize(new
-                {
-                    SchemeGuid = snapshot.Scheme,
-                    PreviousAcPercent = snapshot.Percent
-                }));
-            }
-            catch (Exception ex)
-            {
-                message = L.Tr("No se pudo guardar el respaldo de Core Parking, así que no se cambió nada: {0}", ex.Message);
-                return false;
-            }
+        try
+        {
+            PowerSettingsService.RememberPlanValue(CoreParkingBackupFile, snapshot.Scheme, (uint)snapshot.Percent);
+        }
+        catch (Exception ex)
+        {
+            message = L.Tr("No se pudo guardar el respaldo de Core Parking, así que no se cambió nada: {0}", ex.Message);
+            return false;
         }
 
         var r1 = ShellRunner.Run("powercfg.exe", $"/setacvalueindex SCHEME_CURRENT {SubProc} {CpMinCores} {clamped}");
@@ -314,21 +378,9 @@ public static class DefenderAndStorageService
         }
         try
         {
-            using var doc = JsonDocument.Parse(File.ReadAllText(CoreParkingBackupFile));
-            var root = doc.RootElement;
-            var prev = root.GetProperty("PreviousAcPercent").GetInt32();
-            // Los respaldos anteriores a este cambio no guardan el plan: se usa el activo.
-            var scheme = root.TryGetProperty("SchemeGuid", out var schemeElement)
-                && schemeElement.ValueKind == JsonValueKind.String
-                && !string.IsNullOrWhiteSpace(schemeElement.GetString())
-                    ? schemeElement.GetString()!
-                    : "SCHEME_CURRENT";
-
-            var r1 = ShellRunner.Run("powercfg.exe", $"/setacvalueindex {scheme} {SubProc} {CpMinCores} {Math.Clamp(prev, 0, 100)}");
-            var r2 = ShellRunner.Run("powercfg.exe", "/setactive SCHEME_CURRENT");
-            if (r1.ok && r2.ok)
+            var prev = PowerSettingsService.LoadPlanValues(CoreParkingBackupFile)[0].OriginalAcValue;
+            if (PowerSettingsService.RestorePlanValues(CoreParkingBackupFile, SubProc, CpMinCores).Length == 0)
             {
-                File.Delete(CoreParkingBackupFile);
                 message = L.Tr("Core Parking AC restaurado a su valor original ({0}%).", prev);
                 return true;
             }

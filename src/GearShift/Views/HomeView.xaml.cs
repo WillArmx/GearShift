@@ -293,6 +293,8 @@ public partial class HomeView : UserControl, IPageActions
         if (vm.RevertibleCount > 0) parts.Add(L.Tr("{0} ajustes con respaldo", vm.RevertibleCount));
         if (vm.HasGpuChanges) parts.Add(L.Tr("los ajustes de GPU"));
         if (vm.HasStartupBackup) parts.Add(L.Tr("las entradas de inicio"));
+        if (GearShift.Services.DefenderAndStorageService.HasStoredChanges)
+            parts.Add(L.Tr("MPO, Core Parking, Defender y el perfil NVIDIA"));
 
         if (parts.Count == 0)
         {

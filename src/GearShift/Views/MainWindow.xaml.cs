@@ -353,13 +353,22 @@ public partial class MainWindow : Window
             }
             else return;
         }
-        if (_vm.IsBusy) return;
-        if (!IsVisible || WindowState == WindowState.Minimized) return;
+        // Sin motor, la curva del ventilador depende de este tic: sigue aunque la ventana esté
+        // minimizada u ocupada, porque el ventilador se queda fijo en el último nivel escrito.
+        var paused = _vm.IsBusy || !IsVisible || WindowState == WindowState.Minimized;
+        if (paused && !_vm.GpuFanCurveEnabled) return;
 
         _tickRunning = true;
         _tickStartedUtc = DateTime.UtcNow;
         try
         {
+            if (paused)
+            {
+                _vm.RefreshEngineStatus();
+                if (!_vm.EngineRunning) await TickGpuWithTimeoutAsync();
+                return;
+            }
+
             _tickCount++;
             _vm.RefreshEngineStatus();
             _vm.RefreshTurboStatus();
@@ -372,14 +381,7 @@ public partial class MainWindow : Window
             // Solo se sondea NVAPI si la página GPU está visible o si el motor no puede
             // mantener la curva del ventilador (modo de respaldo).
             if (_currentIndex == 5 || (_vm.GpuFanCurveEnabled && !_vm.EngineRunning))
-            {
-                var gpuTick = _vm.TickGpuAsync();
-                if (await System.Threading.Tasks.Task.WhenAny(
-                        gpuTick, System.Threading.Tasks.Task.Delay(7000)) == gpuTick)
-                    await gpuTick;
-                else
-                    _vm.AppendLog(LocalizationService.Tr("[GPU] El controlador no respondió en el ciclo de telemetría."), LogLevel.Warning);
-            }
+                await TickGpuWithTimeoutAsync();
             if (_tickCount % 5 == 0 && _currentIndex is 0 or 4) await _vm.RefreshTopMemoryAsync();
             if (_currentIndex == 2) await _vm.RefreshProcessesAsync();
         }
@@ -391,6 +393,16 @@ public partial class MainWindow : Window
         {
             _tickRunning = false;
         }
+    }
+
+    private async System.Threading.Tasks.Task TickGpuWithTimeoutAsync()
+    {
+        var gpuTick = _vm.TickGpuAsync();
+        if (await System.Threading.Tasks.Task.WhenAny(
+                gpuTick, System.Threading.Tasks.Task.Delay(7000)) == gpuTick)
+            await gpuTick;
+        else
+            _vm.AppendLog(LocalizationService.Tr("[GPU] El controlador no respondió en el ciclo de telemetría."), LogLevel.Warning);
     }
 
     private void OnThemeChanged()

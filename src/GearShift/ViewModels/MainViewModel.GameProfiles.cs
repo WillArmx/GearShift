@@ -329,6 +329,8 @@ public sealed partial class MainViewModel
             _settingsService.ScheduleSave();
             OnPropertyChanged();
             SyncResidentServicesLoop();
+            // El bucle puede seguir por otra función: aquí se devuelven afinidad, plan y perfiles.
+            if (!value && !EngineRunning) try { _gameSessionService.EndAll(); } catch { }
             RefreshGameEngineStatus();
         }
     }

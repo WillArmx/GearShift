@@ -393,6 +393,7 @@ public sealed partial class MainViewModel
         _settingsService.ScheduleSave();
         // El motor vuelve a revisar todas las reglas en el próximo ciclo.
         _processRules.Reset();
+        SyncResidentServicesLoop();
         OnPropertyChanged(nameof(HasProcessRules));
         NotifyRuleState();
         var ruleNames = ProcessRules.Select(r => r.ProcessName).ToHashSet(StringComparer.OrdinalIgnoreCase);

@@ -15,16 +15,21 @@ public sealed class BackupService
     private readonly Dictionary<string, bool> _tweakState = new();
     private readonly Dictionary<string, string> _powerPlans = new();
     private readonly object _lock = new();
+    private readonly Func<string, RegistryHive, string, string, bool>? _owns;
     private int _batchDepth;
     private bool _pendingSave;
+    private bool _loadFailed;
 
     public BackupService()
-        : this(AppDataPaths.SharedDirectory)
+        : this(AppDataPaths.SharedDirectory, Tweaks.TweakCatalog.OwnsRegistryValue)
     {
     }
 
-    public BackupService(string baseDirectory)
+    /// <param name="owns">Indica si un ajuste es dueño de un valor del Registro. state.json se lee
+    /// desde una carpeta compartida: una entrada ajena nunca se restaura.</param>
+    public BackupService(string baseDirectory, Func<string, RegistryHive, string, string, bool>? owns = null)
     {
+        _owns = owns;
         _dir = Path.Combine(baseDirectory, "backups");
         _statePath = Path.Combine(baseDirectory, "state.json");
         Directory.CreateDirectory(_dir);
@@ -54,6 +59,8 @@ public sealed class BackupService
         lock (_lock)
         {
             if (_registry.ContainsKey(keyId)) return true;
+            // Un valor fuera de la tabla no se podría restaurar después: sin respaldo no hay cambio.
+            if (_owns is not null && !_owns(tweakId, hive, subKey, name)) return false;
 
             var existingKeys = RegistryHelper.GetExistingKeyPaths(hive, view, subKey);
             var keyExisted = RegistryHelper.KeyExists(hive, view, subKey);
@@ -93,7 +100,7 @@ public sealed class BackupService
     {
         lock (_lock)
         {
-            var entries = _registry.Where(x => x.Value.TweakId == tweakId).ToList();
+            var entries = _registry.Where(x => x.Value.TweakId == tweakId && IsOwned(x.Value)).ToList();
             if (entries.Count == 0) return false;
 
             foreach (var entry in entries)
@@ -205,13 +212,17 @@ public sealed class BackupService
         lock (_lock)
         {
             var registryEntries = _registry.Values.Count(entry =>
-                string.Equals(entry.TweakId, tweakId, StringComparison.OrdinalIgnoreCase));
+                string.Equals(entry.TweakId, tweakId, StringComparison.OrdinalIgnoreCase) && IsOwned(entry));
             if (requiredRegistryEntries > 0)
                 return registryEntries >= requiredRegistryEntries;
 
             return registryEntries > 0 || _powerPlans.ContainsKey(tweakId);
         }
     }
+
+    private bool IsOwned(RegistryBackup entry) => _owns is null
+        || (Enum.TryParse<RegistryHive>(entry.Hive, out var hive)
+            && _owns(entry.TweakId, hive, entry.SubKey, entry.Name));
 
     private static string Key(string tweakId, RegistryHive hive, string view, string subKey, string name)
         => $"{tweakId}|{hive}|{view}|{subKey}|{name}";
@@ -254,7 +265,31 @@ public sealed class BackupService
         return Save();
     }
 
-    private void Load() => LoadState(_statePath, overwrite: true);
+    private void Load()
+    {
+        _loadFailed = false;
+        foreach (var candidate in new[] { _statePath, _statePath + ".bak" })
+        {
+            if (!File.Exists(candidate)) continue;
+            try
+            {
+                LoadState(candidate);
+                return;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Ilegible ahora mismo (bloqueado o sin permisos): guardar borraría los respaldos.
+                _loadFailed = true;
+                return;
+            }
+            catch
+            {
+                // Dañado (vacío o a medias): se aparta y se intenta con la copia anterior.
+                try { File.Move(candidate, candidate + ".bad", true); }
+                catch { _loadFailed = true; return; }
+            }
+        }
+    }
 
     /// <summary>Vuelve a leer state.json; se usa tras importar respaldos desde otra carpeta.</summary>
     public void Reload()
@@ -264,44 +299,32 @@ public sealed class BackupService
             _registry.Clear();
             _tweakState.Clear();
             _powerPlans.Clear();
-            LoadState(_statePath, overwrite: true);
+            Load();
         }
     }
 
-    private void LoadState(string path, bool overwrite)
+    private void LoadState(string path)
     {
-        try
+        var data = JsonSerializer.Deserialize<StateData>(File.ReadAllText(path))
+            ?? throw new JsonException("state.json vacío.");
+
+        foreach (var backup in data.Registry)
         {
-            if (!File.Exists(path)) return;
-            var data = JsonSerializer.Deserialize<StateData>(File.ReadAllText(path));
-            if (data is null) return;
-
-            foreach (var backup in data.Registry)
-            {
-                if (!Enum.TryParse<RegistryHive>(backup.Hive, out var hive)) continue;
-                var key = Key(backup.TweakId, hive, backup.View, backup.SubKey, backup.Name);
-                if (!overwrite && _registry.ContainsKey(key)) continue;
-                _registry[key] = backup;
-            }
-
-            foreach (var tweak in data.Tweaks)
-            {
-                if (!overwrite && _tweakState.ContainsKey(tweak.Key)) continue;
-                _tweakState[tweak.Key] = tweak.Value;
-            }
-
-            foreach (var plan in data.PowerPlans)
-            {
-                if (!overwrite && _powerPlans.ContainsKey(plan.Key)) continue;
-                _powerPlans[plan.Key] = plan.Value;
-            }
+            if (!Enum.TryParse<RegistryHive>(backup.Hive, out var hive)) continue;
+            _registry[Key(backup.TweakId, hive, backup.View, backup.SubKey, backup.Name)] = backup;
         }
-        catch { }
+        foreach (var tweak in data.Tweaks) _tweakState[tweak.Key] = tweak.Value;
+        foreach (var plan in data.PowerPlans) _powerPlans[plan.Key] = plan.Value;
     }
 
     private bool Save()
     {
-        var tempPath = _statePath + ".tmp";
+        // Sin haber leído los respaldos existentes no se escribe: primero se reintenta la lectura.
+        if (_loadFailed)
+        {
+            Load();
+            if (_loadFailed) return false;
+        }
         try
         {
             var data = new StateData
@@ -310,15 +333,12 @@ public sealed class BackupService
                 Tweaks = new Dictionary<string, bool>(_tweakState),
                 PowerPlans = new Dictionary<string, string>(_powerPlans)
             };
-            File.WriteAllText(tempPath, JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = true }));
-            File.Move(tempPath, _statePath, true);
-            return true;
+            // Volcado a disco antes de reemplazar: un apagón no puede dejar el archivo a medias.
+            return DurableIo.WriteAllTextAtomic(_statePath,
+                JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = true }),
+                out _, _statePath + ".bak");
         }
-        catch
-        {
-            try { File.Delete(tempPath); } catch { }
-            return false;
-        }
+        catch { return false; }
     }
 
     public sealed class StateData

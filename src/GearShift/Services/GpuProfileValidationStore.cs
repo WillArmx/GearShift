@@ -17,15 +17,17 @@ public sealed class GpuProfileValidationStore
     private readonly string _validatedPath;
     private readonly Func<DateTimeOffset> _now;
     private readonly TimeSpan _window;
+    private readonly Func<string> _sessionToken;
     private readonly object _sync = new();
 
     public GpuProfileValidationStore(string directory, Func<DateTimeOffset>? now = null,
-        TimeSpan? stabilityWindow = null)
+        TimeSpan? stabilityWindow = null, Func<string>? sessionToken = null)
     {
         _pendingPath = Path.Combine(directory, "gpu-profile-validation-pending.json");
         _validatedPath = Path.Combine(directory, "gpu-profile-validation.json");
         _now = now ?? (() => DateTimeOffset.UtcNow);
         _window = stabilityWindow ?? TimeSpan.FromSeconds(DefaultWindowSeconds);
+        _sessionToken = sessionToken ?? GpuStartupGuard.DefaultSessionToken;
     }
 
     public bool HasPending
@@ -45,7 +47,8 @@ public sealed class GpuProfileValidationStore
                 GpuId = gpuId,
                 DriverVersion = driverVersion,
                 Fingerprint = fingerprint,
-                TimestampUtc = _now()
+                TimestampUtc = _now(),
+                SessionToken = _sessionToken()
             };
             return DurableIo.WriteAllTextAtomic(_pendingPath,
                 JsonSerializer.Serialize(record, JsonOptions), out _);
@@ -59,6 +62,12 @@ public sealed class GpuProfileValidationStore
         {
             var pending = Read(_pendingPath);
             if (pending is null) return false;
+            // Una validación de otro arranque no superó la ventana: el equipo se reinició antes.
+            if (!string.Equals(pending.SessionToken, _sessionToken(), StringComparison.Ordinal))
+            {
+                DurableIo.DeleteIfExists(_pendingPath, out _);
+                return false;
+            }
             if (_now() - pending.TimestampUtc < _window) return false;
 
             var validated = new ValidationRecord
@@ -125,5 +134,6 @@ public sealed class GpuProfileValidationStore
         public string DriverVersion { get; set; } = "";
         public string Fingerprint { get; set; } = "";
         public DateTimeOffset TimestampUtc { get; set; }
+        public string SessionToken { get; set; } = "";
     }
 }

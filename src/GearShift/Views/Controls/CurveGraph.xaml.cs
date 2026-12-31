@@ -49,6 +49,7 @@ public sealed partial class CurveGraph : UserControl
     private TextBlock? _guideXText;
     private TextBlock? _guideYText;
     private int _dragIndex = -1;
+    private List<GraphPoint>? _dragStart;
     private int _selectedIndex = -1;
 
     // Pila de deshacer/rehacer: cada entrada es una captura profunda de los puntos.
@@ -198,7 +199,12 @@ public sealed partial class CurveGraph : UserControl
     // estado de deshacer en la vista. Si en el futuro se necesita un deshacer global,
     // se pueden volver a exponer como eventos.
 
-    public CurveGraph() => InitializeComponent();
+    public CurveGraph()
+    {
+        InitializeComponent();
+        // Tomar el foco al pulsar no debe desplazar la página en mitad de un arrastre.
+        RequestBringIntoView += (_, e) => e.Handled = Mouse.LeftButton == MouseButtonState.Pressed;
+    }
 
     public int SelectedIndex => _selectedIndex;
     public GraphPoint? SelectedPoint => _selectedIndex >= 0 && _selectedIndex < _points.Count
@@ -750,6 +756,7 @@ public sealed partial class CurveGraph : UserControl
     private void Surface_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         if (!IsEditable) return;
+        Focus(); // los atajos (Ctrl+Z, Esc) solo llegan con el foco
 
         // Un arrastre olvidado se cierra antes de empezar otro. Así un doble clic o un cambio
         // de pestaña nunca deja un punto "pegado" al cursor.
@@ -769,6 +776,7 @@ public sealed partial class CurveGraph : UserControl
             return;
         }
 
+        _dragStart = SnapshotPointsLocal();
         _dragIndex = index;
         SelectPoint(index);
         Surface.CaptureMouse();
@@ -941,7 +949,7 @@ public sealed partial class CurveGraph : UserControl
                 e.Handled = true;
                 break;
             case Key.Escape:
-                if (_dragIndex >= 0) FinishDrag(notify: false);
+                if (_dragIndex >= 0) CancelDrag();
                 SelectPoint(-1);
                 HintText = "Arrastre un punto para moverlo";
                 e.Handled = true;
@@ -1025,6 +1033,15 @@ public sealed partial class CurveGraph : UserControl
         }
     }
 
+    /// <summary>Descarta el arrastre: los puntos vuelven a donde estaban al empezar.</summary>
+    private void CancelDrag()
+    {
+        if (_dragStart is { } start && start.Count == _points.Count)
+            for (var i = 0; i < start.Count; i++)
+                (_points[i].X, _points[i].Y) = (start[i].X, start[i].Y);
+        FinishDrag(notify: false);
+    }
+
     /// <summary>Termina el arrastre de forma idempotente y libera siempre la captura.</summary>
     private void FinishDrag(bool notify = true)
     {
@@ -1038,7 +1055,17 @@ public sealed partial class CurveGraph : UserControl
         _dragIndex = -1;
         if (Surface.IsMouseCaptured) Surface.ReleaseMouseCapture();
 
-        PushUndoSnapshot();
+        // Se guarda el estado anterior al arrastre, y solo si algo se movió.
+        var start = _dragStart;
+        _dragStart = null;
+        var moved = start is not null && (start.Count != _points.Count
+            || start.Where((p, i) => p.X != _points[i].X || p.Y != _points[i].Y).Any());
+        if (moved)
+        {
+            _undoStack.Add(start!);
+            if (_undoStack.Count > MaxUndo) _undoStack.RemoveAt(0);
+            _redoStack.Clear();
+        }
 
         var selected = _points.Count > 0 && _selectedIndex >= 0 && _selectedIndex < _points.Count
             ? _points[_selectedIndex]
@@ -1051,7 +1078,7 @@ public sealed partial class CurveGraph : UserControl
         }
 
         Redraw();
-        if (notify) PointsChanged?.Invoke(this, EventArgs.Empty);
+        if (notify && moved) PointsChanged?.Invoke(this, EventArgs.Empty);
         SelectedPointChanged?.Invoke(this, SelectedPoint);
     }
 

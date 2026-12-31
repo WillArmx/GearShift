@@ -94,6 +94,20 @@ public static class ProcessProtection
         @"\juegos\"
     };
 
+    // Los lanzadores comparten carpeta raíz con los juegos y dejan ayudantes siempre abiertos
+    // (Agent, Launcher, SocialClubHelper…): nada de lo que hay aquí es un juego.
+    private static readonly string[] LauncherPathMarkers =
+    {
+        @"\battle.net\agent\",
+        @"\program files (x86)\battle.net\",
+        @"\program files\battle.net\",
+        @"\rockstar games\launcher\",
+        @"\rockstar games\social club\",
+        @"\riot games\riot client\",
+        @"\epic games\launcher\",
+        @"\epic games\epic online services\"
+    };
+
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct PROCESSENTRY32
     {
@@ -160,7 +174,7 @@ public static class ProcessProtection
     {
         if (string.IsNullOrWhiteSpace(path)) return false;
         var normalized = path.Replace('/', '\\').ToLowerInvariant();
-        return GamePathMarkers.Any(normalized.Contains);
+        return !LauncherPathMarkers.Any(normalized.Contains) && GamePathMarkers.Any(normalized.Contains);
     }
 
     public static bool IsGameProcess(string processName, string? path, IReadOnlySet<string>? customExecutables = null)

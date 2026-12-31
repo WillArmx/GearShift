@@ -417,7 +417,7 @@ public sealed partial class MainViewModel
     {
         try
         {
-            var restore = Task.Run(_gpuControl.SetFanAuto);
+            var restore = StartGpuWrite(_gpuControl.SetFanAuto);
             if (await Task.WhenAny(restore, Task.Delay(2500)) != restore)
             {
                 if (request != Volatile.Read(ref _fanAutoRequest)) return;
@@ -485,6 +485,23 @@ public sealed partial class MainViewModel
     {
         if (await Task.WhenAny(task, Task.Delay(timeoutMs)) != task) return (false, default);
         return (true, await task);
+    }
+
+    private int _gpuWrites;
+    private bool GpuWriteInProgress => Volatile.Read(ref _gpuWrites) > 0;
+
+    /// <summary>
+    /// Escritura NVAPI en segundo plano. Puede ocupar el controlador varios segundos: mientras
+    /// dura no se lee telemetría, porque esa espera se tomaría por un controlador bloqueado.
+    /// </summary>
+    private Task<T> StartGpuWrite<T>(Func<T> write)
+    {
+        Interlocked.Increment(ref _gpuWrites);
+        return Task.Run(() =>
+        {
+            try { return write(); }
+            finally { Interlocked.Decrement(ref _gpuWrites); }
+        });
     }
 
     private void ShowGpuConfirmation(string message)
@@ -561,9 +578,19 @@ public sealed partial class MainViewModel
         var existing = GpuProfiles.FirstOrDefault(p =>
             string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
         var index = existing is null ? -1 : GpuProfiles.IndexOf(existing);
-        if (existing is not null) GpuProfiles.Remove(existing);
-        if (index >= 0) GpuProfiles.Insert(index, profile);
-        else GpuProfiles.Add(profile);
+        // Mismo identificador: el perfil elegido para el arranque sigue siendo este.
+        if (existing is not null) profile.Id = existing.Id;
+        // Al quitar el perfil anterior, el desplegable de arranque pierde la selección un momento:
+        // no es un cambio del usuario y no debe tocar la protección de arranque.
+        _replacingGpuProfile = true;
+        try
+        {
+            if (existing is not null) GpuProfiles.Remove(existing);
+            if (index >= 0) GpuProfiles.Insert(index, profile);
+            else GpuProfiles.Add(profile);
+        }
+        finally { _replacingGpuProfile = false; }
+        OnPropertyChanged(nameof(GpuStartupSelectedProfileId));
 
         SelectedGpuProfile = profile;
         GpuProfileName = "";
@@ -593,6 +620,8 @@ public sealed partial class MainViewModel
     private readonly GpuStartupGuard _gpuStartupGuard = new(AppDataPaths.SharedDirectory);
     private readonly GpuProfileValidationStore _gpuStartupValidation = new(AppDataPaths.SharedDirectory);
 
+    private bool _replacingGpuProfile;
+
     /// <summary>Identificador del perfil que se aplicará al iniciar Windows (vacío = ninguno).</summary>
     public string GpuStartupSelectedProfileId
     {
@@ -600,13 +629,28 @@ public sealed partial class MainViewModel
         set
         {
             var normalized = string.IsNullOrEmpty(value) ? null : value;
-            if (string.Equals(Settings.GpuStartupProfileId, normalized, StringComparison.Ordinal)) return;
+            if (_replacingGpuProfile
+                || string.Equals(Settings.GpuStartupProfileId, normalized, StringComparison.Ordinal)) return;
             Settings.GpuStartupProfileId = normalized;
+            ResetGpuStartupGuard();
             _settingsService.ScheduleSave();
             OnPropertyChanged();
             OnPropertyChanged(nameof(GpuStartupSelectedProfileName));
             OnPropertyChanged(nameof(GpuStartupStatusText));
         }
+    }
+
+    /// <summary>
+    /// El usuario vuelve a habilitar el arranque: se olvidan el bloqueo y las incidencias
+    /// anteriores, y el perfil queda ligado a la GPU y al controlador actuales.
+    /// </summary>
+    private void ResetGpuStartupGuard()
+    {
+        _gpuStartupGuard.ClearStaleMarker();
+        _gpuStartupGuard.ResetIncidents();
+        var known = Settings.GpuStartupProfileId is not null && GpuStatus.IsAvailable && GpuStatus.SupportsControl;
+        Settings.GpuStartupGpuId = known ? GpuStatus.Name : null;
+        Settings.GpuStartupDriverVersion = known ? GpuStatus.DriverVersion : null;
     }
 
     /// <summary>Nombre del perfil seleccionado para el arranque, para mostrarlo en la interfaz.</summary>
@@ -626,7 +670,8 @@ public sealed partial class MainViewModel
         {
             if (_gpuStartupGuard.IsSafeMode)
                 return L.Tr("Modo seguro: GearShift no escribe en la GPU esta sesión.");
-            if (_gpuStartupGuard.IsBlocked)
+            // Con la opción activa, el marcador es solo la ventana de estabilidad en curso.
+            if (_gpuStartupGuard.IsBlocked && !GpuApplyOnStartup)
             {
                 var name = _gpuStartupGuard.BlockedProfileId is { } id
                     && GpuProfiles.FirstOrDefault(p => p.Id == id) is { } p
@@ -692,29 +737,42 @@ public sealed partial class MainViewModel
         if (IsBusy) return;
 
         GpuFanPoints.Clear();
-        foreach (var point in profile.FanPoints)
-            GpuFanPoints.Add(new GpuFanPoint(point.TemperatureC, point.FanPercent));
+        foreach (var point in FanCurvePolicy.ToFixedPoints(profile.FanPoints, FixedFanPointCount))
+            GpuFanPoints.Add(point);
         GpuCoreOffsetMhz = profile.CoreOffsetMhz;
         GpuMemoryOffsetMhz = profile.MemoryOffsetMhz;
         GpuVoltageOffsetMv = profile.VoltageOffsetMv;
 
         AppendLog(L.Tr("[GPU] Aplicando el perfil «{0}»: {1}.", profile.Name, profile.DetailText), LogLevel.Info);
         GpuResultText = L.Tr("Aplicando el perfil «{0}»...", profile.Name);
+        var applied = true;
 
-        if (profile.FanCurveEnabled && GpuFanPoints.Count >= 2 && GpuFanControlAvailable)
+        if (profile.FanCurveEnabled && profile.FanPoints.Count >= 2 && GpuFanControlAvailable)
         {
             if (!_gpuFanCurveEnabled) GpuFanCurveEnabled = true;
-            await ApplyFanCurveNowAsync();
+            applied = await ApplyFanCurveNowAsync();
         }
         else if (_gpuFanCurveEnabled)
         {
-            await RevertGpuFanCurveAsync();
+            applied = await RevertGpuFanCurveAsync();
         }
+        var failure = applied ? "" : GpuResultText;
 
         if (profile.CoreOffsetMhz != 0 || profile.MemoryOffsetMhz != 0 || profile.VoltageOffsetMv != 0)
-            await ApplyGpuSettingsAsync();
+            applied &= await ApplyGpuSettingsAsync();
         else if (Settings.GpuTuningApplied)
-            await RevertGpuClockSettingsAsync();
+            applied &= await RevertGpuClockSettingsAsync();
+
+        if (!applied)
+        {
+            // Se conserva el motivo que dio el controlador; un perfil a medias no se valida.
+            if (failure.Length == 0) failure = GpuResultText;
+            _gpuStartupValidation.CancelPending();
+            GpuResultText = L.Tr("El perfil «{0}» no se aplicó por completo: {1}", profile.Name, failure);
+            StatusText = GpuResultText;
+            AppendLog(L.Tr("[GPU] {0}", GpuResultText), LogLevel.Warning);
+            return;
+        }
 
         StatusText = L.Tr("Perfil «{0}» aplicado.", profile.Name);
         GpuResultText = StatusText;
@@ -785,7 +843,7 @@ public sealed partial class MainViewModel
             if (!_gpuFanCurveEnabled && Settings.GpuFanManualActive)
             {
                 var (restored, auto) = await WaitWithTimeout(
-                    Task.Run(_gpuControl.SetFanAuto), GpuWriteTimeoutMs);
+                    StartGpuWrite(_gpuControl.SetFanAuto), GpuWriteTimeoutMs);
                 if (restored && auto is { Success: true })
                 {
                     Settings.GpuFanManualActive = false;
@@ -812,7 +870,7 @@ public sealed partial class MainViewModel
     /// <summary>Lee telemetría GPU en segundo plano sin bloquear la interfaz.</summary>
     public async Task RefreshGpuAsync()
     {
-        if (_gpuRefreshRunning) return;
+        if (_gpuRefreshRunning || GpuWriteInProgress) return;
         _gpuRefreshRunning = true;
         try
         {
@@ -820,6 +878,7 @@ public sealed partial class MainViewModel
                 Task.Run(_gpuControl.GetSnapshot), GpuReadTimeoutMs);
             if (!completed)
             {
+                if (GpuWriteInProgress) return; // la lectura esperaba a una escritura que empezó después
                 MarkGpuFault("NVAPI tardó demasiado en responder; se detuvieron las lecturas.");
                 GpuStatus = new GpuSnapshot { LastError = _gpuControl.FaultMessage };
                 AppendLog(L.Tr("[GPU] {0}", _gpuControl.FaultMessage), LogLevel.Warning);
@@ -839,6 +898,7 @@ public sealed partial class MainViewModel
     public async Task TickGpuAsync()
     {
         if (!_gpuControl.IsAvailable && !GpuStatus.IsAvailable) return;
+        if (GpuWriteInProgress) return;
         await RefreshGpuAsync();
 
         // Con el motor activo, la curva la mantiene el proceso independiente aunque la UI
@@ -851,7 +911,7 @@ public sealed partial class MainViewModel
         // Un tic y "Aplicar desplazamientos" pueden pedir el mismo ventilador a la vez.
         // Solo una escritura NVAPI debe estar en vuelo. Si el controlador se cuelga, el
         // temporizador no debe quedarse atrapado: se avisa y se libera en cuanto termine.
-        if (Interlocked.Exchange(ref _fanApplyRunning, 1) == 1) return;
+        if (GpuWriteInProgress || Interlocked.Exchange(ref _fanApplyRunning, 1) == 1) return;
         var releaseNow = true;
         try
         {
@@ -912,34 +972,9 @@ public sealed partial class MainViewModel
     /// <summary>Garantiza exactamente <see cref="FixedFanPointCount"/> puntos de ventilador, ordenados y monótonos.</summary>
     private void EnsureFixedFanPoints()
     {
-        const int GraphMinTemp = 30;
-        const int GraphMaxTemp = 100;
-
-        while (GpuFanPoints.Count < FixedFanPointCount)
-        {
-            var last = GpuFanPoints[^1];
-            GpuFanPoints.Add(new GpuFanPoint(Math.Min(GraphMaxTemp, last.TemperatureC + 10), Math.Min(100, last.FanPercent + 10)));
-        }
-        while (GpuFanPoints.Count > FixedFanPointCount)
-        {
-            // Nunca quitar los extremos permanentes.
-            if (GpuFanPoints.Count <= 2) break;
-            GpuFanPoints.RemoveAt(GpuFanPoints.Count - 1);
-        }
-        var ordered = GpuFanPoints.OrderBy(p => p.TemperatureC).ThenBy(p => p.FanPercent).ToList();
+        var converted = FanCurvePolicy.ToFixedPoints(GpuFanPoints, FixedFanPointCount);
         GpuFanPoints.Clear();
-        foreach (var p in ordered) GpuFanPoints.Add(p);
-        // Endpoints permanentes: temperatura fija, porcentaje editable.
-        if (GpuFanPoints.Count > 0)
-        {
-            GpuFanPoints[0].TemperatureC = GraphMinTemp;
-            GpuFanPoints[0].IsFixed = true;
-            GpuFanPoints[^1].TemperatureC = GraphMaxTemp;
-            GpuFanPoints[^1].IsFixed = true;
-        }
-        for (var i = 1; i < GpuFanPoints.Count; i++)
-            if (GpuFanPoints[i].FanPercent < GpuFanPoints[i - 1].FanPercent)
-                GpuFanPoints[i].FanPercent = GpuFanPoints[i - 1].FanPercent;
+        foreach (var point in converted) GpuFanPoints.Add(point);
         SyncFanPoints();
         _settingsService.ScheduleSave();
     }
@@ -956,13 +991,13 @@ public sealed partial class MainViewModel
     /// Aplica la curva del ventilador ahora mismo y la guarda. Comparte el cerrojo con el tic
     /// periódico para que nunca haya dos escrituras NVAPI simultáneas en el ventilador.
     /// </summary>
-    public async Task ApplyFanCurveNowAsync()
+    public async Task<bool> ApplyFanCurveNowAsync()
     {
         SyncFanPoints();
         if (Interlocked.Exchange(ref _fanApplyRunning, 1) == 1)
         {
             GpuResultText = "Hay otra escritura del ventilador en curso; inténtalo de nuevo.";
-            return;
+            return false;
         }
 
         var releaseNow = true;
@@ -979,7 +1014,7 @@ public sealed partial class MainViewModel
             {
                 GpuResultText = "No se pudo leer la temperatura; la curva no se ha aplicado.";
                 AppendLog(L.Tr("[GPU] {0}", GpuResultText), LogLevel.Warning);
-                return;
+                return false;
             }
 
             var curve = BuildFanCurve();
@@ -993,7 +1028,7 @@ public sealed partial class MainViewModel
                 AppendLog(L.Tr("[GPU] {0}", GpuResultText), LogLevel.Warning);
                 releaseNow = false;
                 _ = apply.ContinueWith(_ => Volatile.Write(ref _fanApplyRunning, 0), TaskScheduler.Default);
-                return;
+                return false;
             }
 
             PersistFanCurveSuspension();
@@ -1001,7 +1036,7 @@ public sealed partial class MainViewModel
             {
                 GpuResultText = result?.Message ?? "No se pudo aplicar la curva del ventilador.";
                 AppendLog(L.Tr("[GPU] {0}", GpuResultText), LogLevel.Warning);
-                return;
+                return false;
             }
 
             // Aplicar manualmente también reanuda una curva detenida por temperatura crítica.
@@ -1020,11 +1055,13 @@ public sealed partial class MainViewModel
             _settingsService.ScheduleSave();
             ShowGpuConfirmation("Curva del ventilador aplicada y guardada");
             AppendLog(L.Tr("[GPU] {0}", GpuResultText), LogLevel.Info);
+            return true;
         }
         catch (Exception ex)
         {
             GpuResultText = L.Tr("No se pudo aplicar la curva del ventilador: {0}", ex.Message);
             AppendLog(L.Tr("[GPU] {0}", GpuResultText), LogLevel.Warning);
+            return false;
         }
         finally
         {
@@ -1122,7 +1159,7 @@ public sealed partial class MainViewModel
         GpuVfStatusText = "Preparando la curva V/F...";
         if (Settings.GpuVfDeltas.Count > 0)
         {
-            var apply = Task.Run(() => _gpuControl.SetVfCurveDeltas(
+            var apply = StartGpuWrite(() => _gpuControl.SetVfCurveDeltas(
                 new Dictionary<int, int>(Settings.GpuVfDeltas)));
             var (applied, result) = await WaitWithTimeout(apply, GpuWriteTimeoutMs);
             if (!applied)
@@ -1168,7 +1205,7 @@ public sealed partial class MainViewModel
         GpuVfPoints.Clear();
         GpuVfCurveUpdated?.Invoke();
 
-        var restore = Task.Run(_gpuControl.RestoreVfCurve);
+        var restore = StartGpuWrite(_gpuControl.RestoreVfCurve);
         var (completed, result) = await WaitWithTimeout(restore, GpuWriteTimeoutMs);
         if (request != Volatile.Read(ref _vfToggleRequest)) return;
         if (!completed)
@@ -1248,7 +1285,7 @@ public sealed partial class MainViewModel
         try
         {
             var (completed, result) = await WaitWithTimeout(
-                Task.Run(() => _gpuControl.SetVfCurveTargets(targets)), GpuWriteTimeoutMs);
+                StartGpuWrite(() => _gpuControl.SetVfCurveTargets(targets)), GpuWriteTimeoutMs);
             if (!completed)
             {
                 MarkGpuFault("El controlador no respondió al escribir la curva V/F.");
@@ -1280,9 +1317,9 @@ public sealed partial class MainViewModel
         finally { IsBusy = false; }
     }
 
-    public async Task ApplyGpuSettingsAsync()
+    public async Task<bool> ApplyGpuSettingsAsync()
     {
-        if (IsBusy) return;
+        if (IsBusy) return false;
         IsBusy = true;
         StatusText = "Aplicando relojes y voltaje...";
         try
@@ -1294,16 +1331,16 @@ public sealed partial class MainViewModel
                 VoltageOffsetMv = _gpuVoltageOffsetMv
             };
             var (completed, result) = await WaitWithTimeout(
-                Task.Run(() => _gpuControl.SetClockSettings(offsets)), GpuWriteTimeoutMs);
+                StartGpuWrite(() => _gpuControl.SetClockSettings(offsets)), GpuWriteTimeoutMs);
             if (!completed)
             {
                 MarkGpuFault("El controlador no respondió al aplicar relojes/voltaje.");
                 GpuResultText = _gpuControl.FaultMessage;
                 AppendLog(L.Tr("[GPU] {0}", GpuResultText), LogLevel.Error);
                 StatusText = GpuResultText;
-                return;
+                return false;
             }
-            if (result is null) return;
+            if (result is null) return false;
             GpuResultText = result.Message;
             AppendLog(L.Tr("[GPU] {0}", result.Message), result.Success ? LogLevel.Success : LogLevel.Error);
             if (result.Success)
@@ -1312,7 +1349,12 @@ public sealed partial class MainViewModel
                 // relojes; se registra el voltaje realmente aplicado para que el motor no
                 // intente reaplicar un voltaje que esta GPU no admite.
                 var voltageApplied = result.VoltageOffsetAppliedMv ?? offsets.VoltageOffsetMv;
-                RecordGpuTuningApplied(offsets.CoreOffsetMhz, offsets.MemoryOffsetMhz, voltageApplied);
+                // El controlador puede recortar los relojes: se guarda y se muestra lo que quedó activo.
+                var coreApplied = result.CoreOffsetAppliedMhz ?? offsets.CoreOffsetMhz;
+                var memoryApplied = result.MemoryOffsetAppliedMhz ?? offsets.MemoryOffsetMhz;
+                GpuCoreOffsetMhz = coreApplied;
+                GpuMemoryOffsetMhz = memoryApplied;
+                RecordGpuTuningApplied(coreApplied, memoryApplied, voltageApplied);
                 // La confirmación no debe afirmar que el voltaje se aplicó cuando esta
                 // GPU/controlador no lo admite.
                 ShowGpuConfirmation(offsets.VoltageOffsetMv != 0 && voltageApplied == 0
@@ -1322,12 +1364,14 @@ public sealed partial class MainViewModel
 
             await RefreshGpuAsync();
             StatusText = GpuResultText;
+            return result.Success;
         }
         catch (Exception ex)
         {
             GpuResultText = L.Tr("Error al aplicar los ajustes de GPU: {0}", ex.Message);
             AppendLog(L.Tr("[GPU] {0}", GpuResultText), LogLevel.Error);
             StatusText = GpuResultText;
+            return false;
         }
         finally { IsBusy = false; }
     }
@@ -1338,10 +1382,11 @@ public sealed partial class MainViewModel
         if (IsBusy) return false;
         IsBusy = true;
         StatusText = "Restaurando el ventilador...";
+        var fanReserved = await ReserveFanWritesAsync();
         try
         {
             var (completed, result) = await WaitWithTimeout(
-                Task.Run(_gpuControl.SetFanAuto), GpuWriteTimeoutMs);
+                StartGpuWrite(_gpuControl.SetFanAuto), GpuWriteTimeoutMs);
             if (!completed)
             {
                 MarkGpuFault("El controlador no respondió al restaurar el ventilador.");
@@ -1382,7 +1427,25 @@ public sealed partial class MainViewModel
             StatusText = GpuResultText;
             return false;
         }
-        finally { IsBusy = false; }
+        finally
+        {
+            if (fanReserved) Volatile.Write(ref _fanApplyRunning, 0);
+            IsBusy = false;
+        }
+    }
+
+    /// <summary>
+    /// El tic de la curva también corre con la ventana ocupada: se reserva el ventilador para que
+    /// no vuelva a ponerlo en manual mientras se restaura. Con un controlador colgado no se espera más.
+    /// </summary>
+    private async Task<bool> ReserveFanWritesAsync()
+    {
+        for (var i = 0; i < 30; i++)
+        {
+            if (Interlocked.Exchange(ref _fanApplyRunning, 1) == 0) return true;
+            await Task.Delay(100);
+        }
+        return false;
     }
 
     /// <summary>Restituye la curva V/F sin modificar ventilador, clocks ni voltaje.</summary>
@@ -1394,7 +1457,7 @@ public sealed partial class MainViewModel
         try
         {
             var (completed, result) = await WaitWithTimeout(
-                Task.Run(_gpuControl.RestoreVfCurve), GpuWriteTimeoutMs);
+                StartGpuWrite(_gpuControl.RestoreVfCurve), GpuWriteTimeoutMs);
             if (!completed)
             {
                 MarkGpuFault("El controlador no respondió al restaurar la curva V/F.");
@@ -1412,13 +1475,41 @@ public sealed partial class MainViewModel
             }
 
             // Keep V/F enabled (manual mode) but restore factory curve by clearing targets/deltas.
-            // Reset también borra el desplazamiento de memoria: es el único control de reset de la curva V/F.
+            // Se guarda ya: la GPU tiene la curva de fábrica aunque falle el paso de la memoria.
             Settings.GpuVfApplied = false;
             Settings.GpuVfTargets = new Dictionary<int, int>();
             Settings.GpuVfDeltas = new Dictionary<int, int>();
             Settings.GpuVfManualEdited = false;
             GpuVfMaxVoltageMv = 0;
             GpuVfFrequencyOffsetMhz = 0;
+            _settingsService.ScheduleSave();
+
+            // Reset también borra el desplazamiento de memoria (es el único control de reset de la
+            // curva V/F): se escribe 0 en la GPU conservando núcleo y voltaje.
+            if (Settings.GpuTuningApplied && Settings.GpuAppliedMemoryOffsetMhz != 0)
+            {
+                var clocks = new GpuClockSettings
+                {
+                    CoreOffsetMhz = Settings.GpuAppliedCoreOffsetMhz,
+                    VoltageOffsetMv = Settings.GpuAppliedVoltageOffsetMv
+                };
+                var (written, memory) = await WaitWithTimeout(
+                    StartGpuWrite(() => _gpuControl.SetClockSettings(clocks)), GpuWriteTimeoutMs);
+                if (!written) MarkGpuFault("El controlador no respondió al aplicar relojes/voltaje.");
+                if (memory is not { Success: true })
+                {
+                    GpuResultText = L.Tr("La curva V/F se restauró, pero la memoria sigue con su desplazamiento: {0}",
+                        memory?.Message ?? _gpuControl.FaultMessage);
+                    GpuVfStatusText = GpuResultText;
+                    AppendLog(L.Tr("[GPU] {0}", GpuResultText), LogLevel.Warning);
+                    StatusText = GpuResultText;
+                    GpuVfCurveUpdated?.Invoke();
+                    return false;
+                }
+                RecordGpuTuningApplied(clocks.CoreOffsetMhz, 0, clocks.VoltageOffsetMv);
+                Settings.GpuTuningApplied = clocks.CoreOffsetMhz != 0 || clocks.VoltageOffsetMv != 0;
+            }
+
             GpuMemoryOffsetMhz = 0;
             _settingsService.ScheduleSave();
 
@@ -1463,7 +1554,7 @@ public sealed partial class MainViewModel
         try
         {
             var (completed, result) = await WaitWithTimeout(
-                Task.Run(_gpuControl.RestoreClockDefaults), GpuWriteTimeoutMs);
+                StartGpuWrite(_gpuControl.RestoreClockDefaults), GpuWriteTimeoutMs);
             if (!completed)
             {
                 MarkGpuFault("El controlador no respondió al restaurar los relojes y el voltaje.");
@@ -1510,6 +1601,7 @@ public sealed partial class MainViewModel
         if (IsBusy) return GpuUndoOutcome.Failed;
         IsBusy = true;
         StatusText = "Restaurando valores predeterminados de la GPU...";
+        var fanReserved = await ReserveFanWritesAsync();
         try
         {
             var hasBaseline = _gpuControl.HasRestoreData();
@@ -1533,7 +1625,7 @@ public sealed partial class MainViewModel
             Interlocked.Increment(ref _fanAutoRequest);
 
             var (completed, result) = await WaitWithTimeout(
-                Task.Run(() => _gpuControl.RestoreDefaults()), GpuWriteTimeoutMs);
+                StartGpuWrite(() => _gpuControl.RestoreDefaults()), GpuWriteTimeoutMs);
             if (!completed)
             {
                 MarkGpuFault("El controlador no respondió al restaurar los valores GPU.");
@@ -1591,7 +1683,11 @@ public sealed partial class MainViewModel
             StatusText = GpuResultText;
             return GpuUndoOutcome.Failed;
         }
-        finally { IsBusy = false; }
+        finally
+        {
+            if (fanReserved) Volatile.Write(ref _fanApplyRunning, 0);
+            IsBusy = false;
+        }
     }
 
     private GpuFanCurve BuildFanCurve() => new()

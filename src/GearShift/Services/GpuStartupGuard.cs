@@ -139,7 +139,8 @@ public sealed class GpuStartupGuard : IDisposable
                 ProfileId = profileId,
                 GpuId = gpuId,
                 DriverVersion = driverVersion,
-                TimestampUtc = _now()
+                TimestampUtc = _now(),
+                SessionToken = _sessionToken()
             };
             if (!DurableIo.WriteAllTextAtomic(_markerPath, JsonSerializer.Serialize(marker, JsonOptions), out var error))
             {
@@ -181,7 +182,8 @@ public sealed class GpuStartupGuard : IDisposable
             }
             _lastError = "";
             ClearBlockedFieldsCore();
-            ResetIncidentsCore();
+            // Las incidencias no se reinician aquí: un perfil puede superar la ventana y bloquear
+            // el equipo minutos después. Solo el usuario las borra al volver a habilitar el arranque.
             return true;
         }
     }
@@ -207,7 +209,7 @@ public sealed class GpuStartupGuard : IDisposable
         if (changed) StateChanged?.Invoke();
     }
 
-    /// <summary>Completa la ventana de estabilidad y limpia marcador e incidencias.</summary>
+    /// <summary>Completa la ventana de estabilidad y limpia el marcador.</summary>
     public void CompleteStabilityWindow()
     {
         if (CompleteWindowCore(fromTimer: false)) StateChanged?.Invoke();
@@ -226,6 +228,24 @@ public sealed class GpuStartupGuard : IDisposable
             ClearBlockedFieldsCore();
         }
         StateChanged?.Invoke();
+    }
+
+    /// <summary>
+    /// Retira un bloqueo anterior, pero respeta el marcador de una aplicación en curso: mientras
+    /// dura su ventana de estabilidad es lo único que detendría un perfil inestable tras un bloqueo.
+    /// </summary>
+    public void ClearStaleMarker()
+    {
+        lock (_sync)
+        {
+            RefreshMarkerFieldsCore(out _, out var marker);
+            if (marker is not null && string.Equals(marker.SessionToken, _sessionToken(), StringComparison.Ordinal))
+            {
+                var age = _now() - marker.TimestampUtc;
+                if (age >= TimeSpan.Zero && age < _stabilityWindow) return;
+            }
+        }
+        ClearMarker();
     }
 
     /// <summary>Reinicia el contador de incidencias (por ejemplo, tras una revalidación manual).</summary>
@@ -316,6 +336,19 @@ public sealed class GpuStartupGuard : IDisposable
         }
     }
 
+    /// <summary>
+    /// Se llama al iniciar el motor. Si queda un perfil activo de otro arranque de Windows, el
+    /// equipo se reinició sin un cierre ordenado: cuenta como incidencia y devuelve true.
+    /// </summary>
+    public bool RecordUnexpectedShutdown()
+    {
+        if (!TryReadActiveProfile(out var active) || active is null) return false;
+        ClearActiveProfile();
+        if (string.Equals(active.SessionToken, _sessionToken(), StringComparison.Ordinal)) return false;
+        RecordIncident();
+        return true;
+    }
+
     private void RefreshMarkerFieldsCore(out bool exists)
         => RefreshMarkerFieldsCore(out exists, out _);
 
@@ -398,18 +431,14 @@ public sealed class GpuStartupGuard : IDisposable
     }
 
     /// <summary>Identificador estable del arranque actual de Windows (hora de arranque).</summary>
-    private static string DefaultSessionToken()
+    internal static string DefaultSessionToken()
     {
         try
         {
-            // SystemTimeOfDayInformation = 3; BootTime es un FILETIME en los primeros 8 bytes.
+            // SystemTimeOfDayInformation = 3.
             var info = new byte[48];
             var status = NativeMethods.NtQuerySystemInformation(3, info, info.Length, out _);
-            if (status == 0)
-            {
-                var bootFileTime = BitConverter.ToInt64(info, 0);
-                return bootFileTime.ToString();
-            }
+            if (status == 0) return BootToken(info);
         }
         catch { }
 
@@ -417,6 +446,13 @@ public sealed class GpuStartupGuard : IDisposable
         var boot = DateTimeOffset.UtcNow - TimeSpan.FromMilliseconds(Environment.TickCount64);
         return (boot.ToUnixTimeSeconds() / 600).ToString();
     }
+
+    /// <summary>
+    /// SYSTEM_TIMEOFDAY_INFORMATION: BootTime en el byte 0 y BootTimeBias en el 32. Al corregir el
+    /// reloj, Windows desplaza los dos por igual; restarlos deja un valor fijo durante el arranque.
+    /// </summary>
+    internal static string BootToken(byte[] timeOfDay)
+        => (BitConverter.ToInt64(timeOfDay, 0) - BitConverter.ToInt64(timeOfDay, 32)).ToString();
 
     public void Dispose()
     {
@@ -436,6 +472,7 @@ public sealed class StartupMarker
     public string GpuId { get; set; } = "";
     public string DriverVersion { get; set; } = "";
     public DateTimeOffset TimestampUtc { get; set; }
+    public string SessionToken { get; set; } = "";
 }
 
 /// <summary>Perfil activo registrado para detectar cierres o apagados inesperados.</summary>
@@ -451,7 +488,7 @@ public sealed class ActiveProfileInfo
 /// <summary>Escritura atómica con volcado explícito a disco para el estado crítico de GPU.</summary>
 internal static class DurableIo
 {
-    public static bool WriteAllTextAtomic(string path, string content, out string error)
+    public static bool WriteAllTextAtomic(string path, string content, out string error, string? backupPath = null)
     {
         error = "";
         var temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
@@ -466,7 +503,10 @@ internal static class DurableIo
                 stream.Write(bytes, 0, bytes.Length);
                 stream.Flush(flushToDisk: true);
             }
-            File.Move(temp, path, overwrite: true);
+            if (backupPath is not null && File.Exists(path))
+                File.Replace(temp, path, backupPath, ignoreMetadataErrors: true);
+            else
+                File.Move(temp, path, overwrite: true);
             return true;
         }
         catch (Exception ex)

@@ -288,6 +288,58 @@ public static class FanCurvePolicy
         return list;
     }
 
+    /// <summary>
+    /// Convierte una curva a <paramref name="count"/> puntos con extremos fijos en
+    /// <paramref name="minTemp"/> y <paramref name="maxTemp"/> conservando su forma: los extremos
+    /// prolongan la curva y, si sobran puntos, se quita el intermedio que menos la altera. Enfriar
+    /// de menos cuenta el doble que enfriar de más.
+    /// </summary>
+    public static List<GpuFanPoint> ToFixedPoints(
+        IEnumerable<GpuFanPoint> points, int count, int minTemp = 30, int maxTemp = 100)
+    {
+        // A igual temperatura manda el porcentaje más alto.
+        var source = Normalize(points.ToList(), 0)
+            .GroupBy(p => Math.Clamp(p.TemperatureC, minTemp, maxTemp))
+            .Select(g => new GpuFanPoint(g.Key, g.Max(p => p.FanPercent)))
+            .ToList();
+        // Una curva guardada sin puntos no debe impedir que la aplicación arranque.
+        if (source.Count == 0)
+            source = new List<GpuFanPoint> { new(40, 30), new(55, 45), new(65, 60), new(75, 75), new(85, 90), new(95, 100) };
+
+        if (source[0].TemperatureC > minTemp) source.Insert(0, new GpuFanPoint(minTemp, source[0].FanPercent));
+        if (source[^1].TemperatureC < maxTemp) source.Add(new GpuFanPoint(maxTemp, source[^1].FanPercent));
+
+        while (source.Count > count)
+        {
+            var remove = 1;
+            var smallest = int.MaxValue;
+            for (var i = 1; i < source.Count - 1; i++)
+            {
+                var straight = PercentAt(new[] { source[i - 1], source[i + 1] }, source[i].TemperatureC);
+                var lost = source[i].FanPercent - straight;
+                var change = lost > 0 ? lost * 2 : -lost;
+                if (change >= smallest) continue;
+                smallest = change;
+                remove = i;
+            }
+            source.RemoveAt(remove);
+        }
+        while (source.Count < count)
+        {
+            // Punto nuevo sobre la propia línea, en el hueco más ancho.
+            var gap = 1;
+            for (var i = 2; i < source.Count; i++)
+                if (source[i].TemperatureC - source[i - 1].TemperatureC > source[gap].TemperatureC - source[gap - 1].TemperatureC)
+                    gap = i;
+            var middle = (source[gap - 1].TemperatureC + source[gap].TemperatureC) / 2;
+            source.Insert(gap, new GpuFanPoint(middle, PercentAt(source, middle)));
+        }
+
+        source[0].IsFixed = true;
+        source[^1].IsFixed = true;
+        return source;
+    }
+
     /// <summary>Porcentaje interpolado de unos puntos ya normalizados.</summary>
     public static int PercentAt(IReadOnlyList<GpuFanPoint> normalized, int temperatureC)
     {
@@ -354,6 +406,10 @@ public sealed class GpuControlResult
     /// (Maxwell/Pascal) los relojes se aplican y el voltaje se registra como 0.
     /// </summary>
     public int? VoltageOffsetAppliedMv { get; init; }
+
+    /// <summary>Relojes realmente aplicados (MHz) tras los límites del controlador. Null si no se informan.</summary>
+    public int? CoreOffsetAppliedMhz { get; init; }
+    public int? MemoryOffsetAppliedMhz { get; init; }
 
     public static GpuControlResult Ok(string message) => new() { Success = true, Message = message };
     public static GpuControlResult Fail(string message) => new() { Success = false, Message = message };

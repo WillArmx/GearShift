@@ -116,6 +116,14 @@ public partial class App : Application
         // Detecta el modo de entrega (portátil / instalado) antes de cualquier servicio
         // que dependa de la ubicación de la configuración o del motor residente.
         AppMode.Initialize(e.Args);
+        if (!AppDataPaths.SecureSharedDirectory())
+        {
+            if (!e.Args.Contains("--engine", StringComparer.OrdinalIgnoreCase))
+                MessageBox.Show(LocalizationService.Tr("La carpeta de datos {0} no es de confianza (es un enlace o tiene permisos ajenos) y no se pudo reemplazar. GearShift no la usará por seguridad: elimínala y vuelve a abrir la aplicación.",
+                    AppDataPaths.SharedDirectory), "GearShift", MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown(8);
+            return;
+        }
 
         // Diagnóstico opcional: registra los errores de enlace de WPF en un archivo.
         var diagnosticDirectory = Environment.GetEnvironmentVariable("GEARSHIFT_UI_DIAG_DIR");
@@ -139,7 +147,9 @@ public partial class App : Application
         {
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
             _engineMode = true;
-            StartEngineMode();
+            // Apagar o reiniciar Windows es un cierre ordenado, aunque el proceso termine enseguida.
+            SessionEnding += (_, _) => { try { _engine?.MarkCleanStop(); } catch { } };
+            StartEngineMode(!e.Args.Contains(EngineLauncher.StartedFromUiArgument, StringComparer.OrdinalIgnoreCase));
             return;
         }
 
@@ -453,12 +463,15 @@ public partial class App : Application
     /// Modo motor: sin ventana, sin icono de bandeja y sin interacción. Permanece vivo
     /// hasta que la UI envía la señal de parada o el usuario cierra sesión.
     /// </summary>
-    private void StartEngineMode()
+    private void StartEngineMode(bool loadStartupProfile)
     {
         try
         {
             var settings = new SettingsService();
-            _engine = new EngineService(settings, new MemoryService(), new CleanerService(), new ProcessManagerService());
+            _engine = new EngineService(settings, new MemoryService(), new CleanerService(), new ProcessManagerService())
+            {
+                LoadStartupProfile = loadStartupProfile
+            };
             if (!_engine.Start())
             {
                 EngineLog.Write("No se pudo iniciar el motor: otra instancia ya controla el semáforo.");
@@ -580,6 +593,12 @@ public partial class App : Application
             }
         }
 
+        // MPO, Core Parking, exclusiones de Defender y perfil global NVIDIA: el instalador borra
+        // después la carpeta de respaldos, así que un fallo aquí debe detener la desinstalación.
+        var (systemRestored, systemFailed, exclusionsLeft) = DefenderAndStorageService.RestoreAllStored(EngineLog.Write);
+        if (systemRestored > 0 || systemFailed > 0)
+            EngineLog.Write($"[UNINSTALL] MPO/Core Parking/Defender/NVIDIA: {systemRestored} restaurados, {systemFailed} con error.");
+
         // Los programas de inicio desactivados desde GearShift también vuelven a su estado original.
         var startupRestored = true;
         try
@@ -598,10 +617,17 @@ public partial class App : Application
             startupRestored = false;
         }
 
-        if (summary.Failed > 0 || irqFailed > 0 || !gpuRestored || !locationRestored || !startupRestored)
+        if (summary.Failed > 0 || irqFailed > 0 || systemFailed > 0 || !gpuRestored || !locationRestored || !startupRestored)
         {
             EngineLog.Write("[UNINSTALL] Full Remove incompleto; se conservan los datos de recuperación.");
             return 6;
+        }
+        if (exclusionsLeft.Count > 0)
+        {
+            // El registro se borra con la carpeta: es la última ocasión de avisar.
+            LocalizationService.SetLanguageCode(settings.Current.Language);
+            MessageBox.Show(LocalizationService.Tr("Windows Defender está desactivado y GearShift no pudo retirar estas exclusiones:\n\n{0}\n\nLa desinstalación continúa. Si vuelves a usar Defender, quítalas desde Seguridad de Windows.",
+                string.Join("\n", exclusionsLeft)), "GearShift", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         EngineLog.Write("[UNINSTALL] Full Remove preparado correctamente.");
         return 0;
